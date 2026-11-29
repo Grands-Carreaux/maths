@@ -380,6 +380,16 @@ Les scripts sont dessinés avec les blocs de Scratch (couleurs des catégories),
 | ★★ Boucles et conditions | variable après « répéter … fois » ; doublement ; « si … alors … sinon » ; boucles imbriquées ; nombre de répétitions manquant |
 | ★★★ Tracer une figure | la figure est dessinée à côté du script (carré, triangle équilatéral, pentagone, hexagone, octogone, rectangle) ; compléter l'angle (360 ÷ n), le nombre de répétitions ou la longueur d'un côté ; parfois avec un bloc personnalisé « définir carré » |
 
+### Statistiques (tuile Données et fonctions) : un exerciseur pour la 4e, un pour la 3e
+
+| Exerciseur | ★ | ★★ | ★★★ |
+|---|---|---|---|
+| Statistiques (4e) | effectif total, effectif d'une valeur, fréquence (fraction ou décimal), fréquence en %, étendue | moyenne d'une petite série, moyenne de décimaux (tailles), moyenne pondérée (tableau d'effectifs) | effectif d'une classe (6 ≤ ℓ < 8), fréquence en % d'une classe, moyenne avec les milieux de classes, lecture d'un diagramme en barres, affirmation à vérifier (« 75 % des enfants ont moins de 8 mois ») |
+| Statistiques (3e) | moyenne, étendue, fréquence en % sur de petites séries | médiane d'une série (nombre de valeurs pair ou impair), médiane à partir d'un tableau d'effectifs | type brevet : diagramme en barres et pourcentage, formule de tableur (=MOYENNE, =SOMME), valeur manquante grâce à l'étendue, objectif de moyenne, interprétation de la médiane, affirmation avec une fraction |
+
+L'énoncé précise l'arrondi quand il en faut un. Les automatismes du brevet (Fonctions et données) proposent aussi
+une moyenne, une fréquence en %, et une médiane avec un petit rappel de cours dans l'énoncé.
+
 ### Probabilités (3e, tuile Données et fonctions)
 
 Expériences à **une seule épreuve** (les expériences à deux épreuves ne sont plus au programme).

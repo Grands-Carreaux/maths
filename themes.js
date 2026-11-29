@@ -1021,6 +1021,173 @@
   const AUTO4_PARTIES = [AUTO4_CALCUL, AUTO4_RELATIFS, AUTO4_FRACTIONS, AUTO4_PROPORTION, AUTO4_GRANDEURS, AUTO4_GEOMETRIE];
   let THEMES_REL_MULT = () => null;
 
+  /* ---------- Statistiques (4e : effectifs, fréquences, moyennes, classes ; 3e : + médiane, type brevet) ---------- */
+  const r1 = (x) => Math.round(x * 10) / 10, r0 = (x) => Math.round(x);
+  const exact1 = (x) => Math.abs(x * 10 - Math.round(x * 10)) < 1e-9;
+  const liste = (L) => '<span class="liste">' + L.map(dfmt).join(' ; ') + '</span>';
+  const somme = (L) => L.reduce((a, b) => a + b, 0);
+  // Tableau d'effectifs : en lignes (comme au tableau) si les valeurs sont courtes, en colonnes si elles sont longues (salaires, classes)
+  const tabStat = (titres, lignes) => {
+    const long = lignes[0].some((x) => String(x).replace(/&[a-z]+;/g, '<').length > 4);
+    if (!long) return '</p><table class="tab-proba tab-stat">' + lignes.map((l, i) => '<tr><th>' + titres[i] + '</th>' + l.map((x) => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table><p class="txt">';
+    return '</p><table class="tab-proba tab-stat tab-col"><tr>' + titres.map((t) => '<th>' + t + '</th>').join('') + '</tr>' +
+      lignes[0].map((_, j) => '<tr>' + lignes.map((l) => '<td>' + l[j] + '</td>').join('') + '</tr>').join('') + '</table><p class="txt">';
+  };
+  // réponse décimale (arrondie si besoin) ; fréquence : fraction ou décimal acceptés
+  const statQ = (enonce, x, texte, lignes, cat, opts) => Object.assign({ type: 'nombre', decimal: true, enonce: pt(enonce), reponse: decQ(rr(x)), prefixe: '= ', clavier: ',', cat, correction: { texte, lignes } }, opts || {});
+  const freqQ = (enonce, a, b, texte, lignes, cat) => ({ type: 'nombre', enonce: pt(enonce), reponse: Q(a, b), prefixe: 'f = ', clavier: '/,', irreductible: 'conseil', cat, correction: { texte, lignes } });
+  const arrondiTxt = (x, d) => (d === 1 ? (exact1(x) ? '' : ' (arrondis au dixième)') : (Number.isInteger(x) ? '' : ' (arrondis à l’unité)'));
+  const tri = (L) => L.slice().sort((a, b) => a - b);
+  // Diagramme en barres avec quadrillage, pour lire des effectifs
+  function barresStat(cats, effs, titreX, titre) {
+    const mx = Math.max(...effs), pas = mx > 30 ? 5 : mx > 12 ? 2 : 1, haut = Math.ceil(mx / pas) * pas, W = 320, Hh = 170, x0 = 34, bw = (W - x0 - 8) / cats.length;
+    let g = '';
+    for (let v = 0; v <= haut; v += pas) { const y = Hh - v / haut * (Hh - 14); g += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + (W - 6) + '" y2="' + y.toFixed(1) + '" class="st-grille"/>' + (v % (pas * 2) === 0 || pas === 5 ? '<text x="' + (x0 - 5) + '" y="' + (y + 3.5).toFixed(1) + '" class="st-ax" text-anchor="end">' + v + '</text>' : ''); }
+    const barres = effs.map((e, i) => { const h = e / haut * (Hh - 14), x = x0 + i * bw + bw * 0.2; return '<rect x="' + x.toFixed(1) + '" y="' + (Hh - h).toFixed(1) + '" width="' + (bw * 0.6).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#d6336c"/><text x="' + (x + bw * 0.3).toFixed(1) + '" y="' + (Hh + 14) + '" class="st-ax" text-anchor="middle">' + cats[i] + '</text>'; }).join('');
+    return '</p><figure class="st-fig"><figcaption>' + titre + '</figcaption><svg viewBox="0 0 ' + W + ' ' + (Hh + 32) + '" role="img" aria-label="' + titre + '">' + g + barres +
+      '<text x="' + ((W + x0) / 2) + '" y="' + (Hh + 29) + '" class="st-ax" text-anchor="middle">' + titreX + '</text></svg></figure><p class="txt">';
+  }
+  const NOTES = () => Array.from({ length: rnd(7, 11) }, () => rnd(3, 19));
+  const effTable = (vals, effMax) => vals.map(() => rnd(1, effMax));
+
+  // ===== 4e =====
+  const STAT4_1 = [
+    () => { // effectif total
+      const vals = [0, 1, 2, 3, 4, 5], effs = effTable(vals, 12), T = somme(effs);
+      return statQ('Le tableau donne le nombre d’emprunts de livres au CDI par des collégiens en un mois. Quel est l’<strong>effectif total</strong> ?' + tabStat(['Nombre de livres', 'Effectif'], [vals, effs]), T,
+        'L’effectif total est la somme de tous les effectifs.', [{ m: effs.join(' + ') + ' = ' + T }], 'st-total', { prefixe: 'Effectif total = ', clavier: '' });
+    },
+    () => { // effectif d'une valeur dans une liste
+      const L = NOTES(), v = pick(L), e = L.filter((x) => x === v).length;
+      return statQ('Voici les notes d’un contrôle : ' + liste(L) + '. Quel est l’<strong>effectif de la note ' + v + '</strong> ?', e, 'On compte combien de fois la note ' + v + ' apparaît dans la série.',
+        [{ m: 'La note ' + v + ' apparaît ' + e + ' fois.' }], 'st-effectif', { prefixe: 'Effectif = ', clavier: '' });
+    },
+    () => { // fréquence (fraction ou décimal)
+      const vals = [8, 10, 12, 14, 16], effs = effTable(vals, 8), i = rnd(0, 4), T = somme(effs);
+      return freqQ('Notes d’une classe :' + tabStat(['Note', 'Effectif'], [vals, effs]) + 'Quelle est la <strong>fréquence de la note ' + vals[i] + '</strong> ? (fraction ou nombre décimal)', effs[i], T,
+        'Fréquence = effectif ÷ effectif total.', [{ m: 'Effectif total : ' + effs.join(' + ') + ' = ' + T }, { m: 'f = ' + F(effs[i], T) + (Q(effs[i], T).d !== T ? ' = ' + fracQ(Q(effs[i], T)) : '') }], 'st-freq');
+    },
+    () => { // fréquence en pourcentage
+      const T = pick([20, 25, 40, 50, 24, 30]), e = rnd(2, Math.floor(T * 0.6)), f = e / T * 100, val = Number.isInteger(f) ? f : r0(f);
+      const [quoi, cat] = pick([['élèves viennent au collège à vélo', 'élèves'], ['élèves ont un animal de compagnie', 'élèves'], ['élèves font du sport en club', 'élèves']]);
+      return statQ('Dans une classe de ' + T + ' élèves, ' + e + ' ' + quoi + '. Quelle est la <strong>fréquence en pourcentage</strong>' + arrondiTxt(f, 0) + ' ?', val,
+        'Fréquence en % = effectif ÷ effectif total × 100.', [{ m: e + ' ÷ ' + T + ' × 100 = ' + dfmt(rr(f)) + (Number.isInteger(f) ? '' : ' ≈ ' + val) + ' %' }], 'st-freq-pct', { prefixe: 'f = ', suffixe: '%' });
+    },
+    () => { // étendue
+      const L = NOTES(), E = Math.max(...L) - Math.min(...L);
+      return statQ('Voici les notes d’un contrôle : ' + liste(L) + '. Quelle est l’<strong>étendue</strong> de cette série ?', E, 'Étendue = valeur maximale − valeur minimale.',
+        [{ m: Math.max(...L) + ' ' + M + ' ' + Math.min(...L) + ' = ' + E }], 'st-etendue', { prefixe: 'Étendue = ', clavier: '' });
+    }
+  ];
+  const STAT4_2 = [
+    () => { // moyenne d'une petite série
+      const L = NOTES(), m = somme(L) / L.length, val = exact1(m) ? m : r1(m);
+      return statQ('Voici les notes d’un élève : ' + liste(L) + '. Calcule sa <strong>moyenne</strong>' + arrondiTxt(m, 1) + '.', val, 'Moyenne = somme des valeurs ÷ effectif total.',
+        [{ m: '(' + L.join(' + ') + ') ÷ ' + L.length }, { m: '= ' + somme(L) + ' ÷ ' + L.length + ' = ' + dfmt(rr(m)) + (exact1(m) ? '' : '… ≈ ' + dfmt(val)) }], 'st-moy');
+    },
+    () => { // moyenne de décimaux (tailles)
+      const L = Array.from({ length: rnd(5, 7) }, () => rnd(175, 215) / 100), m = somme(L) / L.length, val = Math.round(m * 100) / 100;
+      return statQ('Tailles (en m) des joueurs d’une équipe de basket : ' + liste(L) + '. Calcule la <strong>taille moyenne</strong>' + (Math.abs(m - val) < 1e-9 ? '' : ' (arrondie au centième)') + '.', val, 'Moyenne = somme des valeurs ÷ effectif total.',
+        [{ m: dfmt(rr(somme(L))) + ' ÷ ' + L.length + ' ≈ ' + dfmt(val) + ' m' }], 'st-moy-dec', { suffixe: 'm' });
+    },
+    () => { // moyenne pondérée
+      const vals = [0, 1, 2, 3, 4], effs = effTable(vals, 9), T = somme(effs), S = somme(vals.map((v, i) => v * effs[i])), m = S / T, val = exact1(m) ? m : r1(m);
+      return statQ('Nombre de livres empruntés au CDI en un mois :' + tabStat(['Nombre de livres', 'Effectif'], [vals, effs]) + 'Calcule le <strong>nombre moyen</strong> de livres empruntés' + arrondiTxt(m, 1) + '.', val,
+        'Moyenne pondérée : on additionne les produits « valeur × effectif », puis on divise par l’effectif total.',
+        [{ m: '(' + vals.map((v, i) => v + ' × ' + effs[i]).join(' + ') + ') ÷ ' + T }, { m: '= ' + S + ' ÷ ' + T + ' = ' + dfmt(rr(m)) + (exact1(m) ? '' : '… ≈ ' + dfmt(val)) }], 'st-moy-pond');
+    }
+  ];
+  const STAT4_3 = [
+    () => { // effectif d'une classe à partir d'une liste
+      const L = Array.from({ length: 16 }, () => rnd(60, 139) / 10), a = pick([6, 8, 10, 12]), e = L.filter((x) => x >= a && x < a + 2).length;
+      return statQ('Lancers de javelot (en m) : ' + liste(L) + '. Combien de lancers sont dans la classe <strong>' + a + ' ≤ ℓ &lt; ' + (a + 2) + '</strong> ?', e,
+        'On compte les valeurs supérieures ou égales à ' + a + ' et strictement inférieures à ' + (a + 2) + '.', [{ m: e + ' lancers : ' + (L.filter((x) => x >= a && x < a + 2).map(dfmt).join(' ; ') || 'aucun') }], 'st-classe-eff', { prefixe: 'Effectif = ', clavier: '' });
+    },
+    () => { // fréquence en % d'une classe
+      const cl = ['2 ≤ a &lt; 4', '4 ≤ a &lt; 6', '6 ≤ a &lt; 8', '8 ≤ a &lt; 10'], effs = effTable(cl, 9), T = somme(effs), i = rnd(0, 3), f = effs[i] / T * 100, val = Number.isInteger(f) ? f : r1(f);
+      return statQ('Âges (en mois) des enfants d’une crèche :' + tabStat(['Âge a', 'Effectif'], [cl, effs]) + 'Quelle est la <strong>fréquence en %</strong> de la classe ' + cl[i] + (Number.isInteger(f) ? '' : ' (arrondie au dixième)') + ' ?', val,
+        'Fréquence en % = effectif ÷ effectif total × 100.', [{ m: 'Effectif total : ' + T }, { m: effs[i] + ' ÷ ' + T + ' × 100 ≈ ' + dfmt(val) + ' %' }], 'st-classe-freq', { prefixe: 'f = ', suffixe: '%' });
+    },
+    () => { // moyenne avec les milieux de classes
+      const a0 = pick([0, 10, 20]), amp = pick([10, 20]), cl = [0, 1, 2, 3].map((k) => [a0 + k * amp, a0 + (k + 1) * amp]), effs = effTable(cl, 12), T = somme(effs);
+      const mil = cl.map(([a, b]) => (a + b) / 2), S = somme(mil.map((x, i) => x * effs[i])), m = S / T, val = exact1(m) ? m : r1(m);
+      return statQ('Âge des patients admis aux urgences un jeudi :' + tabStat(['Âge (ans)', 'Effectif'], [cl.map(([a, b]) => a + ' ≤ âge &lt; ' + b), effs]) + 'Calcule l’<strong>âge moyen</strong> en prenant le milieu de chaque classe' + arrondiTxt(m, 1) + '.', val,
+        'On remplace chaque classe par son milieu, puis on calcule une moyenne pondérée.', [{ m: 'Milieux : ' + mil.join(' ; ') }, { m: '(' + mil.map((x, i) => x + ' × ' + effs[i]).join(' + ') + ') ÷ ' + T }, { m: '= ' + S + ' ÷ ' + T + ' ≈ ' + dfmt(val) + ' ans' }], 'st-classe-moy', { suffixe: 'ans' });
+    },
+    () => { // lecture d'un diagramme en barres
+      const cats = [0, 1, 2, 3, 4, 5, 6], effs = cats.map(() => 2 * rnd(1, 9)), T = somme(effs);
+      return statQ('Le diagramme donne le nombre de frères et sœurs des élèves d’un collège. Quel est l’<strong>effectif total</strong> ?' + barresStat(cats, effs, 'Nombre de frères et sœurs', 'Frères et sœurs des élèves'), T,
+        'On lit la hauteur de chaque barre, puis on additionne.', [{ m: effs.join(' + ') + ' = ' + T }], 'st-diagramme', { prefixe: 'Effectif total = ', clavier: '' });
+    },
+    () => { // affirmation à vérifier (comme Eva)
+      const cl = ['2 ≤ a &lt; 4', '4 ≤ a &lt; 6', '6 ≤ a &lt; 8', '8 ≤ a &lt; 10'], effs = effTable(cl, 9), T = somme(effs), cum = effs[0] + effs[1] + effs[2], pc = pick([50, 60, 75, 80]), vrai = cum / T * 100 >= pc;
+      return qcmQ('Âges (en mois) des enfants d’une crèche :' + tabStat(['Âge a', 'Effectif'], [cl, effs]) + 'Eva affirme : « Au moins ' + pc + ' % des enfants ont moins de 8 mois. » A-t-elle raison ?', ['Oui', 'Non'], vrai ? 0 : 1,
+        'On additionne les effectifs des enfants de moins de 8 mois, puis on calcule le pourcentage.', [{ m: effs[0] + ' + ' + effs[1] + ' + ' + effs[2] + ' = ' + cum + ' enfants sur ' + T }, { m: cum + ' ÷ ' + T + ' × 100 ≈ ' + dfmt(r1(cum / T * 100)) + ' % : ' + (vrai ? 'oui' : 'non') }], 'Choisis :');
+    }
+  ];
+
+  // ===== 3e =====
+  const medianeTxt = (L) => { const S = tri(L), n = S.length; return n % 2 ? { v: S[(n - 1) / 2], rang: 'la ' + (n + 1) / 2 + 'e valeur' } : { v: (S[n / 2 - 1] + S[n / 2]) / 2, rang: 'entre la ' + n / 2 + 'e et la ' + (n / 2 + 1) + 'e valeur' }; };
+  const STAT3_1 = [
+    () => STAT4_2[0](),
+    () => STAT4_1[4](),
+    () => { // fréquence d'une note dans une petite série
+      const L = NOTES(), v = pick(L), e = L.filter((x) => x === v).length, f = e / L.length * 100, val = Number.isInteger(f) ? f : r1(f);
+      return statQ('Notes de Julie : ' + liste(L) + '. Quelle est la <strong>fréquence en %</strong> de la note ' + v + (Number.isInteger(f) ? '' : ' (arrondie au dixième)') + ' ?', val,
+        'Fréquence en % = effectif ÷ effectif total × 100.', [{ m: 'La note ' + v + ' apparaît ' + e + ' fois sur ' + L.length + '.' }, { m: e + ' ÷ ' + L.length + ' × 100 ≈ ' + dfmt(val) + ' %' }], 'st3-freq', { prefixe: 'f = ', suffixe: '%' });
+    }
+  ];
+  const STAT3_2 = [
+    () => { // médiane d'une petite série (impaire ou paire)
+      const n = pick([7, 9, 11, 8, 10]), L = Array.from({ length: n }, () => rnd(2, 19)), S = tri(L), md = medianeTxt(L);
+      return statQ('Notes de Nadir : ' + liste(L) + '. Quelle est la <strong>médiane</strong> de cette série ?', md.v,
+        'On range la série dans l’ordre croissant. La médiane partage la série en deux groupes de même effectif.',
+        [{ m: 'Série rangée : ' + S.join(' ; ') }, { m: n + ' valeurs : la médiane est ' + md.rang + (n % 2 ? '' : ' (on fait la moyenne des deux)') + '.' }, { m: 'Médiane = ' + dfmt(md.v) }], 'st3-med-' + (n % 2 ? 'impair' : 'pair'), { prefixe: 'Médiane = ' });
+    },
+    () => { // médiane à partir d'un tableau d'effectifs
+      const vals = pick([[0, 1, 2, 3, 4, 5], [1100, 1200, 1300, 1500, 1800, 2000]]), effs = effTable(vals, 7), T = somme(effs);
+      const S = []; vals.forEach((v, i) => { for (let k = 0; k < effs[i]; k++) S.push(v); });
+      const md = medianeTxt(S), sal = vals[0] > 100, aff = vals.map((v) => (sal ? v.toLocaleString('fr-FR') : v));
+      let cum = 0; const cums = effs.map((e) => (cum += e));
+      return statQ((sal ? 'Salaires (en €) des employés d’une entreprise :' : 'Nombre de livres empruntés au CDI en un mois :') + tabStat([sal ? 'Salaire (€)' : 'Nombre de livres', 'Effectif'], [aff, effs]) + 'Quelle est la <strong>médiane</strong> de cette série ?', md.v,
+        'On divise l’effectif total par 2 pour savoir où la série est coupée, puis on cherche cette valeur grâce aux effectifs cumulés.',
+        [{ m: 'Effectif total : ' + T + ' ; médiane : ' + md.rang }, { m: 'Effectifs cumulés : ' + cums.join(' ; ') }, { m: 'Médiane = ' + (sal ? md.v.toLocaleString('fr-FR') : dfmt(md.v)) }], 'st3-med-tableau', { prefixe: 'Médiane = ', suffixe: sal ? '€' : '' });
+    }
+  ];
+  const STAT3_3 = [
+    () => { // diagramme en barres : affirmation « plus de 30 % »
+      const cats = [0, 1, 2, 3, 4, 5, 6, 7, 8], effs = cats.map(() => 2 * rnd(5, 20)), T = somme(effs), k = rnd(4, 6), nb = somme(effs.slice(k)), pc = pick([20, 25, 30, 35, 40]), vrai = nb / T * 100 > pc;
+      return qcmQ('Distance parcourue à vélo (en km) par les élèves d’un collège pour venir au collège.' + barresStat(cats, effs, 'Distance (km)', 'Distance parcourue à vélo') + 'Affirmation : « Plus de ' + pc + ' % des élèves parcourent au moins ' + k + ' km. » Est-elle vraie ?', ['Vrai', 'Faux'], vrai ? 0 : 1,
+        'On calcule l’effectif total, puis l’effectif des élèves qui parcourent ' + k + ' km ou plus, et on compare le pourcentage.', [{ m: 'Effectif total : ' + T }, { m: 'Au moins ' + k + ' km : ' + effs.slice(k).join(' + ') + ' = ' + nb }, { m: nb + ' ÷ ' + T + ' × 100 ≈ ' + dfmt(r1(nb / T * 100)) + ' % : ' + (vrai ? 'vrai' : 'faux') }], 'Choisis :');
+    },
+    () => { // formule de tableur
+      const n = rnd(6, 9), der = 'ABCDEFGHIJ'[n], moy = Math.random() < 0.6;
+      const opts = moy ? ['=MOYENNE(B2:' + der + '2)', '=SOMME(B2:' + der + '2)', '=MOYENNE(B1:' + der + '1)', '=B2+' + der + '2/' + n] : ['=SOMME(B2:' + der + '2)', '=MOYENNE(B2:' + der + '2)', '=SOMME(B1:' + der + '1)', '=B2*' + der + '2'];
+      return qcmQ('Dans un tableur, la ligne 1 contient les années et la ligne 2 les ' + (moy ? 'températures maximales' : 'effectifs') + ', de la colonne B à la colonne ' + der + '. Quelle formule permet de calculer ' + (moy ? 'la <strong>moyenne des températures</strong>' : 'l’<strong>effectif total</strong>') + ' ?', opts, 0,
+        (moy ? 'MOYENNE' : 'SOMME') + ' s’applique aux valeurs de la ligne 2, de B2 à ' + der + '2.', [{ m: opts[0] }], 'Choisis :');
+    },
+    () => { // valeur manquante grâce à l'étendue
+      const L = Array.from({ length: 8 }, () => rnd(170, 290) / 10), mn = Math.min(...L), E = rr(Math.max(...L) - mn + rnd(5, 40) / 10), nv = rr(mn + E);
+      return statQ('Températures maximales (en °C) relevées le 25 juin de 8 années : ' + liste(L) + '. On ajoute l’année suivante : l’étendue de la nouvelle série est <strong>' + dfmt(E) + ' °C</strong>, et cette année-là a été la plus chaude. Quelle température a été relevée ?', nv,
+        'Étendue = valeur maximale − valeur minimale, donc valeur maximale = valeur minimale + étendue.', [{ m: dfmt(mn) + ' + ' + dfmt(E) + ' = ' + dfmt(nv) + ' °C' }], 'st3-etendue-inv', { prefixe: 'T = ', suffixe: '°C' });
+    },
+    () => { // objectif de moyenne
+      const L = Array.from({ length: 7 }, () => rnd(52, 76)), m = somme(L) / L.length, obj = pick([60, 62, 65, 68]), ok = m <= obj;
+      return qcmQ('Masse (en kg) d’aliments jetés à la cantine, chaque semaine pendant 7 semaines : ' + liste(L) + '. L’objectif était une moyenne qui ne dépasse pas <strong>' + obj + ' kg</strong>. L’objectif est-il atteint ?', ['Oui', 'Non'], ok ? 0 : 1,
+        'On calcule la moyenne des 7 semaines, puis on la compare à l’objectif.', [{ m: somme(L) + ' ÷ 7 ≈ ' + dfmt(r1(m)) + ' kg' }, { m: dfmt(r1(m)) + (ok ? ' ≤ ' : ' &gt; ') + obj + ' : ' + (ok ? 'oui' : 'non') }], 'Choisis :');
+    },
+    () => { // interprétation de la médiane
+      const md = rnd(22, 27);
+      return qcmQ('La médiane des températures maximales relevées le 25 juin de 2010 à 2018 est <strong>' + md + ' °C</strong>. Que signifie ce résultat ?', ['Au moins la moitié des années, la température a été inférieure ou égale à ' + md + ' °C.', 'La température moyenne est de ' + md + ' °C.', md + ' °C est la température la plus souvent relevée.', 'Toutes les années, la température a été de ' + md + ' °C.'], 0,
+        'La médiane partage la série ordonnée en deux groupes de même effectif.', [{ m: 'Au moins la moitié des valeurs sont ≤ ' + md + ' et au moins la moitié sont ≥ ' + md + '.' }], 'Choisis :');
+    },
+    () => { // affirmation avec une fraction
+      const ages = [10, 11, 12, 13, 14, 15], effs = ages.map(() => rnd(1, 12)), T = somme(effs), nb = effs[4] + effs[5], frac = pick([[1, 5], [1, 4], [1, 3]]), vrai = nb * frac[1] === T * frac[0];
+      return qcmQ('Âge des élèves inscrits à l’escalade :' + tabStat(['Âge', 'Effectif'], [ages, effs]) + 'Le professeur affirme : « ' + F(frac[0], frac[1]) + ' des élèves inscrits ont 14 ans ou plus. » A-t-il raison ?', ['Oui', 'Non'], vrai ? 0 : 1,
+        'On compare la fraction d’élèves de 14 ans ou plus avec ' + frac[0] + '/' + frac[1] + '.', [{ m: '14 ans ou plus : ' + effs[4] + ' + ' + effs[5] + ' = ' + nb + ' sur ' + T }, { m: F(nb, T) + (vrai ? ' = ' : ' ≠ ') + F(frac[0], frac[1]) }], 'Choisis :');
+    }
+  ];
+
   /* ---------- Scratch : des scripts dessinés avec les blocs de Scratch, et toujours un nombre à trouver ---------- */
   const SB = { ev: '#ffbf00', cap: '#5cb1d6', var: '#ff8c1a', look: '#9966ff', op: '#59c059', ctl: '#ffab19', mv: '#4c97ff', pen: '#0fbd8c', mes: '#ff6680' };
   const sIn = (v) => '<span class="sb-in">' + v + '</span>';
@@ -1328,6 +1495,28 @@
         { nom: 'Programmes de calcul et hasard', gen: () => pick(SCRATCH_1)() },
         { nom: 'Boucles et conditions', gen: () => pick(SCRATCH_2)() },
         { nom: 'Tracer une figure', gen: () => pick(SCRATCH_3)() }
+      ]
+    },
+    {
+      id: 'statistiques-4e', classes: ['4e'], domaine: 'Statistiques',
+      titre: 'Statistiques',
+      resume: 'Effectifs, fréquences, étendue, moyennes, classes et diagrammes.',
+      consigne: 'Statistiques', clavier: ',',
+      niveaux: [
+        { nom: 'Effectifs et fréquences', gen: () => pick(STAT4_1)() },
+        { nom: 'Moyennes', gen: () => pick(STAT4_2)() },
+        { nom: 'Classes et graphiques', gen: () => pick(STAT4_3)() }
+      ]
+    },
+    {
+      id: 'statistiques-3e', classes: ['3e'], domaine: 'Statistiques',
+      titre: 'Statistiques',
+      resume: 'Moyenne, étendue, fréquence, médiane, et questions type brevet.',
+      consigne: 'Statistiques', clavier: ',',
+      niveaux: [
+        { nom: 'Petites séries', gen: () => pick(STAT3_1)() },
+        { nom: 'Médiane', gen: () => pick(STAT3_2)() },
+        { nom: 'Type brevet', gen: () => pick(STAT3_3)() }
       ]
     },
     {
@@ -1839,6 +2028,21 @@
     niv: { 1: p('Incompatibles : ils ne peuvent pas se réaliser en même temps (aucune issue commune).') + p('Contraire Ā : il se réalise quand A ne se réalise pas.'),
       3: p('Tableau à double entrée : p = ' + F('effectif concerné', 'effectif total') + '.') } };
   THEMES.find((t) => t.id === 'probabilites').cours = COURS.probabilites;
+  [[STAT4_3, 'st4-3-'], [STAT3_3, 'st3-3-']].forEach(([L, nom]) => L.forEach((g, i) => { L[i] = () => Object.assign({ cat: nom + i }, g()); }));
+  const coursStatBase = '<p class="regles">Fréquence = ' + F('effectif', 'effectif total') + ' &nbsp; ; &nbsp; fréquence en % = ' + F('effectif', 'effectif total') + ' × 100</p>' +
+    p('<b>Étendue</b> = valeur maximale ' + M + ' valeur minimale') + p('<b>Moyenne</b> = ' + F('somme des valeurs', 'effectif total'));
+  const coursPond = p('<b>Moyenne pondérée</b> : on additionne les produits « valeur × effectif », puis on divise par l’effectif total.');
+  THEMES.find((t) => t.id === 'statistiques-4e').cours = { base: coursStatBase,
+    niv: { 2: coursPond + ex('(0 × 3 + 1 × 5 + 2 × 2) ÷ 10 = 0,9'), 3: p('Pour une moyenne de classes, on prend le <b>milieu</b> de chaque classe (20 ≤ âge &lt; 40 : milieu 30).') + p('La classe 6 ≤ ℓ &lt; 8 contient 6, mais pas 8.') } };
+  THEMES.find((t) => t.id === 'statistiques-3e').cours = { base: coursStatBase + coursPond,
+    niv: { 2: p('<b>Médiane</b> : on range la série dans l’ordre croissant ; la médiane la partage en deux groupes de même effectif.') + ex('9 valeurs : la 5e ; 10 valeurs : entre la 5e et la 6e (moyenne des deux)'),
+      3: p('La médiane signifie : au moins la moitié des valeurs sont inférieures ou égales à la médiane.') + p('Tableur : =MOYENNE(B2:J2), =SOMME(B2:J2).') } };
+  // Automatismes du brevet (Fonctions et données) : moyenne, fréquence, et médiane avec un petit rappel
+  AUTO_FONCTIONS.push(() => { const k = pick(['moy', 'freq', 'med']);
+    if (k === 'moy') return auto(STAT4_2[0](), 'st-auto-moy', 'Statistiques');
+    if (k === 'freq') return auto(STAT4_1[3](), 'st-auto-freq', 'Statistiques');
+    const q = STAT3_2[0](); q.enonce = q.enonce.replace('</p>', ' <em class="petit-rappel">(Rappel : on range la série dans l’ordre croissant ; la médiane la partage en deux groupes de même effectif.)</em></p>');
+    return auto(q, 'st-auto-med', 'Statistiques'); });
   THEMES.find((t) => t.id === 'scratch').cours = { base: p('Un script se lit de haut en bas, bloc par bloc. Une variable garde un nombre : « mettre x à … » le remplace, « ajouter … à x » l’augmente.'),
     niv: { 1: p('<b>nombre aléatoire entre a et b</b> : un nombre entier au hasard de a à b, a et b compris.') + ex('dé à 6 faces : nombre aléatoire entre 1 et 6'),
       2: p('<b>répéter n fois</b> : les blocs à l’intérieur sont faits n fois.') + p('<b>si … alors … sinon</b> : si la condition est vraie, on fait la partie « alors », sinon la partie « sinon ».'),

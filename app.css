@@ -808,3 +808,16 @@ a.dom:hover { border-color: var(--c); }
 .bord-lab { font: 9px var(--f-body); fill: var(--muted); text-anchor: middle; }
 .bord-h { font-size: 20px; margin-top: 6px; }
 .bord-table th { text-align: left; }
+
+/* ---------- Statistiques : diagrammes en barres et tableaux ---------- */
+.st-fig { margin: 6px 0; display: grid; gap: 4px; color: var(--ink); max-width: 420px; }
+.st-fig figcaption { font-weight: 700; font-size: 13px; text-align: center; }
+.st-fig svg { width: 100%; height: auto; }
+.st-grille { stroke: var(--line-strong); stroke-width: 1; }
+.st-ax { font: 10px var(--f-body); fill: currentColor; }
+.tab-stat td { font-size: 15px; }
+.liste { white-space: normal; font-variant-numeric: tabular-nums; }
+.petit-rappel { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); font-style: normal; }
+.tab-stat.tab-col { width: auto; min-width: 220px; table-layout: auto; }
+.tab-stat.tab-col tr > :first-child { width: auto; text-align: center; }
+.tab-stat.tab-col td { white-space: nowrap; }
