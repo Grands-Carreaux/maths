@@ -380,6 +380,16 @@ Les scripts sont dessinés avec les blocs de Scratch (couleurs des catégories),
 | ★★ Boucles et conditions | variable après « répéter … fois » ; doublement ; « si … alors … sinon » ; boucles imbriquées ; nombre de répétitions manquant |
 | ★★★ Tracer une figure | la figure est dessinée à côté du script (carré, triangle équilatéral, pentagone, hexagone, octogone, rectangle) ; compléter l'angle (360 ÷ n), le nombre de répétitions ou la longueur d'un côté ; parfois avec un bloc personnalisé « définir carré » |
 
+### Équations (tuile Nombres et calculs, chapitre Calcul littéral)
+
+| Exerciseur | ★ | ★★ | ★★★ |
+|---|---|---|---|
+| Résoudre une équation (4e et 3e) | x + a = b ; ax = b (solution entière ou fractionnaire) | ax + b = c ; ax + b = cx + d (« chacun rentre chez soi ») | avec des parenthèses (on développe d'abord) ; tester si un nombre est solution (QCM) ; mise en équation (carte de cinéma, croissants) |
+| Équation produit nul (3e, un seul niveau) | (ax + b)(cx + d) = 0, aussi sous la forme (3 − 7x)(…) ou x(…) : on demande la plus petite ou la plus grande des deux solutions, la correction donne les deux | | |
+
+Réponse : un entier ou une fraction (une fraction non simplifiée est acceptée avec un conseil). La correction montre
+chaque étape (« on soustrait 2x des deux côtés », « on divise par 4 ») et la vérification.
+
 ### Statistiques (tuile Données et fonctions) : un exerciseur pour la 4e, un pour la 3e
 
 | Exerciseur | ★ | ★★ | ★★★ |

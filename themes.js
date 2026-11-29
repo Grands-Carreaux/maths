@@ -1021,6 +1021,92 @@
   const AUTO4_PARTIES = [AUTO4_CALCUL, AUTO4_RELATIFS, AUTO4_FRACTIONS, AUTO4_PROPORTION, AUTO4_GRANDEURS, AUTO4_GEOMETRIE];
   let THEMES_REL_MULT = () => null;
 
+  /* ---------- Équations (4e et 3e) et équation produit nul (3e) ---------- */
+  const X = '<i>x</i>';
+  const qS = (q) => (q.d === 1 ? num(q.n) : (q.n < 0 ? M : '') + F(Math.abs(q.n), q.d));      // nombre rationnel affiché
+  const cfX = (a) => (a === 1 ? X : a === -1 ? M + X : num(a) + X);
+  const linE = (a, b) => (a === 0 ? num(b) : cfX(a) + (b > 0 ? ' + ' + b : b < 0 ? ' ' + M + ' ' + -b : ''));   // ax + b
+  const signeNb = (b) => (b >= 0 ? ' + ' + b : ' ' + M + ' ' + -b);
+  // Étapes pour ax + b = cx + d (« chacun rentre chez soi »)
+  function etapesEq(a, b, c, d) {
+    const L = [{ m: linE(a, b) + ' = ' + linE(c, d) }];
+    const A = a - c, B = d - b;
+    if (c !== 0) L.push({ m: linE(A, b) + ' = ' + num(d), c: (c > 0 ? 'On soustrait ' + cfX(c) : 'On ajoute ' + cfX(-c)) + ' des deux côtés.' });
+    if (b !== 0) L.push({ m: cfX(A) + ' = ' + num(B), c: (b > 0 ? 'On soustrait ' + b : 'On ajoute ' + -b) + ' des deux côtés.' });
+    const sol = Q(B, A);
+    if (A !== 1) L.push({ m: X + ' = ' + F(num(B), num(A)) + (sol.d !== Math.abs(A) || sol.n !== B * Math.sign(A) || A < 0 ? ' = ' + qS(sol) : ''), c: 'On divise par ' + num(A) + ' des deux côtés.' });
+    return { L, sol };
+  }
+  const verifTxt = (a, b, c, d, sol) => (sol.d === 1 ? 'Vérification : en remplaçant ' + X + ' par ' + num(sol.n) + ', on trouve ' + num(a * sol.n + b) + ' des deux côtés.' : '');
+  const eqQ = (enonce, sol, texte, lignes, cat, opts) => Object.assign({ type: 'nombre', enonce: pt(enonce), reponse: sol, prefixe: 'x = ', clavier: '-/', irreductible: 'conseil', cat, correction: { texte, lignes } }, opts || {});
+  const sNZ = (m) => rndNZ(-m, m);
+  const solEq = (fracP) => (Math.random() < fracP ? (() => { let n, d; do { d = rnd(2, 5); n = sNZ(11); } while (gcd(n, d) !== 1); return Q(n, d); })() : Q(sNZ(12)));
+  const EQ_1 = [
+    () => { // x + a = b
+      const a = sNZ(15), x0 = sNZ(15), b = x0 + a;
+      const e = Math.random() < 0.75 ? X + signeNb(a) + ' = ' + num(b) : num(a) + ' + ' + X + ' = ' + num(b);
+      return eqQ('Résous l’équation : <strong>' + e + '</strong>', Q(x0), 'On isole ' + X + ' : ' + (a > 0 ? 'on soustrait ' + a : 'on ajoute ' + -a) + ' des deux côtés.',
+        [{ m: e }, { m: X + ' = ' + num(b) + (a > 0 ? ' ' + M + ' ' + a : ' + ' + -a), c: (a > 0 ? '− ' + a : '+ ' + -a) + ' des deux côtés' }, { m: X + ' = ' + num(x0) }], 'eq-plus');
+    },
+    () => { // ax = b
+      const a = rndNZ(-9, 9) || 2, aa = Math.abs(a) === 1 ? 3 * Math.sign(a) : a, sol = solEq(0.3), b = sol.n * aa / sol.d;
+      if (!Number.isInteger(b)) return EQ_1[1]();
+      return eqQ('Résous l’équation : <strong>' + cfX(aa) + ' = ' + num(b) + '</strong>', sol, 'On divise par ' + num(aa) + ' des deux côtés.',
+        etapesEq(aa, 0, 0, b).L, 'eq-fois');
+    }
+  ];
+  const EQ_2 = [
+    () => { // ax + b = c
+      let a, sol, b, c; do { a = sNZ(9); if (Math.abs(a) === 1) a *= 3; sol = solEq(0.2); b = sNZ(15); c = a * sol.n / sol.d + b; } while (!Number.isInteger(c));
+      const st = etapesEq(a, b, 0, c);
+      return eqQ('Résous l’équation : <strong>' + linE(a, b) + ' = ' + num(c) + '</strong>', st.sol, 'On isole d’abord le terme en ' + X + ', puis on divise. ' + verifTxt(a, b, 0, c, st.sol), st.L, 'eq-2etapes');
+    },
+    () => { // ax + b = cx + d
+      let a, c, sol, b, d; do { a = sNZ(9); c = sNZ(9); sol = solEq(0.2); b = sNZ(12); d = (a - c) * sol.n / sol.d + b; } while (a === c || !Number.isInteger(d) || d === 0);
+      const st = etapesEq(a, b, c, d);
+      return eqQ('Résous l’équation : <strong>' + linE(a, b) + ' = ' + linE(c, d) + '</strong>', st.sol, 'Chacun rentre chez soi : la famille des ' + X + ' à gauche, la famille des nombres à droite. ' + verifTxt(a, b, c, d, st.sol), st.L, 'eq-deux-cotes');
+    }
+  ];
+  const EQ_3 = [
+    () => { // k(x + p) = mx + q
+      let k, p, m, x0, q; do { k = pick([2, 3, 4, 5, -2, -3]); p = sNZ(7); m = sNZ(6); x0 = sNZ(9); q = k * (x0 + p) - m * x0; } while (m === k || q === 0);
+      const st = etapesEq(k, k * p, m, q), e = k + P(X + signeNb(p)) + ' = ' + linE(m, q);
+      return eqQ('Résous l’équation : <strong>' + e.replace(/^-/, M) + '</strong>', st.sol, 'On développe d’abord, puis chacun rentre chez soi.', [{ m: e.replace(/^-/, M) }, { m: linE(k, k * p) + ' = ' + linE(m, q), c: 'On développe.' }].concat(st.L.slice(1)), 'eq-parentheses');
+    },
+    () => { // tester une solution (QCM)
+      let a, b, c, d, x0, t; do { a = sNZ(8); c = sNZ(8); b = sNZ(10); x0 = sNZ(6); d = (a - c) * x0 + b; t = Math.random() < 0.5 ? x0 : x0 + pick([-2, -1, 1, 2]); } while (a === c);
+      const ok = t === x0, g = a * t + b, dr = c * t + d;
+      return qcmQ(X + ' = ' + num(t) + ' est-il solution de l’équation <strong>' + linE(a, b) + ' = ' + linE(c, d) + '</strong> ?', ['Oui', 'Non'], ok ? 0 : 1, 'On remplace ' + X + ' par ' + num(t) + ' de chaque côté et on compare.',
+        [{ m: 'À gauche : ' + num(a) + ' × ' + (t < 0 ? P(num(t)) : t) + signeNb(b) + ' = ' + num(g) }, { m: 'À droite : ' + num(c) + ' × ' + (t < 0 ? P(num(t)) : t) + signeNb(d) + ' = ' + num(dr) }, { m: g === dr ? 'Les deux côtés sont égaux : oui.' : num(g) + ' ≠ ' + num(dr) + ' : non.' }], 'Choisis :');
+    },
+    () => { // mise en équation (comme le cours)
+      if (Math.random() < 0.5) { const C0 = pick([15, 20, 25, 30]), p0 = pick([5, 6, 7, 8, 9]), n = rnd(3, 12), T = C0 + p0 * n;
+        return eqQ('Une carte d’abonnement de cinéma coûte ' + C0 + ' €. Avec cette carte, une entrée coûte ' + p0 + ' €. Un client a payé <strong>' + T + ' €</strong> en tout. On note ' + X + ' le nombre d’entrées : résous ' + C0 + ' + ' + p0 + X + ' = ' + T + '. Combien d’entrées a-t-il payées ?', Q(n),
+          'On traduit l’énoncé : carte + prix des entrées = total.', [{ m: C0 + ' + ' + p0 + X + ' = ' + T }, { m: p0 + X + ' = ' + (T - C0), c: 'On soustrait ' + C0 + '.' }, { m: X + ' = ' + (T - C0) + ' ÷ ' + p0 + ' = ' + n, c: 'On divise par ' + p0 + '.' }], 'eq-cinema', { prefixe: 'x = ', clavier: '' }); }
+      const br = pick([1.6, 1.8, 2, 2.2]), ec = pick([0.3, 0.4, 0.5, 0.6]), x0 = rr((br + ec) / 2);
+      return eqQ('À la boulangerie, Paul achète 2 croissants et une brioche à ' + dfmt(br) + ' €. Le lendemain, il dépense ' + dfmt(ec) + ' € de plus en achetant 4 croissants. On note ' + X + ' le prix d’un croissant : 2' + X + ' + ' + dfmt(br) + ' + ' + dfmt(ec) + ' = 4' + X + '. Quel est le prix d’un croissant ?', decQ(x0),
+        'Chacun rentre chez soi : les ' + X + ' d’un côté, les nombres de l’autre.', [{ m: '2' + X + ' + ' + dfmt(rr(br + ec)) + ' = 4' + X }, { m: dfmt(rr(br + ec)) + ' = 2' + X, c: 'On soustrait 2' + X + '.' }, { m: X + ' = ' + dfmt(x0) + ' €', c: 'On divise par 2.' }], 'eq-croissants', { clavier: ',', suffixe: '€', decimal: true, irreductible: undefined });
+    }
+  ];
+  // Équation produit nul : on demande la plus petite ou la plus grande des deux solutions
+  // Un facteur s'écrit ax + b ou, comme dans le cours, b + ax (par exemple 3 − 7x) ; sa solution est −b/a.
+  const linRev = (a, b) => num(b) + (a > 0 ? ' + ' : ' ' + M + ' ') + (Math.abs(a) === 1 ? '' : Math.abs(a)) + X;
+  const PN = [
+    () => {
+      let a, b, c, d, s1, s2;
+      do { a = pick([1, 2, 3, 4, 5, -2, -3, 7]); b = sNZ(9); c = pick([1, 2, 3, 4, 6, -1, -7]); d = sNZ(11); s1 = Q(-b, a); s2 = Q(-d, c); } while (s1.n * s2.d === s2.n * s1.d);
+      const unSeul = Math.random() < 0.25, inv = !unSeul && Math.random() < 0.35;
+      const f1 = unSeul ? X : '(' + (inv ? linRev(a, b) : linE(a, b)) + ')', f1nu = unSeul ? X : (inv ? linRev(a, b) : linE(a, b));
+      const sols = [unSeul ? Q(0) : s1, s2], vals = sols.map((q) => q.n / q.d), petite = Math.random() < 0.5;
+      const rep1 = sols[(petite ? vals[0] < vals[1] : vals[0] > vals[1]) ? 0 : 1], e = f1 + '(' + linE(c, d) + ')';
+      const L = [{ m: e + ' = 0' }, { m: f1nu + ' = 0 &nbsp; ou &nbsp; ' + linE(c, d) + ' = 0', c: 'Un produit est nul si l’un au moins de ses facteurs est nul.' },
+        { m: X + ' = ' + qS(sols[0]) + ' &nbsp; ou &nbsp; ' + X + ' = ' + qS(sols[1]) }];
+      return eqQ('Résous l’équation <strong>' + e + ' = 0</strong>. Donne la <strong>plus ' + (petite ? 'petite' : 'grande') + '</strong> des deux solutions.', rep1,
+        'Si un produit de facteurs est nul, alors l’un au moins des facteurs est nul.', L, 'pn-' + (unSeul ? 'x' : inv ? 'inverse' : 'deux'));
+    }
+  ];
+
+
   /* ---------- Statistiques (4e : effectifs, fréquences, moyennes, classes ; 3e : + médiane, type brevet) ---------- */
   const r1 = (x) => Math.round(x * 10) / 10, r0 = (x) => Math.round(x);
   const exact1 = (x) => Math.abs(x * 10 - Math.round(x * 10)) < 1e-9;
@@ -1518,6 +1604,24 @@
         { nom: 'Médiane', gen: () => pick(STAT3_2)() },
         { nom: 'Type brevet', gen: () => pick(STAT3_3)() }
       ]
+    },
+    {
+      id: 'equations', classes: ['4e', '3e'], domaine: 'Calcul littéral',
+      titre: 'Résoudre une équation',
+      resume: 'Trouver la valeur de x : une étape, deux étapes, avec des parenthèses, et mettre en équation.',
+      consigne: 'Équation', clavier: '-/',
+      niveaux: [
+        { nom: 'Une étape', gen: () => pick(EQ_1)() },
+        { nom: 'Deux étapes', gen: () => pick(EQ_2)() },
+        { nom: 'Parenthèses et problèmes', gen: () => pick(EQ_3)() }
+      ]
+    },
+    {
+      id: 'produit-nul', classes: ['3e'], domaine: 'Calcul littéral',
+      titre: 'Équation produit nul',
+      resume: 'Résoudre (ax + b)(cx + d) = 0 : un produit est nul si l’un de ses facteurs est nul.',
+      consigne: 'Équation produit nul', clavier: '-/',
+      niveaux: [{ nom: 'Équation produit nul', gen: () => PN[0]() }]
     },
     {
       id: 'probabilites', classes: ['3e'], domaine: 'Probabilités',
@@ -2028,6 +2132,12 @@
     niv: { 1: p('Incompatibles : ils ne peuvent pas se réaliser en même temps (aucune issue commune).') + p('Contraire Ā : il se réalise quand A ne se réalise pas.'),
       3: p('Tableau à double entrée : p = ' + F('effectif concerné', 'effectif total') + '.') } };
   THEMES.find((t) => t.id === 'probabilites').cours = COURS.probabilites;
+  THEMES.find((t) => t.id === 'equations').cours = { base: p('Résoudre une équation, c’est arriver à <b>' + X + ' = nombre</b>.') +
+      p('On ne change pas une équation si l’on <b>ajoute, soustrait, multiplie ou divise</b> par un même nombre <b>des deux côtés</b>.') + ex(X + ' + 7 = 3 → ' + X + ' = 3 ' + M + ' 7 = ' + M + '4'),
+    niv: { 2: p('« Chacun rentre chez soi » : la famille des ' + X + ' à gauche du signe =, la famille des nombres à droite.') + ex('8' + X + ' ' + M + ' 4 = 6' + X + ' + 2 → 2' + X + ' = 6 → ' + X + ' = 3') + p('On peut vérifier en remplaçant ' + X + ' par la solution des deux côtés.'),
+      3: p('S’il y a des parenthèses, on <b>développe d’abord</b>.') + p('Mise en équation : on choisit l’inconnue (' + X + '), puis on traduit l’énoncé.') } };
+  THEMES.find((t) => t.id === 'produit-nul').cours = { base: p('<b>Si un produit de facteurs est nul, alors l’un au moins des facteurs est nul.</b>') + p('Si a × b = 0, alors a = 0 ou b = 0.') +
+      ex('(' + X + ' ' + M + ' 3)(2' + X + ' + 5) = 0 : ' + X + ' ' + M + ' 3 = 0 ou 2' + X + ' + 5 = 0, donc ' + X + ' = 3 ou ' + X + ' = ' + M + F(5, 2)) };
   [[STAT4_3, 'st4-3-'], [STAT3_3, 'st3-3-']].forEach(([L, nom]) => L.forEach((g, i) => { L[i] = () => Object.assign({ cat: nom + i }, g()); }));
   const coursStatBase = '<p class="regles">Fréquence = ' + F('effectif', 'effectif total') + ' &nbsp; ; &nbsp; fréquence en % = ' + F('effectif', 'effectif total') + ' × 100</p>' +
     p('<b>Étendue</b> = valeur maximale ' + M + ' valeur minimale') + p('<b>Moyenne</b> = ' + F('somme des valeurs', 'effectif total'));
@@ -2047,6 +2157,7 @@
     niv: { 1: p('<b>nombre aléatoire entre a et b</b> : un nombre entier au hasard de a à b, a et b compris.') + ex('dé à 6 faces : nombre aléatoire entre 1 et 6'),
       2: p('<b>répéter n fois</b> : les blocs à l’intérieur sont faits n fois.') + p('<b>si … alors … sinon</b> : si la condition est vraie, on fait la partie « alors », sinon la partie « sinon ».'),
       3: p('Polygone régulier à n côtés : <b>répéter n fois</b> « avancer de (côté) ; tourner de <b>360 ÷ n</b> degrés ».') + ex('triangle équilatéral : 120° ; carré : 90° ; hexagone : 60°') } };
+  { const g0 = EQ_3[1]; EQ_3[1] = () => Object.assign({ cat: 'eq-tester' }, g0()); }
   // un « type » pour chaque question en QCM (variété dans une série)
   [[PROBA_VOCA, 'p-voca'], [PROBA_RAISON, 'p-raison']].forEach(([L, nom]) => L.forEach((g, i) => { L[i] = () => Object.assign({ cat: nom + i }, g()); }));
   const mult = THEMES.find((t) => t.id === 'multiplier-relatifs');
