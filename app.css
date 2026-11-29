@@ -787,3 +787,24 @@ a.dom:hover { border-color: var(--c); }
 @media (prefers-color-scheme: dark) { .clio-carte strong { color: #c9d4f0; } .clio-carte { border-color: #3a4566; } }
 .pied-fam { display: grid; gap: 6px; justify-items: center; }
 .pied-autre { font-size: .8rem; color: var(--muted); }
+
+/* ---------- Espace professeur : accès des collègues, consultation seule, tableau de bord ---------- */
+.acces-ligne { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; padding: 12px 0; border-bottom: 1px dashed var(--border); }
+.acces-classes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin: 0; }
+.acces-classes legend { font-weight: 700; font-size: 13px; padding: 0 4px; }
+.acces-classes label { display: inline-flex; gap: 5px; align-items: center; font-size: 14px; }
+.bandeau-collegue { margin: 0 0 14px; }
+.prof.lecture-seule .col-sel, .prof.lecture-seule td.act, .prof.lecture-seule .barre-sel, .prof.lecture-seule thead th:last-child:empty { display: none; }
+.bord { display: grid; gap: 14px; }
+.bord-sous { margin: 0; color: var(--muted); font-size: 14px; }
+.bord-kpis { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.bord-graphes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px 22px; padding: 14px 16px; }
+.bord-graphes .jeu-note { grid-column: 1 / -1; margin: 0; }
+.bord-graphe { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.bord-graphe figcaption { font-weight: 700; font-size: 14px; }
+.bord-graphe svg { width: 100%; height: auto; overflow: visible; }
+.bord-axe { stroke: var(--border); stroke-width: 1; }
+.bord-val { font: 700 10px var(--f-body); fill: var(--ink); text-anchor: middle; }
+.bord-lab { font: 9px var(--f-body); fill: var(--muted); text-anchor: middle; }
+.bord-h { font-size: 20px; margin-top: 6px; }
+.bord-table th { text-align: left; }

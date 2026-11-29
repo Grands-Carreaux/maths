@@ -261,6 +261,19 @@ Il suffit d'y copier les fichiers.
   professeur, la ligne indique seulement « fait » (pas de score, pas de détail), et l'onglet Par élève a une colonne
   « 5 min chrono ».
 
+## Tableau de bord et accès des collègues
+
+- **Tableau de bord** (premier onglet de l'espace professeur, pour vous seul) : élèves qui ont utilisé le site, actifs
+  cette semaine, séries terminées, réussite moyenne, classes concernées ; deux diagrammes sur les dix dernières semaines
+  (élèves actifs, séries) ; un tableau par classe ; les exerciseurs les plus faits. Il porte sur toutes les données,
+  sans tenir compte des filtres.
+- **Accès des collègues** (rubrique de l'espace professeur, visible avec votre code seulement) : « Ajouter un collègue »
+  propose un code de 8 caractères (modifiable, 6 au minimum) ; indiquez son nom, cochez ses classes, puis
+  « Enregistrer les accès ». Donnez-lui son code. Avec ce code, il voit seulement ses classes (onglets Par élève, Toutes
+  les séries, Classes, Jeu), sans pouvoir supprimer, modifier les conseils ni voir le tableau de bord.
+  Pour retirer un accès : « Supprimer cet accès », puis « Enregistrer les accès ». Les codes sont rangés dans les
+  réglages de votre script Google, jamais dans les fichiers publics.
+
 ## Statistiques par classe
 
 - **Pour les élèves** : carte « Les classes en action » sur l'accueil : nombre d'élèves actifs (au moins une série)

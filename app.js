@@ -1201,6 +1201,9 @@
       const j = await rep.json();
       if (!j.ok) { try { sessionStorage.removeItem('gc:cle'); } catch (e) { /* */ } return formCle(pz, j.erreur === 'cle' ? 'Code incorrect.' : 'Erreur : ' + (j.erreur || 'inconnue')); }
       try { sessionStorage.setItem('gc:cle', cle); } catch (e) { /* */ }
+      profRole = { admin: j.admin !== false, nom: j.nom || '', classes: j.classes || [] }; accesProf = j.acces || [];
+      if (profRole.admin && !ongletChoisi) F.onglet = 'bord';
+      if (!profRole.admin && (F.onglet === 'bord')) F.onglet = 'eleves';
       donneesProf = j.lignes.map((l) => Object.assign(l, { t: new Date(l.date).getTime(), cleEleve: (l.classe + '|' + l.prenom).toLowerCase() }));
       consProf = { '4e': [], '3e': [], ...(j.conseils || {}) };
       donneesJeu = (j.jeu || []).map((l) => Object.assign(l, { t: new Date(l.date).getTime(), cleEleve: (l.classe + '|' + l.prenom).toLowerCase() }));
@@ -1211,6 +1214,7 @@
   }
 
   const F = { classe: '', theme: '', periode: '30', q: '', onglet: 'eleves' };
+  let profRole = { admin: true, nom: '', classes: [] }, accesProf = [], ongletChoisi = false;
   let flash = '';
   async function supprimerDistant(payload) {
     let cle = '';
@@ -1230,9 +1234,13 @@
       '<label class="field">Période' + sel('f-periode', [['1', 'Aujourd’hui'], ['7', '7 derniers jours'], ['30', '30 derniers jours'], ['', 'Depuis le début']], F.periode) + '</label>' +
       '<label class="field">Élève<input id="f-q" placeholder="Rechercher un prénom" value="' + esc(F.q) + '"></label>' +
       '</div><div class="btn-row"><button class="btn" id="reload">Actualiser</button><button class="btn btn-ghost" id="logout">Se déconnecter</button></div></div>' +
-      '<details class="card panel cons-ed"><summary>Conseils du prof : l’ordre des exerciseurs conseillé aux élèves</summary><div id="cons-body"></div></details>' +
+      (profRole.admin
+        ? '<details class="card panel cons-ed"><summary>Conseils du prof : l’ordre des exerciseurs conseillé aux élèves</summary><div id="cons-body"></div></details>' +
+          '<details class="card panel cons-ed"><summary>Accès des collègues : consultation des résultats de leurs classes</summary><div id="acces-body"></div></details>'
+        : '<p class="card panel bandeau-collegue">Accès de <strong>' + esc(profRole.nom || 'un collègue') + '</strong> · consultation des classes ' + profRole.classes.map(esc).join(', ') + '</p>') +
       '<div id="res"></div>';
-    editeurConseils(pz.querySelector('#cons-body'));
+    pz.closest('.prof').classList.toggle('lecture-seule', !profRole.admin);
+    if (profRole.admin) { editeurConseils(pz.querySelector('#cons-body')); editeurAcces(pz.querySelector('#acces-body')); }
     const maj = () => {
       F.classe = pz.querySelector('#f-classe').value; F.theme = pz.querySelector('#f-theme').value;
       F.periode = pz.querySelector('#f-periode').value; F.q = pz.querySelector('#f-q').value.trim().toLowerCase();
@@ -1243,6 +1251,77 @@
     pz.querySelector('#reload').onclick = () => { let c = ''; try { c = sessionStorage.getItem('gc:cle'); } catch (e) { /* */ } chargerProf(pz, c); };
     pz.querySelector('#logout').onclick = () => { try { sessionStorage.removeItem('gc:cle'); } catch (e) { /* */ } donneesProf = null; formCle(pz); };
     maj();
+  }
+
+  /* Accès des collègues : nom, code, classes cochées (consultation seule) */
+  function editeurAcces(el, msg) {
+    const genCode = () => { const L = 'abcdefghjkmnpqrstuvwxyz', N = '23456789'; let c = ''; for (let i = 0; i < 6; i++) c += L[Math.floor(Math.random() * L.length)]; return c + N[Math.floor(Math.random() * N.length)] + N[Math.floor(Math.random() * N.length)]; };
+    el.innerHTML = '<p class="lead">Chaque collègue voit seulement les classes cochées, sans rien pouvoir modifier ni supprimer. Donnez-lui son code ; changez-le ou supprimez-le à tout moment.</p>' +
+      (accesProf.length ? '' : '<p class="aide-r">Aucun accès pour l’instant.</p>') +
+      accesProf.map((a, i) => '<div class="acces-ligne"><label class="field">Nom<input data-nom="' + i + '" value="' + esc(a.nom) + '" placeholder="ex. M. Martin"></label>' +
+        '<label class="field">Code<input data-code="' + i + '" value="' + esc(a.code) + '" autocomplete="off"></label>' +
+        '<fieldset class="acces-classes"><legend>Classes</legend>' + C.classes.map((c) => '<label><input type="checkbox" data-cl="' + i + '" value="' + esc(c) + '"' + (a.classes.includes(c) ? ' checked' : '') + '>' + esc(c) + '</label>').join('') + '</fieldset>' +
+        '<button class="btn btn-ghost danger" data-retirer="' + i + '">Supprimer cet accès</button></div>').join('') +
+      '<div class="btn-row"><button class="btn" id="acces-ajout">Ajouter un collègue</button><button class="btn btn-primary" id="acces-ok">Enregistrer les accès</button></div>' +
+      (msg ? '<p class="send ' + msg[0] + '">' + esc(msg[1]) + '</p>' : '');
+    const relire = () => accesProf.forEach((a, i) => {
+      a.nom = el.querySelector('[data-nom="' + i + '"]').value.trim(); a.code = el.querySelector('[data-code="' + i + '"]').value.trim();
+      a.classes = [...el.querySelectorAll('[data-cl="' + i + '"]:checked')].map((x) => x.value);
+    });
+    el.querySelector('#acces-ajout').onclick = () => { relire(); accesProf.push({ nom: '', code: genCode(), classes: [] }); editeurAcces(el, ['wait', 'Nouvel accès : indiquez le nom et cochez les classes, puis enregistrez.']); };
+    el.querySelectorAll('[data-retirer]').forEach((b) => b.onclick = () => { relire(); accesProf.splice(+b.dataset.retirer, 1); editeurAcces(el, ['wait', 'Accès retiré : enregistrez pour le supprimer vraiment.']); });
+    el.querySelector('#acces-ok').onclick = async () => {
+      relire();
+      const court = accesProf.find((a) => a.code.length < 6);
+      if (court) return editeurAcces(el, ['wait', 'Chaque code doit faire au moins 6 caractères.']);
+      let cle = ''; try { cle = sessionStorage.getItem('gc:cle') || ''; } catch (e) { /* */ }
+      try {
+        const j = await (await fetch(C.urlScript, { method: 'POST', body: JSON.stringify({ action: 'acces', cle, acces: accesProf }) })).json();
+        if (j.ok) { const avant = accesProf.length; accesProf = j.acces; editeurAcces(el, ['ok', 'Accès enregistrés.' + (accesProf.length < avant ? ' Un code en double, trop court ou identique au vôtre a été ignoré.' : '')]); }
+        else editeurAcces(el, ['wait', j.erreur === 'cle' ? 'Code refusé : reconnectez-vous.' : 'Erreur : ' + (j.erreur || 'inconnue') + '. Le script Google est-il à jour ?']);
+      } catch (e) { editeurAcces(el, ['wait', 'Impossible de joindre le tableur.']); }
+    };
+  }
+
+  /* Tableau de bord (professeur principal) : toutes les données, indépendamment des filtres */
+  function tableauDeBord() {
+    const D = donneesProf, S0 = D.filter((l) => l.themeId !== 'chrono'), k = lundiDe();
+    const semaines = []; { const d = new Date(k + 'T12:00:00'); for (let i = 9; i >= 0; i--) { const x = new Date(d); x.setDate(x.getDate() - 7 * i); semaines.push(ymd(x)); } }
+    const parSem = semaines.map((w) => ({ w, eleves: new Set(), n: 0 }));
+    D.forEach((l) => { const s1 = parSem.find((x) => x.w === lundiDe(l.t)); if (s1) { s1.eleves.add(l.cleEleve); s1.n++; } });
+    const tous = new Set(D.map((l) => l.cleEleve)), actifs = parSem[parSem.length - 1].eleves.size;
+    const moy = S0.length ? Math.round(S0.reduce((a, l) => a + l.score / l.total, 0) / S0.length * 100) : 0;
+    const classes = [...new Set(D.map((l) => l.classe))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+    const jj = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    const barres = (vals, coul, titre) => {
+      const mx = Math.max(1, ...vals.map((v) => v.v)), W = 340, Hh = 150, bw = W / vals.length;
+      return '<figure class="bord-graphe"><figcaption>' + titre + '</figcaption><svg viewBox="0 0 ' + W + ' ' + (Hh + 34) + '" role="img" aria-label="' + titre + '">' +
+        '<line x1="0" y1="' + (Hh + 2) + '" x2="' + W + '" y2="' + (Hh + 2) + '" class="bord-axe"/>' +
+        vals.map((v, i) => { const h = v.v ? Math.max(3, v.v / mx * (Hh - 18)) : 0, x = i * bw + bw * 0.18, y = Hh + 2 - h;
+          return (h ? '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + coul + '"/><text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" class="bord-val">' + v.v + '</text>' : '') +
+            '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (Hh + 20) + '" class="bord-lab">' + v.l + '</text>'; }).join('') + '</svg></figure>';
+    };
+    const lab = (w) => w.slice(8, 10) + '/' + w.slice(5, 7);
+    const parClasse = classes.map((c) => {
+      const Lc = D.filter((l) => l.classe === c), Sc = Lc.filter((l) => l.themeId !== 'chrono');
+      return { c, util: new Set(Lc.map((l) => l.cleEleve)).size, act: new Set(Lc.filter((l) => lundiDe(l.t) === k).map((l) => l.cleEleve)).size, n: Sc.length,
+        r: Sc.length ? Math.round(Sc.reduce((a, l) => a + l.score / l.total, 0) / Sc.length * 100) + ' %' : '–', der: Lc.length ? jj(Math.max(...Lc.map((l) => l.t))) : '–' };
+    });
+    const parTheme = new Map(); D.forEach((l) => parTheme.set(l.themeId, (parTheme.get(l.themeId) || 0) + 1));
+    const plus = [...parTheme.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const nomT = (id) => (id === 'chrono' ? '5 minutes chrono' : (THEMES.find((t) => t.id === id) || {}).titre || id);
+    return '<section class="bord">' +
+      '<p class="bord-sous">Toutes les données du site, sans tenir compte des filtres · au ' + new Date().toLocaleDateString('fr-FR') + '</p>' +
+      '<div class="kpis bord-kpis">' + [[tous.size, 'élèves ont utilisé le site'], [actifs, 'élèves actifs cette semaine'], [S0.length, 'séries terminées'], [moy + ' %', 'de réussite moyenne'], [classes.length, 'classes concernées']]
+        .map(([v, t]) => '<div class="card kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      '<div class="bord-graphes card">' + barres(parSem.map((x) => ({ v: x.eleves.size, l: lab(x.w) })), 'var(--blue)', 'Élèves actifs par semaine') +
+        barres(parSem.map((x) => ({ v: x.n, l: lab(x.w) })), 'var(--ok)', 'Séries terminées par semaine') +
+        '<p class="jeu-note">Les dix dernières semaines ; chaque date est le lundi de la semaine, la dernière barre est la semaine en cours.</p></div>' +
+      '<h2 class="bord-h">Par classe</h2><div class="card tablewrap"><table class="bord-table"><thead><tr><th>Classe</th><th>Élèves ayant utilisé le site</th><th>Actifs cette semaine</th><th>Séries terminées</th><th>Réussite moyenne</th><th>Dernière activité</th></tr></thead><tbody>' +
+        parClasse.map((x) => '<tr><td><strong>' + esc(x.c) + '</strong></td><td class="num">' + x.util + '</td><td class="num">' + x.act + '</td><td class="num">' + x.n + '</td><td class="num">' + x.r + '</td><td class="num">' + x.der + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<h2 class="bord-h">Les exerciseurs les plus faits</h2><div class="card tablewrap"><table class="bord-table"><thead><tr><th>Exerciseur</th><th>Séries</th><th>Part</th></tr></thead><tbody>' +
+        plus.map(([id, n]) => '<tr><td>' + esc(nomT(id)) + '</td><td class="num">' + n + '</td><td class="num">' + Math.round(n / Math.max(1, D.length) * 100) + ' %</td></tr>').join('') + '</tbody></table></div>' +
+      '<p class="jeu-note">Jeu « ' + JEU.nom + ' » : ' + new Set(donneesJeu.map((l) => l.cleEleve)).size + ' élèves ont un score au classement.</p></section>';
   }
 
   /* Conseils du prof : liste ordonnée par niveau, affichée sur l'accueil des élèves */
@@ -1338,8 +1417,13 @@
         { id: 'duree', titre: 'Durée', v: (l) => l.duree, h: (l) => fmtDuree(l.duree), num: true }
       ]
     };
-    const onglets = '<div class="tabs"><button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button><button class="chip" data-o="jeu" aria-pressed="' + (o === 'jeu') + '">Jeu</button></div>';
+    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button><button class="chip" data-o="jeu" aria-pressed="' + (o === 'jeu') + '">Jeu</button></div>';
     const kpis = '<div class="kpis"><div class="card kpi"><b>' + eleves.size + '</b><span>élèves actifs</span></div><div class="card kpi"><b>' + L.length + '</b><span>séries terminées</span></div><div class="card kpi"><b>' + moy + ' %</b><span>réussite moyenne</span></div></div>';
+    if (o === 'bord' && profRole.admin) {
+      el.innerHTML = onglets + tableauDeBord();
+      el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
+      return;
+    }
     if (o === 'classes') { // élèves actifs, séries, réussite et « 5 minutes chrono » par classe, avec les filtres choisis (période…)
       const parC = new Map();
       L.forEach((l) => { const c = parC.get(l.classe) || { classe: l.classe, el: new Set(), n: 0, s: 0, tot: 0, chrono: 0 }; c.el.add(l.cleEleve); if (l.themeId === 'chrono') c.chrono++; else { c.n++; c.s += l.score; c.tot += l.total; } parC.set(l.classe, c); });
@@ -1347,7 +1431,7 @@
       el.innerHTML = kpis + onglets + (rows.length ? '<div class="card stats-cl prof">' + rows.map((r) => '<div class="sc-ligne"><span class="sc-nom">' + esc(r.classe) + '</span><span class="sc-barre"><i style="width:' + Math.max(4, r.el.size / mx * 100) + '%"></i></span>' +
         '<span class="sc-val"><b>' + r.el.size + '</b> élève' + (r.el.size > 1 ? 's' : '') + ' <small>' + r.n + ' série' + (r.n > 1 ? 's' : '') + (r.tot ? ' · ' + Math.round(r.s / r.tot * 100) + ' % de réussite' : '') + (r.chrono ? ' · ' + r.chrono + ' « 5 min »' : '') + '</small></span></div>').join('') +
         '</div><p class="jeu-note">Les filtres du haut (période, exerciseur, élève) s’appliquent. Les élèves voient seulement les classes de leur niveau actives cette semaine, sans aucun prénom.</p>' : '<div class="card empty">Aucune série pour ces filtres.</div>');
-      el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; dernierCoche = null; tableaux(el); });
+      el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       return;
     }
     const donnees = o === 'eleves' ? [...eleves.values()] : o === 'series' ? L : LJ;
@@ -1378,7 +1462,7 @@
     el.innerHTML = (flash ? '<p class="flash" role="status">' + esc(flash) + '</p>' : '') +
       kpis + onglets + corps;
     flash = '';
-    el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; dernierCoche = null; tableaux(el); });
+    el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
     el.querySelectorAll('[data-tri]').forEach((b) => b.onclick = () => {
       const c = b.dataset.tri; if (tri.col === c) tri.sens = -tri.sens; else { tri.col = c; tri.sens = cols.find((x) => x.id === c).num ? -1 : 1; }
       tableaux(el);
