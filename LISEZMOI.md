@@ -274,6 +274,18 @@ Il suffit d'y copier les fichiers.
   Pour retirer un accès : « Supprimer cet accès », puis « Enregistrer les accès ». Les codes sont rangés dans les
   réglages de votre script Google, jamais dans les fichiers publics.
 
+## Suivi des élèves dans l'espace professeur
+
+- **Onglet Par élève** : élève, classe, **dernière activité** (juste après la classe), séries, réussite, **dernière série**
+  (exerciseur, niveau, score), « 5 minutes chrono » (oui ou non), **niveau et XP**, **avatar** (personnalisé ou non).
+  Le bouton « Toutes ses séries » (ou un clic sur le prénom) ouvre la **fiche de l'élève** : niveau, XP, réussite,
+  résumé par exerciseur avec ses meilleurs scores, et la liste complète de ses séries.
+- **Onglet À relancer** : les élèves qui ont déjà fait au moins une série, mais aucune depuis 14 jours (toutes périodes
+  confondues ; les filtres Classe et Élève s'appliquent).
+- Les tableaux défilent dans leur cadre : l'en-tête reste visible, et une barre de défilement horizontale est aussi en haut.
+- **Connexions des collègues** : dans « Accès des collègues », sous chaque nom, la dernière connexion, le nombre de
+  connexions du mois et les dix dernières (nom et date seulement, gardés dans les réglages du script).
+
 ## Statistiques par classe
 
 - **Pour les élèves** : carte « Les classes en action » sur l'accueil : nombre d'élèves actifs (au moins une série)
