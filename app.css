@@ -843,3 +843,6 @@ a.dom:hover { border-color: var(--c); }
 
 /* ---------- Thalès : la droite parallèle en couleur ---------- */
 .fig .fig-par { stroke: #14866d; stroke-width: 2.6; }
+
+/* ---------- Trigonométrie : arc de l'angle étudié ---------- */
+.fig .fig-arc { fill: none; stroke: #e8590c; stroke-width: 2.2; }

@@ -982,6 +982,7 @@
       const r = lire(S.saisie);
       if (!r) { hint.textContent = 'Ta réponse est incomplète.'; secouer(); return; }
       if (r.zero) { hint.textContent = 'Le dénominateur ne peut pas être 0.'; secouer(); return; }
+      if (S.q.fraction && !r.brut.frac) { hint.textContent = 'Écris le rapport sous forme de fraction (par exemple 3/5).'; secouer(); return; }
       const att = S.q.reponse;
       egal = r.q.n === att.n && r.q.d === att.d;
       const nonIrr = r.brut.frac && (gcd(r.brut.n, r.brut.d) !== 1 || Math.abs(r.brut.d) === 1); // le signe − est accepté au numérateur comme au dénominateur

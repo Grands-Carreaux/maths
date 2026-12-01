@@ -392,6 +392,16 @@ Les scripts sont dessinés avec les blocs de Scratch (couleurs des catégories),
 | ★★ Boucles et conditions | variable après « répéter … fois » ; doublement ; « si … alors … sinon » ; boucles imbriquées ; nombre de répétitions manquant |
 | ★★★ Tracer une figure | la figure est dessinée à côté du script (carré, triangle équilatéral, pentagone, hexagone, octogone, rectangle) ; compléter l'angle (360 ÷ n), le nombre de répétitions ou la longueur d'un côté ; parfois avec un bloc personnalisé « définir carré » |
 
+### Trigonométrie (3e, tuile Espace et géométrie)
+
+| Niveau | Contenu |
+|---|---|
+| ★ Écrire cos, sin ou tan | triangle rectangle avec ses trois longueurs : écrire le rapport **sous forme de fraction** (6/10 accepté sans simplifier ; un nombre décimal n'est pas compté faux, le site redemande une fraction) ; parfois une question de vocabulaire (hypoténuse, côté adjacent, côté opposé) |
+| ★★ Calculer une longueur | un angle et une longueur connus, longueur arrondie au dixième ; la correction suit les 5 étapes du cours |
+| ★★★ Calculer un angle | deux longueurs connues, angle arrondi au degré (cos⁻¹, sin⁻¹, tan⁻¹) ; problème de la tyrolienne (angle inférieur à 30° ?) |
+
+Les lettres et l'orientation du triangle changent à chaque question. Mention « Calculatrice en mode degrés » sur la page de l'exerciseur.
+
 ### Théorème de Thalès (3e, tuile Espace et géométrie)
 
 | Niveau | Contenu |

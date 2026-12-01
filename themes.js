@@ -1021,6 +1021,104 @@
   const AUTO4_PARTIES = [AUTO4_CALCUL, AUTO4_RELATIFS, AUTO4_FRACTIONS, AUTO4_PROPORTION, AUTO4_GRANDEURS, AUTO4_GEOMETRIE];
   let THEMES_REL_MULT = () => null;
 
+  /* ---------- Trigonométrie (3e) : triangle rectangle en R, angle étudié en V, troisième sommet W.
+     Côté adjacent à l'angle = [RV], côté opposé = [RW], hypoténuse = [VW]. ---------- */
+  const NOMS_TRIGO = [['A', 'B', 'C'], ['V', 'O', 'L'], ['P', 'G', 'R'], ['E', 'F', 'G'], ['D', 'C', 'H'], ['R', 'S', 'T'], ['K', 'L', 'M'], ['I', 'J', 'K']];
+  const angTxt = (n) => n.W + n.V + '̂' + n.R;          // « WV̂R »
+  const seg = (a, b) => '[' + a + b + ']';
+  function figTrigo(n, adj, opp, lab) {
+    const r = Math.max(0.6, Math.min(1.7, opp / adj)), th = Math.random() * Math.PI * 2; // figure à main levée : pas de triangle trop étroit
+    const pts = { R: [0, 0], V: [Math.cos(th), Math.sin(th)], W: [-r * Math.sin(th), r * Math.cos(th)] };
+    const xs = Object.values(pts).map((p) => p[0]), ys = Object.values(pts).map((p) => p[1]), Wf = 300, Hf = 210, pad = 46;
+    const sc = Math.min((Wf - 2 * pad) / (Math.max(...xs) - Math.min(...xs) || 1), (Hf - 2 * pad) / (Math.max(...ys) - Math.min(...ys) || 1));
+    const ox = (Wf - (Math.max(...xs) - Math.min(...xs)) * sc) / 2 - Math.min(...xs) * sc, oy = (Hf - (Math.max(...ys) - Math.min(...ys)) * sc) / 2 - Math.min(...ys) * sc;
+    const P = {}; for (const k in pts) P[k] = [pts[k][0] * sc + ox, pts[k][1] * sc + oy];
+    const G = [(P.R[0] + P.V[0] + P.W[0]) / 3, (P.R[1] + P.V[1] + P.W[1]) / 3];
+    const dehors = (x, y, d) => { const dx = x - G[0], dy = y - G[1], m = Math.hypot(dx, dy) || 1; return [x + dx / m * d, y + dy / m * d]; };
+    const f = (p) => p.map((v) => v.toFixed(1)).join(',');
+    let svg = '<svg class="fig" viewBox="0 0 ' + Wf + ' ' + Hf + '" role="img" aria-label="Triangle ' + n.R + n.V + n.W + ' rectangle en ' + n.R + '"><polygon points="' + [P.R, P.V, P.W].map(f).join(' ') + '" class="fig-tri"/>';
+    const u = (a, b) => { const d = [P[b][0] - P[a][0], P[b][1] - P[a][1]], m = Math.hypot(...d); return [d[0] / m, d[1] / m]; };
+    const u1 = u('R', 'V'), u2 = u('R', 'W'), c = 11;
+    svg += '<polyline points="' + f([P.R[0] + u1[0] * c, P.R[1] + u1[1] * c]) + ' ' + f([P.R[0] + (u1[0] + u2[0]) * c, P.R[1] + (u1[1] + u2[1]) * c]) + ' ' + f([P.R[0] + u2[0] * c, P.R[1] + u2[1] * c]) + '" class="fig-angle"/>';
+    // arc de l'angle étudié en V
+    const a1 = u('V', 'R'), a2 = u('V', 'W'), ra = 24, d1 = [P.V[0] + a1[0] * ra, P.V[1] + a1[1] * ra], d2 = [P.V[0] + a2[0] * ra, P.V[1] + a2[1] * ra];
+    const sweep = (a1[0] * a2[1] - a1[1] * a2[0]) > 0 ? 1 : 0;
+    svg += '<path d="M' + f(d1) + ' A' + ra + ' ' + ra + ' 0 0 ' + sweep + ' ' + f(d2) + '" class="fig-arc"/>';
+    if (lab.angle) { const b = [(a1[0] + a2[0]), (a1[1] + a2[1])], m = Math.hypot(...b) || 1, t = [P.V[0] + b[0] / m * 50, P.V[1] + b[1] / m * 50]; svg += '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" text-anchor="middle" class="fig-long' + (lab.angle === '?' ? ' fig-inc' : '') + '">' + lab.angle + '</text>'; }
+    ['R', 'V', 'W'].forEach((k) => { const [x, y] = dehors(P[k][0], P[k][1], 14); svg += '<text x="' + x.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="middle" class="fig-sommet">' + n[k] + '</text>'; });
+    [['R', 'V', lab.adj], ['R', 'W', lab.opp], ['V', 'W', lab.hyp]].forEach(([p, q, t]) => { if (!t) return; const m = [(P[p][0] + P[q][0]) / 2, (P[p][1] + P[q][1]) / 2], dx = -(P[q][1] - P[p][1]), dy = P[q][0] - P[p][0], dn = Math.hypot(dx, dy) || 1;
+      const sgn = ((m[0] - G[0]) * dx + (m[1] - G[1]) * dy) >= 0 ? 1 : -1, x = m[0] + sgn * dx / dn * 18, y = m[1] + sgn * dy / dn * 18; // perpendiculaire au côté, vers l'extérieur
+      svg += '<text x="' + x.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="middle" class="fig-long' + (t === '?' ? ' fig-inc' : '') + '">' + t + '</text>'; });
+    return svg + '</svg>';
+  }
+  const nomsTrigo = () => { const L = shuffle(pick(NOMS_TRIGO).slice()); return { R: L[0], V: L[1], W: L[2] }; };
+  const TRIPLES_T = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [7, 24, 25], [12, 16, 20], [20, 21, 29]];
+  const FORM = { cos: ['cos', 'adjacent', 'hypoténuse', 'CAH'], sin: ['sin', 'opposé', 'hypoténuse', 'SOH'], tan: ['tan', 'opposé', 'adjacent', 'TOA'] };
+  const degres = (x) => x * Math.PI / 180, versDeg = (x) => x * 180 / Math.PI;
+  const enonceTrigo = (n) => 'Le triangle ' + n.R + n.V + n.W + ' est rectangle en ' + n.R + '.';
+
+  const TRIGO_1 = [
+    () => { // écrire cos, sin ou tan sous forme de fraction
+      const [p, q, h] = pick(TRIPLES_T), k = pick([1, 1, 2]), n = nomsTrigo(), swap = Math.random() < 0.5, adj = (swap ? q : p) * k, opp = (swap ? p : q) * k, hyp = h * k, fn = pick(['cos', 'sin', 'tan']);
+      const [nf, haut, bas, moyen] = FORM[fn], vals = { adjacent: [seg(n.R, n.V), adj, n.R + n.V], 'opposé': [seg(n.R, n.W), opp, n.R + n.W], 'hypoténuse': [seg(n.V, n.W), hyp, n.V + n.W] };
+      return { type: 'nombre', fraction: true, enonce: pt(enonceTrigo(n) + ' ' + n.R + n.V + ' = ' + adj + ' cm, ' + n.R + n.W + ' = ' + opp + ' cm et ' + n.V + n.W + ' = ' + hyp + ' cm. Écris <strong>' + nf + '(' + angTxt(n) + ')</strong> sous forme de fraction.') +
+          figTrigo(n, adj, opp, { adj: adj + ' cm', opp: opp + ' cm', hyp: hyp + ' cm' }), reponse: Q(vals[haut][1], vals[bas][1]), prefixe: nf + '(' + angTxt(n) + ') = ', clavier: '/', cat: 'tr-rapport-' + fn,
+        correction: { texte: moyen + ' : ' + nf + ' = ' + haut + ' ÷ ' + bas + '. Pour l’angle ' + angTxt(n) + ', l’hypoténuse est ' + seg(n.V, n.W) + ' (en face de l’angle droit), le côté adjacent ' + seg(n.R, n.V) + ' (il touche l’angle) et le côté opposé ' + seg(n.R, n.W) + '.',
+          lignes: [{ m: nf + '(' + angTxt(n) + ') = ' + F(haut, bas) + ' = ' + F(vals[haut][2], vals[bas][2]) + ' = ' + F(vals[haut][1], vals[bas][1]) }] } };
+    },
+    () => { // vocabulaire (QCM)
+      const n = nomsTrigo(), quoi = pick(['l’hypoténuse', 'le côté adjacent', 'le côté opposé']), opts = [seg(n.V, n.W), seg(n.R, n.V), seg(n.R, n.W)], bonne = quoi === 'l’hypoténuse' ? 0 : quoi === 'le côté adjacent' ? 1 : 2;
+      return Object.assign(qcmQ(enonceTrigo(n) + ' Pour l’angle <strong>' + angTxt(n) + '</strong>, quel est <strong>' + quoi + '</strong> ?</p>' + figTrigo(n, rnd(3, 8), rnd(3, 8), {}) + '<p class="txt">', opts, bonne,
+        'L’hypoténuse est en face de l’angle droit ; le côté adjacent touche l’angle (sans être l’hypoténuse) ; le côté opposé est en face de l’angle.', [{ m: 'hypoténuse ' + opts[0] + ' ; adjacent ' + opts[1] + ' ; opposé ' + opts[2] }], 'Choisis :'), { cat: 'tr-voca' });
+    }
+  ];
+  // ★★ Calculer une longueur, arrondie au dixième
+  const TRIGO_2 = [
+    () => {
+      const n = nomsTrigo(), a = rnd(20, 70), connu = pick(['hyp', 'adj', 'opp']), L = rnd(30, 150) / 10;
+      const cherche = pick({ hyp: ['adj', 'opp'], adj: ['opp', 'hyp'], opp: ['adj', 'hyp'] }[connu]);
+      const vrai = { hyp: 0, adj: 0, opp: 0 }; vrai[connu] = L;
+      if (connu === 'hyp') { vrai.adj = L * Math.cos(degres(a)); vrai.opp = L * Math.sin(degres(a)); }
+      if (connu === 'adj') { vrai.hyp = L / Math.cos(degres(a)); vrai.opp = L * Math.tan(degres(a)); }
+      if (connu === 'opp') { vrai.hyp = L / Math.sin(degres(a)); vrai.adj = L / Math.tan(degres(a)); }
+      const fn = (connu === 'hyp' || cherche === 'hyp') ? ((connu === 'adj' || cherche === 'adj') ? 'cos' : 'sin') : 'tan';
+      const nomC = { adj: n.R + n.V, opp: n.R + n.W, hyp: n.V + n.W }, [nf, haut, bas, moyen] = FORM[fn], cle = { adjacent: 'adj', 'opposé': 'opp', 'hypoténuse': 'hyp' };
+      const x = Math.round(vrai[cherche] * 10) / 10, enHaut = cle[haut] === cherche, autre = enHaut ? cle[bas] : cle[haut];
+      const lab = { adj: '', opp: '', hyp: '', angle: a + '°' }; lab[connu] = dv(L) + ' cm'; lab[cherche] = '?';
+      const calc = enHaut ? nomC[cherche] + ' = ' + dv(L) + ' × ' + nf + '(' + a + '°)' : nomC[cherche] + ' = ' + dv(L) + ' ÷ ' + nf + '(' + a + '°)';
+      return { type: 'nombre', decimal: true, enonce: pt(enonceTrigo(n) + ' ' + angTxt(n) + ' = ' + a + '° et ' + nomC[connu] + ' = ' + dv(L) + ' cm. <strong>Calcule ' + nomC[cherche] + '</strong>, arrondie au dixième.') + figTrigo(n, vrai.adj, vrai.opp, lab),
+        reponse: decQ(x), prefixe: nomC[cherche] + ' ≈ ', suffixe: 'cm', clavier: ',', cat: 'tr-long-' + fn + (enHaut ? '-mult' : '-div'),
+        correction: { texte: 'Étape 1 : on connaît l’angle ' + angTxt(n) + ' et ' + nomC[connu] + ' ; on cherche ' + nomC[cherche] + '. Étape 2 : ' + haut + ' et ' + bas + ', donc ' + moyen + ' : on utilise le ' + ({ cos: 'cosinus', sin: 'sinus', tan: 'tangente' })[fn] + '.',
+          lignes: [{ m: nf + '(' + angTxt(n) + ') = ' + F(nomC[cle[haut]], nomC[cle[bas]]), c: 'Étape 3 : la formule en entier.' }, { m: nf + '(' + a + '°) = ' + (enHaut ? F(nomC[cherche], dv(L)) : F(dv(L), nomC[cherche])), c: 'Étape 4 : on remplace.' },
+            { m: calc + ' ≈ ' + dv(x) + ' cm', c: 'Étape 5 : produit en croix.' }] } };
+    }
+  ];
+  // ★★★ Calculer un angle, arrondi au degré
+  const TRIGO_3 = [
+    () => {
+      const n = nomsTrigo(), fn = pick(['cos', 'sin', 'tan']), [nf, haut, bas, moyen] = FORM[fn];
+      let adj, opp, hyp; do { adj = rnd(20, 120) / 10; opp = rnd(20, 120) / 10; } while (Math.abs(adj - opp) < 0.5);
+      hyp = Math.hypot(adj, opp);
+      const val = { adjacent: adj, 'opposé': opp, 'hypoténuse': hyp }, nomC = { adjacent: n.R + n.V, 'opposé': n.R + n.W, 'hypoténuse': n.V + n.W };
+      // les deux longueurs données sont celles de la formule ; l'hypoténuse donnée est arrondie au dixième et devient la vraie valeur
+      if (fn !== 'tan') { hyp = Math.round(hyp * 10) / 10; val['hypoténuse'] = hyp; }
+      const q = val[haut] / val[bas], ang = versDeg(fn === 'cos' ? Math.acos(q) : fn === 'sin' ? Math.asin(q) : Math.atan(q)), x = Math.round(ang);
+      const lab = { adj: '', opp: '', hyp: '', angle: '?' }, k = { adjacent: 'adj', 'opposé': 'opp', 'hypoténuse': 'hyp' }; lab[k[haut]] = dv(val[haut]) + ' cm'; lab[k[bas]] = dv(val[bas]) + ' cm';
+      const inv = { cos: 'arccos', sin: 'arcsin', tan: 'arctan' }[fn];
+      return { type: 'nombre', decimal: true, enonce: pt(enonceTrigo(n) + ' ' + nomC[haut] + ' = ' + dv(val[haut]) + ' cm et ' + nomC[bas] + ' = ' + dv(val[bas]) + ' cm. <strong>Calcule la mesure de l’angle ' + angTxt(n) + '</strong>, arrondie au degré.') + figTrigo(n, adj, opp, lab),
+        reponse: decQ(x), prefixe: angTxt(n) + ' ≈ ', suffixe: '°', clavier: '', cat: 'tr-angle-' + fn,
+        correction: { texte: 'On connaît le côté ' + haut + ' et ' + (bas === 'hypoténuse' ? 'l’hypoténuse' : 'le côté ' + bas) + ' : ' + moyen + ', on utilise le ' + ({ cos: 'cosinus', sin: 'sinus', tan: 'tangente' })[fn] + ', puis la touche ' + nf + '⁻¹ de la calculatrice (en mode degrés).',
+          lignes: [{ m: nf + '(' + angTxt(n) + ') = ' + F(nomC[haut], nomC[bas]) + ' = ' + F(dv(val[haut]), dv(val[bas])) }, { m: angTxt(n) + ' = ' + inv + '(' + F(dv(val[haut]), dv(val[bas])) + ') ≈ ' + x + '°' }] } };
+    },
+    () => { // la tyrolienne (type brevet)
+      const h = pick([6, 7, 8, 9, 10, 12]), d = pick([15, 18, 20, 22, 25, 30]), ang = versDeg(Math.atan(h / d)), x = Math.round(ang);
+      return { type: 'nombre', decimal: true, enonce: pt('Le câble d’une tyrolienne part d’une cabane à <strong>' + h + ' m</strong> de hauteur et arrive au pied d’un arbre situé à <strong>' + d + ' m</strong> de distance horizontale. Le sol est horizontal et la cabane est à la verticale. La réglementation exige que l’angle entre le câble et l’horizontale soit inférieur à 30°. <strong>Calcule cet angle</strong>, arrondi au degré.'),
+        reponse: decQ(x), prefixe: 'angle ≈ ', suffixe: '°', clavier: '', cat: 'tr-tyrolienne',
+        correction: { texte: 'Le câble, la cabane et le sol forment un triangle rectangle. Pour l’angle au pied de l’arbre, la hauteur est le côté opposé et la distance horizontale le côté adjacent : TOA, on utilise la tangente.',
+          lignes: [{ m: 'tan(angle) = ' + F('opposé', 'adjacent') + ' = ' + F(h, d) }, { m: 'angle = arctan(' + F(h, d) + ') ≈ ' + x + '°' }, { m: x < 30 ? x + '° < 30° : la tyrolienne est conforme.' : x + '° ≥ 30° : la tyrolienne n’est pas conforme.' }] } };
+    }
+  ];
+
   /* ---------- Théorème de Thalès et sa réciproque (3e) ----------
      Notations : sommet commun A ; M sur (AB), N sur (AC) ; (MN) // (BC). Emboîtés : M sur [AB] ; papillon : A entre M et B. */
   const LETTRES_TH = [['A', 'B', 'C', 'M', 'N'], ['A', 'B', 'C', 'R', 'T'], ['R', 'S', 'T', 'M', 'N'], ['O', 'E', 'F', 'G', 'H'], ['S', 'U', 'V', 'K', 'L'], ['A', 'D', 'E', 'B', 'C'], ['I', 'J', 'K', 'L', 'P']];
@@ -1729,6 +1827,17 @@
       ]
     },
     {
+      id: 'trigonometrie', classes: ['3e'], domaine: 'Géométrie',
+      titre: 'Trigonométrie',
+      resume: 'Cosinus, sinus, tangente : écrire le rapport, calculer une longueur, calculer un angle.',
+      consigne: 'Trigonométrie', rappel: 'Calculatrice en mode degrés',
+      niveaux: [
+        { nom: 'Écrire cos, sin ou tan', gen: () => (Math.random() < 0.75 ? TRIGO_1[0]() : TRIGO_1[1]()) },
+        { nom: 'Calculer une longueur', gen: () => TRIGO_2[0]() },
+        { nom: 'Calculer un angle', gen: () => (Math.random() < 0.8 ? TRIGO_3[0]() : TRIGO_3[1]()) }
+      ]
+    },
+    {
       id: 'probabilites', classes: ['3e'], domaine: 'Probabilités',
       titre: 'Probabilités',
       resume: 'Vocabulaire, calculer une probabilité, événement contraire, tableaux : expériences à une épreuve.',
@@ -2237,6 +2346,10 @@
     niv: { 1: p('Incompatibles : ils ne peuvent pas se réaliser en même temps (aucune issue commune).') + p('Contraire Ā : il se réalise quand A ne se réalise pas.'),
       3: p('Tableau à double entrée : p = ' + F('effectif concerné', 'effectif total') + '.') } };
   THEMES.find((t) => t.id === 'probabilites').cours = COURS.probabilites;
+  THEMES.find((t) => t.id === 'trigonometrie').cours = { base: p('Seulement dans un <b>triangle rectangle</b>. L’<b>hypoténuse</b> est le plus grand côté, en face de l’angle droit ; le côté <b>adjacent</b> touche l’angle ; le côté <b>opposé</b> est en face.') +
+      '<p class="regles">cos = ' + F('adjacent', 'hypoténuse') + ' &nbsp; sin = ' + F('opposé', 'hypoténuse') + ' &nbsp; tan = ' + F('opposé', 'adjacent') + '</p>' + p('<b>CAH SOH TOA</b>… « Casse-toi ! ». Jamais sur l’angle droit.'),
+    niv: { 2: p('Les 5 étapes : 1. traduire les données ; 2. choisir la formule (CAH SOH TOA) ; 3. l’écrire en entier ; 4. remplacer ; 5. produit en croix.') + ex('cos(30°) = ' + F('AC', '8') + ' donc AC = 8 × cos(30°) ≈ 6,9 cm'),
+      3: p('Pour un angle : on calcule le rapport, puis on utilise <b>cos⁻¹</b>, <b>sin⁻¹</b> ou <b>tan⁻¹</b> sur la calculatrice (en mode degrés).') + ex('tan(x) = ' + F(3, 4) + ' donc x = tan⁻¹(3 ÷ 4) ≈ 37°') } };
   THEMES.find((t) => t.id === 'thales').cours = { base: p('Si A, M, B sont alignés, A, N, C sont alignés et <b>(MN) // (BC)</b>, alors les longueurs des côtés sont proportionnelles :') +
       '<p class="regles">' + F('AM', 'AB') + ' = ' + F('AN', 'AC') + ' = ' + F('MN', 'BC') + '</p>' + p('Petit triangle en haut, grand triangle en bas, dans le même ordre. Les triangles peuvent être emboîtés ou en « papillon ».') +
       p('Si le parallélisme n’est pas donné : deux droites perpendiculaires à une même droite sont parallèles.'),
