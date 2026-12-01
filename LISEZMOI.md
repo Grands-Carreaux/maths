@@ -392,6 +392,14 @@ Les scripts sont dessinés avec les blocs de Scratch (couleurs des catégories),
 | ★★ Boucles et conditions | variable après « répéter … fois » ; doublement ; « si … alors … sinon » ; boucles imbriquées ; nombre de répétitions manquant |
 | ★★★ Tracer une figure | la figure est dessinée à côté du script (carré, triangle équilatéral, pentagone, hexagone, octogone, rectangle) ; compléter l'angle (360 ÷ n), le nombre de répétitions ou la longueur d'un côté ; parfois avec un bloc personnalisé « définir carré » |
 
+### Théorème de Thalès (3e, tuile Espace et géométrie)
+
+| Niveau | Contenu |
+|---|---|
+| ★ Écrire l'égalité de Thalès | figure en triangles emboîtés ou en « papillon », avec des lettres variées : choisir la bonne égalité de rapports (QCM) |
+| ★★ Calculer une longueur | côté du petit triangle, côté parallèle ou côté du grand triangle ; la correction écrit l'égalité utile et le produit en croix |
+| ★★★ Réciproque et problèmes | réciproque (les droites sont-elles parallèles ? avec les produits en croix) ; longueur à reconstituer (AB = AM + MB) ; la rivière (deux perpendiculaires à une même droite sont parallèles) ; la hauteur d'un immeuble grâce à l'ombre |
+
 ### Équations (tuile Nombres et calculs, chapitre Calcul littéral)
 
 | Exerciseur | ★ | ★★ | ★★★ |

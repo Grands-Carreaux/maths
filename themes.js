@@ -1021,6 +1021,100 @@
   const AUTO4_PARTIES = [AUTO4_CALCUL, AUTO4_RELATIFS, AUTO4_FRACTIONS, AUTO4_PROPORTION, AUTO4_GRANDEURS, AUTO4_GEOMETRIE];
   let THEMES_REL_MULT = () => null;
 
+  /* ---------- Théorème de Thalès et sa réciproque (3e) ----------
+     Notations : sommet commun A ; M sur (AB), N sur (AC) ; (MN) // (BC). Emboîtés : M sur [AB] ; papillon : A entre M et B. */
+  const LETTRES_TH = [['A', 'B', 'C', 'M', 'N'], ['A', 'B', 'C', 'R', 'T'], ['R', 'S', 'T', 'M', 'N'], ['O', 'E', 'F', 'G', 'H'], ['S', 'U', 'V', 'K', 'L'], ['A', 'D', 'E', 'B', 'C'], ['I', 'J', 'K', 'L', 'P']];
+  // Figure : lab = longueurs affichées sur AM, AB, AN, AC, MN, BC ('' = rien, '?' = inconnue)
+  function figThales(papillon, nm, lab, k) {
+    let A, B, C, M, N;
+    if (!papillon) { A = [46, 24]; B = [64, 190]; C = [262, 150]; const t = Math.min(0.75, Math.max(0.35, k)); M = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; N = [A[0] + (C[0] - A[0]) * t, A[1] + (C[1] - A[1]) * t]; }
+    else { A = [150, 104]; const vB = [92, 62], vC = [112, -30], t = Math.min(1.1, Math.max(0.45, k)); B = [A[0] + vB[0], A[1] + vB[1]]; C = [A[0] + vC[0], A[1] + vC[1]]; M = [A[0] - vB[0] * t, A[1] - vB[1] * t]; N = [A[0] - vC[0] * t, A[1] - vC[1] * t]; }
+    const P = { A, B, C, M, N }, G = [(A[0] + B[0] + C[0] + M[0] + N[0]) / 5, (A[1] + B[1] + C[1] + M[1] + N[1]) / 5];
+    const seg = (p, q, cl) => '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" class="' + (cl || 'fig-tri') + '"/>';
+    const nomP = (cle) => { const p = P[cle], dx = p[0] - G[0], dy = p[1] - G[1], d = Math.hypot(dx, dy) || 1; return '<text x="' + (p[0] + dx / d * 13 - 5).toFixed(1) + '" y="' + (p[1] + dy / d * 13 + 5).toFixed(1) + '" class="fig-sommet">' + nm[cle] + '</text>'; };
+    const longueur = (p, q, txt, cote, dist) => { if (!txt) return ''; const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, nx = -(q[1] - p[1]), ny = q[0] - p[0], d = Math.hypot(nx, ny) || 1, s0 = (cote || 1) * (dist || 14);
+      return '<text x="' + (mx + nx / d * s0).toFixed(1) + '" y="' + (my + ny / d * s0 + 4).toFixed(1) + '" text-anchor="middle" class="fig-long' + (txt === '?' ? ' fig-inc' : '') + '">' + txt + '</text>'; };
+    const cAM = 1; // longueurs placées à l'extérieur de la figure
+    return '<svg class="fig" viewBox="-30 -6 350 224" role="img" aria-label="Configuration de Thalès">' +
+      seg(papillon ? M : A, B) + seg(papillon ? N : A, C) + seg(B, C) + seg(M, N, 'fig-tri fig-par') +
+      ['A', 'B', 'C', 'M', 'N'].map(nomP).join('') +
+      longueur(A, M, lab.AM, cAM, 18) + (papillon ? longueur(A, B, lab.AB, 1) : longueur(M, B, lab.MB, 1, 18)) + longueur(A, N, lab.AN, -cAM, 16) + (papillon ? longueur(A, C, lab.AC, -1) : longueur(N, C, lab.NC, -1, 16)) +
+      longueur(M, N, lab.MN, papillon ? 1 : -1) + longueur(B, C, lab.BC, 1) +
+      (!papillon && lab.AB ? longueur(M, B, nm.A + nm.B + ' = ' + lab.AB, 1, lab.MB ? 40 : 22) : '') +
+      (!papillon && lab.AC ? longueur(N, C, nm.A + nm.C + ' = ' + lab.AC, -1, lab.NC ? 34 : 20) : '') + '</svg>';
+  }
+  const thNoms = () => { const L = pick(LETTRES_TH); return { A: L[0], B: L[1], C: L[2], M: L[3], N: L[4] }; };
+  const cm = (x) => dv(x) + ' cm';
+  const egaliteTh = (n) => F(n.A + n.M, n.A + n.B) + ' = ' + F(n.A + n.N, n.A + n.C) + ' = ' + F(n.M + n.N, n.B + n.C);
+  const hypTh = (n, pap) => 'Les points ' + n.A + ', ' + n.M + ', ' + n.B + ' sont alignés, ainsi que ' + n.A + ', ' + n.N + ', ' + n.C + ', et les droites (' + n.M + n.N + ') et (' + n.B + n.C + ') sont parallèles.';
+  // Un triangle « grand » ABC et un coefficient k : les longueurs du petit triangle sont k fois plus grandes
+  function tirageTh(papillon) {
+    let AB, AC, BC; do { AB = rnd(4, 15); AC = rnd(4, 15); BC = rnd(3, 15); } while (AB + AC <= BC + 1 || AB + BC <= AC + 1 || AC + BC <= AB + 1);
+    const k = papillon ? pick([0.5, 0.6, 0.75, 0.8, 1.5, 1.2]) : pick([0.25, 0.4, 0.5, 0.6, 0.75, 0.2]);
+    return { AB, AC, BC, AM: r3(AB * k), AN: r3(AC * k), MN: r3(BC * k), k };
+  }
+  const thQ = (enonce, x, texte, lignes, cat, unite) => ({ type: 'nombre', decimal: true, enonce, reponse: decQ(r3(x)), prefixe: '= ', suffixe: unite || 'cm', clavier: ',', cat, correction: { texte, lignes } });
+
+  const THALES_1 = [
+    () => { // écrire l'égalité de Thalès (QCM)
+      const n = thNoms(), pap = Math.random() < 0.5, d = tirageTh(pap);
+      const bon = egaliteTh(n);
+      const faux = [F(n.A + n.M, n.A + n.B) + ' = ' + F(n.A + n.C, n.A + n.N) + ' = ' + F(n.M + n.N, n.B + n.C),
+        F(n.A + n.M, n.A + n.C) + ' = ' + F(n.A + n.N, n.A + n.B) + ' = ' + F(n.M + n.N, n.B + n.C),
+        F(n.A + n.M, n.A + n.B) + ' = ' + F(n.A + n.N, n.A + n.C) + ' = ' + F(n.B + n.C, n.M + n.N)];
+      return qcmQ(hypTh(n, pap) + ' Quelle égalité donne le théorème de Thalès ?</p>' + figThales(pap, n, { AM: '', AB: '', AN: '', AC: '', MN: '', BC: '' }, d.k) + '<p class="txt">', [bon].concat(faux), 0,
+        'On écrit les côtés du petit triangle ' + n.A + n.M + n.N + ' en haut, et les côtés correspondants du grand triangle ' + n.A + n.B + n.C + ' en bas, dans le même ordre.', [{ m: bon }], 'Choisis l’égalité :');
+    }
+  ];
+  const THALES_2 = [
+    () => { // calculer une longueur (côté du petit triangle, côté parallèle, ou côté du grand)
+      const pap = Math.random() < 0.45, n = thNoms(), d = tirageTh(pap), qui = pick(['AM', 'AN', 'MN', 'MN', 'AB', 'BC']);
+      // données : pour MN ou BC, il faut AM et AB ; sinon les deux côtés de l'autre droite
+      const donne = qui === 'MN' ? ['AM', 'AB', 'BC'] : qui === 'BC' ? ['AM', 'AB', 'MN'] : qui === 'AM' ? ['AB', 'AN', 'AC'] : qui === 'AN' ? ['AM', 'AB', 'AC'] : ['AM', 'AN', 'AC'];
+      const lab = { AM: '', AB: '', AN: '', AC: '', MN: '', BC: '' }; donne.forEach((x) => { lab[x] = cm(d[x]); }); lab[qui] = '?';
+      const nomS = (x) => x.split('').map((c) => n[c]).join(''), txtD = donne.map((x) => nomS(x) + ' = ' + cm(d[x])).join(' ; ');
+      const val = d[qui];
+      // le rapport connu, et l'égalité utile
+      const rConnu = qui === 'AM' || qui === 'AB' ? ['AN', 'AC'] : ['AM', 'AB'], rInc = qui === 'AM' || qui === 'AB' ? ['AM', 'AB'] : qui === 'AN' ? ['AN', 'AC'] : ['MN', 'BC'];
+      const egal = F(nomS(rInc[0]), nomS(rInc[1])) + ' = ' + F(nomS(rConnu[0]), nomS(rConnu[1]));
+      const autre = rInc[0] === qui ? rInc[1] : rInc[0], enHaut = rInc[0] === qui;
+      const calc = enHaut ? dv(d[autre]) + ' × ' + dv(d[rConnu[0]]) + ' ÷ ' + dv(d[rConnu[1]]) : dv(d[autre]) + ' × ' + dv(d[rConnu[1]]) + ' ÷ ' + dv(d[rConnu[0]]);
+      return thQ(pt(hypTh(n, pap) + ' ' + txtD + '. <strong>Calcule ' + nomS(qui) + '.</strong>') + figThales(pap, n, lab, d.k), val,
+        'D’après le théorème de Thalès, ' + egaliteTh(n) + '. On garde l’égalité qui contient ' + nomS(qui) + ' et trois longueurs connues, puis on fait un produit en croix.',
+        [{ m: egal }, { m: (enHaut ? F(nomS(qui), dv(d[autre])) : F(dv(d[autre]), nomS(qui))) + ' = ' + F(dv(d[rConnu[0]]), dv(d[rConnu[1]])) }, { m: nomS(qui) + ' = ' + calc + ' = ' + cm(val) }], 'th-' + qui.toLowerCase() + (pap ? '-pap' : ''));
+    }
+  ];
+  const THALES_3 = [
+    () => { // réciproque : les droites sont-elles parallèles ?
+      const n = thNoms(), pap = Math.random() < 0.4, d = tirageTh(pap), par = Math.random() < 0.5;
+      const AN = par ? d.AN : r3(d.AN + pick([-0.5, 0.5, -0.3, 0.4, 0.2])), lab = { AM: cm(d.AM), AB: cm(d.AB), AN: cm(AN), AC: cm(d.AC), MN: '', BC: '' };
+      const p1 = r3(d.AM * d.AC), p2 = r3(AN * d.AB);
+      return qcmQ('Les points ' + n.A + ', ' + n.M + ', ' + n.B + ' sont alignés, ainsi que ' + n.A + ', ' + n.N + ', ' + n.C + ', dans le même ordre. ' + n.A + n.M + ' = ' + cm(d.AM) + ' ; ' + n.A + n.B + ' = ' + cm(d.AB) + ' ; ' + n.A + n.N + ' = ' + cm(AN) + ' ; ' + n.A + n.C + ' = ' + cm(d.AC) + '. <strong>Les droites (' + n.M + n.N + ') et (' + n.B + n.C + ') sont-elles parallèles ?</strong></p>' + figThales(pap, n, lab, d.k) + '<p class="txt">',
+        ['Oui', 'Non'], Math.abs(p1 - p2) < 1e-9 ? 0 : 1,
+        'On compare les rapports ' + F(n.A + n.M, n.A + n.B) + ' et ' + F(n.A + n.N, n.A + n.C) + ' (avec les produits en croix). S’ils sont égaux et que les points sont dans le même ordre, les droites sont parallèles (réciproque de Thalès) ; sinon, elles ne le sont pas.',
+        [{ m: n.A + n.M + ' × ' + n.A + n.C + ' = ' + dv(d.AM) + ' × ' + dv(d.AC) + ' = ' + dv(p1) }, { m: n.A + n.N + ' × ' + n.A + n.B + ' = ' + dv(AN) + ' × ' + dv(d.AB) + ' = ' + dv(p2) },
+          { m: Math.abs(p1 - p2) < 1e-9 ? 'Les rapports sont égaux : les droites sont parallèles.' : 'Les rapports ne sont pas égaux : les droites ne sont pas parallèles.' }], 'Choisis :');
+    },
+    () => { // longueur à reconstituer : AB = AM + MB, puis côté parallèle
+      const n = thNoms(), d = tirageTh(false), MB = r3(d.AB - d.AM), lab = { AM: cm(d.AM), MB: cm(MB), AB: '', AN: '', AC: '', MN: '?', BC: cm(d.BC) };
+      return thQ(pt(hypTh(n, false) + ' ' + n.A + n.M + ' = ' + cm(d.AM) + ' ; ' + n.M + n.B + ' = ' + cm(MB) + ' ; ' + n.B + n.C + ' = ' + cm(d.BC) + '. <strong>Calcule ' + n.M + n.N + '.</strong>') + figThales(false, n, lab, d.k), d.MN,
+        'On calcule d’abord ' + n.A + n.B + ' (les points sont alignés), puis on utilise le théorème de Thalès.',
+        [{ m: n.A + n.B + ' = ' + n.A + n.M + ' + ' + n.M + n.B + ' = ' + dv(d.AM) + ' + ' + dv(MB) + ' = ' + cm(d.AB) }, { m: F(n.M + n.N, n.B + n.C) + ' = ' + F(n.A + n.M, n.A + n.B) }, { m: n.M + n.N + ' = ' + dv(d.BC) + ' × ' + dv(d.AM) + ' ÷ ' + dv(d.AB) + ' = ' + cm(d.MN) }], 'th-reconstituer');
+    },
+    () => { // la rivière : deux perpendiculaires à une même droite sont parallèles
+      const eb = pick([4, 5, 6, 8]), ae = eb * pick([3, 4, 5]), bd = pick([1, 1.5, 2]), ac = r3(bd * ae / eb); // AE multiple de EB : le résultat tombe juste
+      const n = { A: 'E', B: 'A', C: 'C', M: 'B', N: 'D' }, lab = { AM: eb + ' pas', AB: ae + ' pas', AN: '', AC: '', MN: bd + ' pas', BC: '?' };
+      return thQ(pt('Pour connaître la largeur AC d’une rivière, des enfants comptent leurs pas. Les points A, E, B sont alignés, ainsi que C, E, D. Les droites (AC) et (BD) sont toutes les deux perpendiculaires à (AB). AE = ' + ae + ' pas ; EB = ' + eb + ' pas ; BD = ' + dv(bd) + ' pas. <strong>Calcule la largeur AC, en pas.</strong>') + figThales(true, n, lab, eb / ae), ac,
+        'Deux droites perpendiculaires à une même droite sont parallèles : (AC) // (BD). On peut donc utiliser le théorème de Thalès.',
+        [{ m: '(AC) ⊥ (AB) et (BD) ⊥ (AB), donc (AC) // (BD).' }, { m: F('EB', 'EA') + ' = ' + F('BD', 'AC') }, { m: 'AC = ' + dv(bd) + ' × ' + ae + ' ÷ ' + eb + ' = ' + dv(ac) + ' pas' }], 'th-riviere', 'pas');
+    },
+    () => { // hauteur d'un bâtiment grâce à l'ombre
+      const baton = pick([1, 1.2, 1.5, 2]), ombreB = pick([0.8, 1.5, 2, 2.5, 3]), ombreI = pick([12, 15, 18, 20, 24, 30]), h0 = baton * ombreI / ombreB, juste = Math.abs(h0 * 10 - Math.round(h0 * 10)) < 1e-9, h = juste ? r3(h0) : Math.round(h0 * 10) / 10;
+      return thQ(pt('Au même moment de la journée, un bâton vertical de ' + dv(baton) + ' m a une ombre de ' + dv(ombreB) + ' m, et l’ombre d’un immeuble mesure ' + ombreI + ' m. Les rayons du soleil sont parallèles et le bâton est dans l’ombre de l’immeuble, au bout de celle-ci (configuration de Thalès). <strong>Quelle est la hauteur de l’immeuble' + (juste ? '' : ' (arrondie au dixième)') + ' ?</strong>'), h,
+        'Le bâton et l’immeuble sont verticaux, donc parallèles : les longueurs sont proportionnelles (théorème de Thalès).', [{ m: F('hauteur', dv(baton)) + ' = ' + F(ombreI, dv(ombreB)) }, { m: 'hauteur = ' + dv(baton) + ' × ' + ombreI + ' ÷ ' + dv(ombreB) + (juste ? ' = ' : ' ≈ ') + dv(h) + ' m' }], 'th-ombre', 'm');
+    }
+  ];
+
   /* ---------- Équations (4e et 3e) et équation produit nul (3e) ---------- */
   const X = '<i>x</i>';
   const qS = (q) => (q.d === 1 ? num(q.n) : (q.n < 0 ? M : '') + F(Math.abs(q.n), q.d));      // nombre rationnel affiché
@@ -1624,6 +1718,17 @@
       niveaux: [{ nom: 'Équation produit nul', gen: () => PN[0]() }]
     },
     {
+      id: 'thales', classes: ['3e'], domaine: 'Géométrie',
+      titre: 'Théorème de Thalès',
+      resume: 'Écrire l’égalité de Thalès, calculer une longueur, utiliser la réciproque, résoudre un problème.',
+      consigne: 'Théorème de Thalès', clavier: ',',
+      niveaux: [
+        { nom: 'Écrire l’égalité de Thalès', gen: () => Object.assign({ cat: 'th-egalite' }, THALES_1[0]()) },
+        { nom: 'Calculer une longueur', gen: () => THALES_2[0]() },
+        { nom: 'Réciproque et problèmes', gen: () => { const i = rnd(0, THALES_3.length - 1); return Object.assign({ cat: 'th3-' + i }, THALES_3[i]()); } }
+      ]
+    },
+    {
       id: 'probabilites', classes: ['3e'], domaine: 'Probabilités',
       titre: 'Probabilités',
       resume: 'Vocabulaire, calculer une probabilité, événement contraire, tableaux : expériences à une épreuve.',
@@ -2132,6 +2237,12 @@
     niv: { 1: p('Incompatibles : ils ne peuvent pas se réaliser en même temps (aucune issue commune).') + p('Contraire Ā : il se réalise quand A ne se réalise pas.'),
       3: p('Tableau à double entrée : p = ' + F('effectif concerné', 'effectif total') + '.') } };
   THEMES.find((t) => t.id === 'probabilites').cours = COURS.probabilites;
+  THEMES.find((t) => t.id === 'thales').cours = { base: p('Si A, M, B sont alignés, A, N, C sont alignés et <b>(MN) // (BC)</b>, alors les longueurs des côtés sont proportionnelles :') +
+      '<p class="regles">' + F('AM', 'AB') + ' = ' + F('AN', 'AC') + ' = ' + F('MN', 'BC') + '</p>' + p('Petit triangle en haut, grand triangle en bas, dans le même ordre. Les triangles peuvent être emboîtés ou en « papillon ».') +
+      p('Si le parallélisme n’est pas donné : deux droites perpendiculaires à une même droite sont parallèles.'),
+    niv: { 2: p('On garde l’égalité qui contient la longueur cherchée et trois longueurs connues, puis on fait un <b>produit en croix</b>.') + ex(F('AM', '6') + ' = ' + F('3', '4') + ' donc AM = 6 × 3 ÷ 4 = 4,5'),
+      3: p('<b>Réciproque</b> : si ' + F('AM', 'AB') + ' = ' + F('AN', 'AC') + ' et si les points sont dans le même ordre, alors (MN) // (BC). Sinon, les droites ne sont pas parallèles.') +
+        p('<em>Thalès de Milet (vers −625) aurait prédit l’éclipse de soleil du 28 mai −585… mais son théorème était connu avant lui des Babyloniens.</em>') } };
   THEMES.find((t) => t.id === 'equations').cours = { base: p('Résoudre une équation, c’est arriver à <b>' + X + ' = nombre</b>.') +
       p('On ne change pas une équation si l’on <b>ajoute, soustrait, multiplie ou divise</b> par un même nombre <b>des deux côtés</b>.') + ex(X + ' + 7 = 3 → ' + X + ' = 3 ' + M + ' 7 = ' + M + '4'),
     niv: { 2: p('« Chacun rentre chez soi » : la famille des ' + X + ' à gauche du signe =, la famille des nombres à droite.') + ex('8' + X + ' ' + M + ' 4 = 6' + X + ' + 2 → 2' + X + ' = 6 → ' + X + ' = 3') + p('On peut vérifier en remplaçant ' + X + ' par la solution des deux côtés.'),

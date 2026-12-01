@@ -840,3 +840,6 @@ a.dom:hover { border-color: var(--c); }
 .cnx { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
 .cnx summary { cursor: pointer; }
 .cnx ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ---------- Thalès : la droite parallèle en couleur ---------- */
+.fig .fig-par { stroke: #14866d; stroke-width: 2.6; }
