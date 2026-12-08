@@ -1021,6 +1021,118 @@
   const AUTO4_PARTIES = [AUTO4_CALCUL, AUTO4_RELATIFS, AUTO4_FRACTIONS, AUTO4_PROPORTION, AUTO4_GRANDEURS, AUTO4_GEOMETRIE];
   let THEMES_REL_MULT = () => null;
 
+  /* ---------- Arithmétique (3e) : nombres entiers uniquement ---------- */
+  const estPremA = (n) => { if (n < 2) return false; for (let k = 2; k * k <= n; k++) if (n % k === 0) return false; return true; };
+  const facteursA = (n) => { const f = []; for (let p = 2; n > 1; p++) while (n % p === 0) { f.push(p); n /= p; } return f; };
+  const decompTxt = (n) => facteursA(n).join(' × ');
+  const diviseursA = (n) => { const d = []; for (let k = 1; k <= n; k++) if (n % k === 0) d.push(k); return d; };
+  const pgcdA = (a, b) => (b ? pgcdA(b, a % b) : a), ppcmA = (a, b) => a / pgcdA(a, b) * b;
+  const nbA = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');     // 7 650
+  const entQ = (enonce, r, texte, lignes, cat, opts) => Object.assign({ type: 'nombre', enonce: pt(enonce), reponse: Q(r), prefixe: '= ', clavier: '', cat, correction: { texte, lignes } }, opts || {});
+  const qcmA = (cat, ...args) => Object.assign({ cat }, qcmQ(...args));
+
+  const ARITH_1 = [
+    () => { // division euclidienne : quotient ou reste
+      const b = rnd(7, 25), q = rnd(8, 60), r = rnd(0, b - 1), a = b * q + r, quoi = pick(['quotient', 'reste']);
+      return entQ('On effectue la division euclidienne de <strong>' + a + '</strong> par <strong>' + b + '</strong>. Quel est le <strong>' + quoi + '</strong> ?', quoi === 'quotient' ? q : r,
+        'Division euclidienne : a = b × q + r, avec r &lt; b.', [{ m: a + ' = ' + b + ' × ' + q + ' + ' + r, c: r + ' &lt; ' + b }, { m: 'quotient ' + q + ', reste ' + r }], 'ar-euclide-' + quoi, { prefixe: quoi.charAt(0).toUpperCase() + quoi.slice(1) + ' = ' });
+    },
+    () => { // divisible ?
+      const b = rnd(3, 15), oui = Math.random() < 0.5, a = b * rnd(9, 80) + (oui ? 0 : rnd(1, b - 1)), q = Math.floor(a / b), r = a % b;
+      return qcmA('ar-divisible', '<strong>' + a + '</strong> est-il divisible par <strong>' + b + '</strong> ?', ['Oui', 'Non'], r === 0 ? 0 : 1,
+        'a est divisible par b si le reste de la division euclidienne de a par b est 0.', [{ m: a + ' = ' + b + ' × ' + q + ' + ' + r }, { m: r === 0 ? 'Reste 0 : ' + a + ' est divisible par ' + b + ' (c’est un multiple de ' + b + ').' : 'Reste ' + r + ' : ' + a + ' n’est pas divisible par ' + b + '.' }], 'Choisis :');
+    },
+    () => { // multiples de n (QCM comme le contrôle)
+      const n = pick([6, 8, 9, 12, 15, 18]), m = shuffle([2, 3, 4, 5, 6, 7]).slice(0, 3).sort((x, y) => x - y).map((k) => n * k), dv = diviseursA(n).filter((d) => d > 1 && d < n), d3 = shuffle(dv.slice()).slice(0, 3).sort((x, y) => x - y);
+      const mix = [dv[0], n, 2 * n];
+      const opts = [m.join(' ; '), d3.join(' ; '), mix.join(' ; ')];
+      return qcmA('ar-multiples', 'Parmi les listes suivantes, laquelle ne contient que des <strong>multiples de ' + n + '</strong> ?', opts, 0, 'Un multiple de ' + n + ' est dans la table de ' + n + ' : ' + n + ' × 1, ' + n + ' × 2, …',
+        [{ m: m.map((x) => x + ' = ' + n + ' × ' + x / n).join(' ; ') }, { m: dv[0] + ' est un diviseur de ' + n + ', pas un multiple.' }], 'Choisis :');
+    },
+    () => { // trois diviseurs (QCM comme les exercices bilan)
+      const n = pick([84, 60, 72, 90, 96, 126, 150]), dv = diviseursA(n).filter((d) => d > 1 && d < n), bons = shuffle(dv.slice()).slice(0, 3).sort((x, y) => x - y);
+      let faux; do { faux = [pick(dv), rnd(5, 13), pick(dv)].sort((x, y) => x - y); } while (faux.every((d) => n % d === 0) || new Set(faux).size < 3);
+      return qcmA('ar-diviseurs', 'Cite trois <strong>diviseurs de ' + n + '</strong>.', [bons.join(' ; '), [n, 2 * n, 3 * n].join(' ; '), faux.join(' ; ')], 0, 'Un diviseur de ' + n + ' divise ' + n + ' sans reste ; ' + n + ', ' + 2 * n + ', ' + 3 * n + ' sont des multiples.',
+        [{ m: bons.map((d) => n + ' = ' + d + ' × ' + n / d).join(' ; ') }], 'Choisis :');
+    },
+    () => { // critères de divisibilité
+      const d = pick([2, 3, 5, 9]), regle = { 2: 'il est pair (chiffre des unités 0, 2, 4, 6 ou 8)', 3: 'la somme de ses chiffres est divisible par 3', 5: 'son chiffre des unités est 0 ou 5', 9: 'la somme de ses chiffres est divisible par 9' }[d];
+      const bon = d * rnd(15, 110); let opts = [bon];
+      while (opts.length < 4) { const x = rnd(100, 999); if (x % d !== 0 && !opts.includes(x)) opts.push(x); }
+      const sc = (x) => String(x).split('').reduce((a, c) => a + +c, 0);
+      return qcmA('ar-critere-' + d, 'Lequel de ces nombres est <strong>divisible par ' + d + '</strong> ?', opts.map(String), 0, 'Un nombre est divisible par ' + d + ' si ' + regle + '.',
+        [{ m: d === 3 || d === 9 ? bon + ' : ' + String(bon).split('').join(' + ') + ' = ' + sc(bon) : bon + ' : chiffre des unités ' + (bon % 10) }], 'Choisis :');
+    },
+    () => { // nombre de diviseurs
+      const n = pick([12, 18, 20, 24, 28, 30, 36, 40, 45, 48, 50, 60, 72, 84, 100]), dv = diviseursA(n);
+      return entQ('Combien le nombre <strong>' + n + '</strong> a-t-il de <strong>diviseurs</strong> (en comptant 1 et ' + n + ') ?', dv.length,
+        'On cherche les diviseurs deux par deux : ' + n + ' = 1 × ' + n + ', …', [{ m: 'Diviseurs de ' + n + ' : ' + dv.join(' ; ') }, { m: dv.length + ' diviseurs' }], 'ar-nb-diviseurs', { prefixe: '', suffixe: 'diviseurs' });
+    }
+  ];
+  const COMPOSES = [91, 119, 133, 143, 161, 187, 203, 209, 217, 221, 247, 253, 259, 287, 289, 299, 301, 323, 341, 361, 377, 391, 403, 407, 423, 437, 451, 469, 481, 493, 511, 517, 529, 533, 551, 559, 589];
+  const ARITH_2 = [
+    () => { // premier ou non
+      let n; const prem = Math.random() < 0.45; if (prem) { do { n = rnd(53, 500); } while (!estPremA(n)); } else n = pick(COMPOSES);
+      const dv = diviseursA(n).filter((d) => d > 1 && d < n), lim = Math.floor(Math.sqrt(n));
+      return qcmA('ar-premier', '<strong>' + n + '</strong> est-il un nombre premier ?', ['Oui', 'Non'], prem ? 0 : 1, 'Un nombre premier n’a que deux diviseurs : 1 et lui-même. Pour prouver qu’il n’est pas premier, il suffit de lui trouver un autre diviseur.',
+        [{ m: prem ? 'Aucun nombre premier jusqu’à ' + lim + ' ne divise ' + n + ' : ' + n + ' est premier.' : n + ' = ' + dv[0] + ' × ' + n / dv[0] + ' : ' + n + ' n’est pas premier.' }], 'Choisis :');
+    },
+    () => { // lequel est premier ?
+      const p = pick([11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61]), autres = shuffle([21, 27, 33, 39, 49, 51, 57, 63, 69, 77, 81, 87, 91, 25, 35, 45, 15]).slice(0, 3);
+      return qcmA('ar-lequel-premier', 'Lequel de ces nombres est <strong>premier</strong> ?', [p].concat(autres).map(String), 0, 'Il faut connaître par cœur les nombres premiers : 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61.',
+        autres.map((x) => ({ m: x + ' = ' + facteursA(x)[0] + ' × ' + x / facteursA(x)[0] })), 'Choisis :');
+    },
+    () => { // décomposition (QCM comme le contrôle)
+      let f, n; do { f = []; const k = rnd(3, 5); for (let i = 0; i < k; i++) f.push(pick([2, 2, 3, 3, 5, 5, 7, 11, 13])); f.sort((a, b) => a - b); n = f.reduce((a, b) => a * b, 1); } while (n < 60 || n > 2000 || new Set(f).size < 2);
+      const bon = f.join(' × ');
+      const i = f.findIndex((x, j) => j < f.length - 1), compo = [f[i] * f[i + 1]].concat(f.filter((_, j) => j !== i && j !== i + 1)).sort((a, b) => b - a).join(' × '); // un facteur non premier
+      const manque = f.slice(1).join(' × ');                                                                 // produit trop petit
+      const autre = f.map((x, j) => (j === f.length - 1 ? (x === 2 ? 3 : 2) : x)).join(' × ');               // un facteur changé
+      const opts = [...new Set([bon, compo, manque, autre])];
+      return qcmA('ar-decomposition', 'Quelle est la <strong>décomposition en produit de facteurs premiers</strong> de <strong>' + nbA(n) + '</strong> ?', opts, 0,
+        'Tous les facteurs doivent être premiers, et leur produit doit redonner ' + n + '. On divise par 2 tant que c’est possible, puis par 3, par 5…', [{ m: nbA(n) + ' = ' + bon }], 'Choisis :');
+    },
+    () => { // fraction irréductible en décomposant
+      let a, b, k; do { k = pick([6, 9, 10, 12, 14, 15, 18, 21, 24, 30, 36, 42, 45]); a = rnd(2, 13); b = rnd(2, 13); } while (a === b || pgcdA(a, b) !== 1);
+      const N = a * k, D = b * k;
+      return { type: 'nombre', enonce: pt('Rends la fraction ' + F(nbA(N), nbA(D)) + ' <strong>irréductible</strong>, en décomposant le numérateur et le dénominateur en produit de facteurs premiers.'), reponse: Q(a, b), prefixe: '= ', clavier: '/', irreductible: true, cat: 'ar-fraction',
+        correction: { texte: 'On décompose, puis on simplifie par les facteurs communs.', lignes: [{ m: N + ' = ' + decompTxt(N) }, { m: D + ' = ' + decompTxt(D) }, { m: F(N, D) + ' = ' + F(decompTxt(N), decompTxt(D)) + ' = ' + F(a, b), c: 'Facteurs communs : ' + decompTxt(k) + ' (= ' + k + ').' }] } };
+    },
+    () => { // proportion
+      const [quoi, a0, b0, x, y] = pick([['garçons', 'garçons', 'filles', 210, 250], ['bonbons rouges', 'bonbons rouges', 'bonbons verts', 230, 120]]);
+      const a = x + 10 * rnd(-6, 6), b = y + 10 * rnd(-6, 6), T = a + b;
+      return { type: 'nombre', enonce: pt('Il y a ' + a + ' ' + a0 + ' et ' + b + ' ' + b0 + '. Quelle est la <strong>proportion de ' + quoi + '</strong> ? (fraction)'), reponse: Q(a, T), prefixe: '= ', clavier: '/', irreductible: 'conseil', cat: 'ar-proportion',
+        correction: { texte: 'Proportion = effectif concerné ÷ effectif total.', lignes: [{ m: 'Total : ' + a + ' + ' + b + ' = ' + T }, { m: F(a, T) + (Q(a, T).d !== T ? ' = ' + F(Q(a, T).n, Q(a, T).d) : '') }] } };
+    }
+  ];
+  // ★★★ PGCD et PPCM (calculatrice autorisée : la correction donne directement le résultat)
+  const CALC = ' <em>(calculatrice autorisée)</em>';
+  const ARITH_3 = [
+    () => { // PGCD : paquets identiques
+      const [qui, obj, it1, it2, disp, veut, peut] = pick([['Un pâtissier', 'tartelettes identiques', 'morceaux de pommes', 'framboises', 'dispose', 'Il veut', 'Peut-il'], ['Un couple', 'sachets identiques', 'dragées roses', 'dragées blanches', 'dispose', 'Il veut', 'Peut-il'],
+        ['Une confiseuse', 'paquets de biscuits identiques', 'biscuits au chocolat', 'biscuits à la vanille', 'dispose', 'Elle veut', 'Peut-elle'], ['Deux mariés', 'paniers identiques', 'dragées au chocolat', 'dragées aux amandes', 'disposent', 'Ils veulent', 'Peuvent-ils']]);
+      let g, m, n; do { g = rnd(9, 60); m = rnd(4, 15); n = rnd(4, 15); } while (m === n || pgcdA(m, n) !== 1 || g * Math.max(m, n) > 1000);
+      const a = g * m, b = g * n, sujet = qui + ' ' + disp + ' de ' + a + ' ' + it1 + ' et de ' + b + ' ' + it2 + '. ' + veut + ' faire le maximum de ' + obj + ', en utilisant tout. ';
+      const k = pick(['max', 'compo', 'peut']);
+      if (k === 'max') return entQ(sujet + '<strong>Combien ' + peut.toLowerCase().replace('-', ' ').replace(/^peut (il|elle)$/, 'peut-$1').replace(/^peuvent ils$/, 'peuvent-ils') + ' en faire au maximum ?</strong>' + CALC, g, 'On cherche le plus grand nombre qui divise ' + a + ' et ' + b + ' : c’est le PGCD.', [{ m: 'PGCD(' + a + ' ; ' + b + ') = ' + g, c: 'À la calculatrice.' }, { m: g + ' au maximum' }], 'ar-pgcd-max');
+      if (k === 'compo') { const lequel = Math.random() < 0.5; return entQ(sujet + 'Avec le nombre maximal, <strong>combien de ' + (lequel ? it1 : it2) + ' y aura-t-il dans chacun ?</strong>' + CALC, lequel ? m : n, 'On calcule d’abord le PGCD, puis on divise.', [{ m: 'PGCD(' + a + ' ; ' + b + ') = ' + g }, { m: (lequel ? a : b) + ' ÷ ' + g + ' = ' + (lequel ? m : n) }], 'ar-pgcd-compo'); }
+      const divs = diviseursA(g).filter((d) => d > 2 && d < g), ok = divs.length && Math.random() < 0.5, X = ok ? pick(divs) : (() => { let x; do { x = rnd(4, 30); } while (a % x === 0 && b % x === 0); return x; })();
+      return qcmA('ar-pgcd-peut', sujet + '<strong>' + peut + ' en faire ' + X + ' ?</strong>', ['Oui', 'Non'], a % X === 0 && b % X === 0 ? 0 : 1, 'Il faut que ' + X + ' divise à la fois ' + a + ' et ' + b + '.',
+        [{ m: a + ' ÷ ' + X + ' = ' + (a % X ? dv(a / X) : a / X) + ' ; ' + b + ' ÷ ' + X + ' = ' + (b % X ? dv(b / X) : b / X) }, { m: a % X === 0 && b % X === 0 ? 'Les deux divisions tombent juste : oui.' : 'Une division ne tombe pas juste : non.' }], 'Choisis :');
+    },
+    () => { // PPCM : se retrouver en même temps
+      const ctx = pick([
+        { t: (p, q) => 'Deux bus partent ensemble du terminus à 7 h. Le bus A part toutes les ' + p + ' min et le bus B toutes les ' + q + ' min.', u: 'min', P: [[36, 24], [20, 30], [15, 25], [12, 18], [40, 30], [45, 30]], fin: (L) => { const h = 7 * 60 + L; return 'soit à ' + Math.floor(h / 60) + ' h ' + String(h % 60).padStart(2, '0'); } },
+        { t: (p, q) => 'Deux bateaux partent ensemble de Marseille le 1er mars. L’un part tous les ' + p + ' jours, l’autre tous les ' + q + ' jours.', u: 'jours', P: [[8, 12], [6, 14], [10, 15], [6, 10], [9, 12], [4, 14]], fin: (L) => { const d = new Date(2027, 2, 1 + L); return 'soit le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } },
+        { t: (p, q) => 'Deux satellites tournent autour d’une planète : l’un fait un tour en ' + p + ' h, l’autre en ' + q + ' h. Ils sont alignés avec la planète en ce moment.', u: 'h', P: [[42, 86], [12, 18], [16, 24], [30, 45], [28, 42]], fin: (L) => 'soit ' + Math.floor(L / 24) + ' jours et ' + (L % 24) + ' h' },
+        { t: (p, q) => 'Deux élèves commencent en même temps un circuit d’entraînement : un tour dure ' + p + ' s pour l’élève A et ' + q + ' s pour l’élève B.', u: 's', P: [[280, 350], [120, 180], [150, 200], [90, 120], [240, 300]], fin: (L) => 'soit ' + Math.floor(L / 60) + ' min ' + (L % 60) + ' s' }
+      ]);
+      const [p, q] = shuffle(pick(ctx.P).slice()), L = ppcmA(p, q);
+      return entQ(ctx.t(p, q) + ' <strong>Au bout de combien de temps (en ' + ctx.u + ') se retrouveront-ils ensemble pour la première fois ?</strong>' + CALC, L,
+        'Répétitions, périodicité : on utilise le PPCM.', [{ m: 'PPCM(' + p + ' ; ' + q + ') = ' + L, c: 'À la calculatrice.' }, { m: L + ' ' + ctx.u + ', ' + ctx.fin(L) }], 'ar-ppcm', { suffixe: ctx.u, prefixe: '' });
+    }
+  ];
+
   /* ---------- Trigonométrie (3e) : triangle rectangle en R, angle étudié en V, troisième sommet W.
      Côté adjacent à l'angle = [RV], côté opposé = [RW], hypoténuse = [VW]. ---------- */
   const NOMS_TRIGO = [['A', 'B', 'C'], ['V', 'O', 'L'], ['P', 'G', 'R'], ['E', 'F', 'G'], ['D', 'C', 'H'], ['R', 'S', 'T'], ['K', 'L', 'M'], ['I', 'J', 'K']];
@@ -1838,6 +1950,17 @@
       ]
     },
     {
+      id: 'arithmetique', classes: ['3e'], domaine: 'Arithmétique',
+      titre: 'Arithmétique',
+      resume: 'Division euclidienne, multiples et diviseurs, nombres premiers, fractions irréductibles, PGCD et PPCM.',
+      consigne: 'Arithmétique', clavier: '',
+      niveaux: [
+        { nom: 'Division euclidienne, multiples et diviseurs', gen: () => pick(ARITH_1)() },
+        { nom: 'Nombres premiers et décomposition', gen: () => pick(ARITH_2)() },
+        { nom: 'PGCD et PPCM (calculatrice)', gen: () => pick(ARITH_3)() }
+      ]
+    },
+    {
       id: 'probabilites', classes: ['3e'], domaine: 'Probabilités',
       titre: 'Probabilités',
       resume: 'Vocabulaire, calculer une probabilité, événement contraire, tableaux : expériences à une épreuve.',
@@ -2346,6 +2469,12 @@
     niv: { 1: p('Incompatibles : ils ne peuvent pas se réaliser en même temps (aucune issue commune).') + p('Contraire Ā : il se réalise quand A ne se réalise pas.'),
       3: p('Tableau à double entrée : p = ' + F('effectif concerné', 'effectif total') + '.') } };
   THEMES.find((t) => t.id === 'probabilites').cours = COURS.probabilites;
+  THEMES.find((t) => t.id === 'arithmetique').cours = { base: p('Division euclidienne de a par b : <b>a = b × q + r</b> avec <b>r &lt; b</b> (q : quotient, r : reste).') + ex('457 = 13 × 35 + 2') +
+      p('Si le reste est 0 : a est un <b>multiple</b> de b ; b est un <b>diviseur</b> de a ; a est <b>divisible</b> par b ; a est dans la table de b.'),
+    niv: { 1: p('Divisible par 2 : pair ; par 3 : somme des chiffres divisible par 3 ; par 5 : se termine par 0 ou 5 ; par 9 : somme des chiffres divisible par 9.'),
+      2: p('Un nombre <b>premier</b> n’a que deux diviseurs : 1 et lui-même (1 n’est pas premier).') + p('À connaître : 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61.') +
+        p('Pour rendre une fraction irréductible, on décompose le numérateur et le dénominateur en produit de facteurs premiers, puis on simplifie.') + ex('300 = 2 × 2 × 3 × 5 × 5'),
+      3: p('Répétitions, périodicité (se retrouver en même temps) : <b>PPCM</b>.') + p('Partager en un maximum de paquets identiques (diviser par le plus grand nombre possible) : <b>PGCD</b>.') + p('PGCD et PPCM se calculent à la calculatrice.') } };
   THEMES.find((t) => t.id === 'trigonometrie').cours = { base: p('Seulement dans un <b>triangle rectangle</b>. L’<b>hypoténuse</b> est le plus grand côté, en face de l’angle droit ; le côté <b>adjacent</b> touche l’angle ; le côté <b>opposé</b> est en face.') +
       '<p class="regles">cos = ' + F('adjacent', 'hypoténuse') + ' &nbsp; sin = ' + F('opposé', 'hypoténuse') + ' &nbsp; tan = ' + F('opposé', 'adjacent') + '</p>' + p('<b>CAH SOH TOA</b>… « Casse-toi ! ». Jamais sur l’angle droit.'),
     niv: { 2: p('Les 5 étapes : 1. traduire les données ; 2. choisir la formule (CAH SOH TOA) ; 3. l’écrire en entier ; 4. remplacer ; 5. produit en croix.') + ex('cos(30°) = ' + F('AC', '8') + ' donc AC = 8 × cos(30°) ≈ 6,9 cm'),

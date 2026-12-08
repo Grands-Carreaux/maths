@@ -392,6 +392,14 @@ Les scripts sont dessinés avec les blocs de Scratch (couleurs des catégories),
 | ★★ Boucles et conditions | variable après « répéter … fois » ; doublement ; « si … alors … sinon » ; boucles imbriquées ; nombre de répétitions manquant |
 | ★★★ Tracer une figure | la figure est dessinée à côté du script (carré, triangle équilatéral, pentagone, hexagone, octogone, rectangle) ; compléter l'angle (360 ÷ n), le nombre de répétitions ou la longueur d'un côté ; parfois avec un bloc personnalisé « définir carré » |
 
+### Arithmétique (3e, tuile Nombres et calculs)
+
+| Niveau | Contenu |
+|---|---|
+| ★ Division euclidienne, multiples et diviseurs | quotient ou reste (457 = 13 × 35 + 2) ; « est-il divisible par… ? » ; multiples de 12, trois diviseurs de 84 (QCM) ; critères de divisibilité par 2, 3, 5 et 9 ; nombre de diviseurs |
+| ★★ Nombres premiers et décomposition | « 423 est-il premier ? » ; lequel est premier ? ; décomposition en produit de facteurs premiers (QCM) ; fraction irréductible en décomposant ; proportion |
+| ★★★ PGCD et PPCM (calculatrice) | tartelettes, dragées, biscuits (PGCD : nombre maximal, composition, « peut-il en faire 15 ? ») ; bus, bateaux, satellites, circuits (PPCM, avec l'heure ou la date) ; la correction donne directement le résultat de la calculatrice |
+
 ### Trigonométrie (3e, tuile Espace et géométrie)
 
 | Niveau | Contenu |
