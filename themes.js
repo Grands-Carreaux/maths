@@ -2933,6 +2933,247 @@
   const auto4 = THEMES.find((t) => t.id === 'automatismes-4e'); if (auto4) auto4.rattrapage = true;
   const auto0 = THEMES.find((t) => t.id === 'automatismes'); if (auto0) auto0.rattrapage = true; // question de rattrapage après une erreur
 
+  /* =====================================================================
+     BREVET BLANC (3e) : épreuve d'automatismes (20 min) et brevet d'entraînement (4 exercices)
+     Situations volontairement différentes du brevet blanc de l'an dernier et des fiches papier.
+     ===================================================================== */
+  /* ---------- Partie 1 : automatismes ---------- */
+  function figureRepere(x, y) {
+    const u = 26, n = 4, W = 2 * n * u + 20, X = (a) => 10 + (a + n) * u, Y = (b) => 10 + (n - b) * u;
+    let s = '<svg class="graph" viewBox="0 0 ' + W + ' ' + W + '" role="img" aria-label="Un point A dans un repère">';
+    for (let k = -n; k <= n; k++) s += '<line class="g-grille" x1="' + X(k) + '" y1="' + Y(-n) + '" x2="' + X(k) + '" y2="' + Y(n) + '"/><line class="g-grille" x1="' + X(-n) + '" y1="' + Y(k) + '" x2="' + X(n) + '" y2="' + Y(k) + '"/>';
+    s += '<line class="g-axe" x1="' + X(-n) + '" y1="' + Y(0) + '" x2="' + X(n) + '" y2="' + Y(0) + '"/><line class="g-axe" x1="' + X(0) + '" y1="' + Y(-n) + '" x2="' + X(0) + '" y2="' + Y(n) + '"/>';
+    for (let k = -n + 1; k < n; k++) if (k) s += '<text x="' + X(k) + '" y="' + (Y(0) + 13) + '" text-anchor="middle">' + num(k) + '</text><text x="' + (X(0) - 4) + '" y="' + (Y(k) + 4) + '" text-anchor="end">' + num(k) + '</text>';
+    s += '<text x="' + (X(0) - 4) + '" y="' + (Y(0) + 13) + '" text-anchor="end">0</text>';
+    s += '<circle cx="' + X(x) + '" cy="' + Y(y) + '" r="4.5" fill="currentColor"/><text x="' + (X(x) + 7) + '" y="' + (Y(y) - 6) + '" font-weight="700">A</text>';
+    return s + '</svg>';
+  }
+  // solides dessinés en perspective cavalière
+  const SOLIDES = {
+    'un cube': '<rect x="30" y="40" width="70" height="70"/><path d="M30 40l28-22h70l-28 22M128 18v70l-28 22"/><path class="cache" d="M30 110l28-22h70M58 88V18"/>',
+    'un pavé droit': '<rect x="20" y="50" width="100" height="56"/><path d="M20 50l26-22h100l-26 22M146 28v56l-26 22"/><path class="cache" d="M20 106l26-22h100M46 84V28"/>',
+    'un cylindre': '<ellipse cx="80" cy="30" rx="44" ry="13"/><path d="M36 30v76M124 30v76M36 106a44 13 0 0 0 88 0"/><path class="cache" d="M36 106a44 13 0 0 1 88 0"/>',
+    'un cône': '<path d="M80 12L36 106M80 12l44 94M36 106a44 13 0 0 0 88 0"/><path class="cache" d="M36 106a44 13 0 0 1 88 0M80 12v94"/>',
+    'une pyramide': '<path d="M84 12L28 98l46 18 60-22zM84 12l-10 104"/><path class="cache" d="M28 98l58-20 48 16M84 12l2 66"/>',
+    'une boule': '<circle cx="80" cy="62" r="50"/><path d="M30 62a50 14 0 0 0 100 0"/><path class="cache" d="M30 62a50 14 0 0 1 100 0"/>',
+    'un prisme droit': '<path d="M24 104h82l-41-58zM24 104l26-20M106 104l26-20M65 46l26-20M91 26l41 58"/><path class="cache" d="M50 84h82M50 84l41-58"/>'
+  };
+  const figureSolide = (nom) => '<svg class="fig solide" viewBox="0 0 160 124" role="img" aria-label="Un solide">' + SOLIDES[nom] + '</svg>';
+  const qNum = (q, k) => Object.assign(q, { consigne: 'Question ' + k + ' · ' + (q.consigne || 'Automatisme') });
+  const BB_AUTO = [
+    () => { // coordonnées d'un point
+      let x, y; do { x = rndNZ(-3, 3); y = rndNZ(-3, 3); } while (Math.abs(x) === Math.abs(y));
+      const c = (a, b) => '(' + num(a) + ' ; ' + num(b) + ')';
+      return auto(qcmQ('Quelles sont les <strong>coordonnées du point A</strong> dans ce repère ?</p>' + figureRepere(x, y) + '<p class="txt">', [c(x, y), c(y, x), c(-x, y), c(x, -y)], 0,
+        'On lit d’abord l’abscisse (sur l’axe horizontal), puis l’ordonnée (sur l’axe vertical) : A(abscisse ; ordonnée).', [{ m: 'A' + c(x, y) }]), 'bb-coord', 'Repérage');
+    },
+    () => pick([AUTO_NOMBRES[1], AUTO_NOMBRES[2], AUTO_NOMBRES[3], AUTO_NOMBRES[3]])(),
+    () => pick([AUTO_NOMBRES[0], AUTO_NOMBRES[0], AUTO_NOMBRES[9]])(),
+    () => { // double distributivité (saisie ou QCM)
+      const a = pick([1, 2, 2, 3, 4]), c = pick([1, 1, 2, 3]), b = rndNZ(-7, 7), d = rndNZ(-7, 7);
+      const B1 = [X1(a, 'x'), T(b)], B2 = [X1(c, 'x'), T(d)], dev = expand(B1, B2), disp = par(B1) + par(B2), r = canon(dev);
+      if (Math.random() < 0.4) {
+        const fx = (A, B, C) => fmtL(canon([X2(A, 'x'), X1(B, 'x'), T(C)]));
+        const bon = fmtL(r), opts = [bon, fx(a * c, a * d - b * c, b * d), fx(a * c, a * d + b * c, -b * d), fx(a * c, 0, b * d), fmtL(canon([X1(a + c, 'x'), T(b + d)]))];
+        return auto(qcmUniq('bb-double', 'Quelle est la forme <strong>développée et réduite</strong> de l’expression <strong>' + disp + '</strong> ?', bon, opts.slice(1),
+          TXT_DOUBLE, [{ m: disp }, { m: '= ' + fmtL(dev) }, { m: '= ' + bon }]), 'bb-double', 'Calcul littéral');
+      }
+      return auto(autoExpr(exprQ(pick(NOMS), disp, dev, [{ m: disp }, { m: fmtL(dev), c: 'Chaque terme de la 1re parenthèse multiplie chaque terme de la 2de.' }, { m: fmtL(r), c: 'On réduit.' }], TXT_DOUBLE, ['x']), 'bb-double', 'Développe et réduis :'), 'bb-double', 'Calcul littéral');
+    },
+    () => { // distributivité simple avec un facteur négatif devant
+      const k = Math.random() < 0.8 ? T(pick([-2, -3, -4, -5, -6, -1])) : X1(pick([-1, -2, -3]), 'x');
+      const B = premierPositif([X1(rndNZ(-6, 6), 'x'), T(rndNZ(-9, 9))]), dev = B.map((t) => mulT(k, t)), disp = kAvant(k) + par(B);
+      return auto(autoExpr(exprQ(pick(NOMS), disp, dev, [{ m: disp }, { m: prodDisplay(k, B), c: 'On multiplie ' + fmtT(k, true) + ' par chaque terme.' }, { m: fmtL(dev) }],
+        'Le facteur ' + fmtT(k, true) + ' est négatif : il change le signe de chaque terme de la parenthèse (règle des signes : ' + M + ' × ' + M + ' donne +).', ['x']), 'bb-simple', 'Développe et réduis :'), 'bb-simple', 'Calcul littéral');
+    },
+    () => { // nom d'un solide
+      const noms = Object.keys(SOLIDES), bon = pick(noms), autres = shuffle(noms.filter((n) => n !== bon)).slice(0, 3);
+      return auto(qcmQ('Comment s’appelle ce <strong>solide</strong> ?</p>' + figureSolide(bon) + '<p class="txt">', [bon].concat(autres).map((n) => n.charAt(0).toUpperCase() + n.slice(1)), 0,
+        'Pavé droit et cube : 6 faces rectangulaires (carrées pour le cube). Cylindre : 2 disques. Cône : 1 disque et un sommet. Pyramide : des faces triangulaires qui se rejoignent au sommet. Prisme droit : 2 bases polygonales identiques.', [{ m: 'C’est ' + bon + '.' }]), 'bb-solide', 'Solides');
+    },
+    () => AUTO_GEOMETRIE[4](),
+    () => pick([AUTO_NOMBRES[5], AUTO_NOMBRES[4], AUTO_NOMBRES[12], AUTO_NOMBRES[10]])(),
+    () => pick([AUTO_FONCTIONS[0], AUTO_FONCTIONS[1], AUTO_FONCTIONS[2], AUTO_FONCTIONS[3], AUTO_FONCTIONS[6], () => auto(FCT_1[0](), 'bb-voc', 'Fonctions')])(),
+    () => pick([AUTO_LITTERAL[3], AUTO_GEOMETRIE[1], AUTO_GEOMETRIE[7], AUTO_GEOMETRIE[5], AUTO_NOMBRES[8], AUTO_NOMBRES[6], AUTO_LITTERAL[4]])()
+  ];
+  const sujetAutomatismes = () => BB_AUTO.map((g, i) => qNum(g(), i + 1));
+
+  /* ---------- Partie 2 : brevet d'entraînement ---------- */
+  const lettreQ = (i) => 'abcdefgh'[i];
+  // numérote les questions d'un exercice et indique le chapitre (pour le bilan par exercice)
+  const exercice = (n, chap, lien, contexte, questions) => questions.map((q, i) => Object.assign(q, {
+    consigne: 'Exercice ' + n + ' · ' + chap + ' · question ' + lettreQ(i), ex: { n, chap, lien },
+    enonce: '<p class="txt bb-ctx">' + contexte + '</p>' + q.enonce.replace(/^<p class="txt">/, '<p class="txt"><strong>' + lettreQ(i) + ')</strong> ')
+  }));
+
+  function exProbas(n) {
+    const [txt, N, obj] = pick([['Une roue de loterie est partagée en {N} secteurs identiques, numérotés de 1 à {N}. On la fait tourner et on lit le numéro du secteur obtenu.', pick([12, 15, 16, 18, 24]), 'secteur'],
+      ['Un jeu contient {N} cartes numérotées de 1 à {N}. On tire une carte au hasard.', pick([15, 18, 24, 30]), 'carte'],
+      ['Dans une boîte, il y a {N} jetons indiscernables au toucher, numérotés de 1 à {N}. On tire un jeton au hasard.', pick([12, 16, 18, 24, 30]), 'jeton']]);
+    const ctx = txt.replace(/\{N\}/g, N), L = Array.from({ length: N }, (_, i) => i + 1), Q0 = [];
+    const k = pick([3, 4, 5]), mult = L.filter((x) => x % k === 0);
+    Q0.push(fnQ('Quelle est la probabilité d’obtenir un <strong>multiple de ' + k + '</strong> ?', Q(mult.length, N), 'Les issues sont équiprobables : p = nombre d’issues favorables ÷ nombre total d’issues.',
+      [{ m: 'Multiples de ' + k + ' : ' + mult.join(' ; ') + ' (' + mult.length + ' issues)' }, { m: 'p = ' + F(mult.length, N) + (gcd(mult.length, N) > 1 ? ' = ' + fracQ(Q(mult.length, N)) : '') }], null, { prefixe: 'p = ', clavier: '/,', irreductible: 'conseil' }));
+    if (Math.random() < 0.5) {
+      const dv0 = L.filter((x) => N % x === 0);
+      Q0.push(fnQ('Quelle est la probabilité d’obtenir un <strong>diviseur de ' + N + '</strong> ?', Q(dv0.length, N), 'On liste tous les diviseurs de ' + N + ' (sans oublier 1 et ' + N + ').',
+        [{ m: 'Diviseurs de ' + N + ' : ' + dv0.join(' ; ') + ' (' + dv0.length + ' issues)' }, { m: 'p = ' + F(dv0.length, N) + (gcd(dv0.length, N) > 1 ? ' = ' + fracQ(Q(dv0.length, N)) : '') }], null, { prefixe: 'p = ', clavier: '/,', irreductible: 'conseil' }));
+    } else {
+      const pr = L.filter((x) => { if (x < 2) return false; for (let d = 2; d * d <= x; d++) if (x % d === 0) return false; return true; });
+      Q0.push(fnQ('Quelle est la probabilité d’obtenir un <strong>nombre premier</strong> ?', Q(pr.length, N), 'Un nombre premier a exactement deux diviseurs : 1 et lui-même (1 n’est pas premier).',
+        [{ m: 'Nombres premiers : ' + pr.join(' ; ') + ' (' + pr.length + ' issues)' }, { m: 'p = ' + F(pr.length, N) + (gcd(pr.length, N) > 1 ? ' = ' + fracQ(Q(pr.length, N)) : '') }], null, { prefixe: 'p = ', clavier: '/,', irreductible: 'conseil' }));
+    }
+    Q0.push(fnQ('Quelle est la probabilité de <strong>ne pas</strong> obtenir un multiple de ' + k + ' ?', Q(N - mult.length, N), 'C’est l’événement contraire : p(non A) = 1 ' + M + ' p(A).',
+      [{ m: 'p = 1 ' + M + ' ' + F(mult.length, N) + ' = ' + F(N - mult.length, N) + (gcd(N - mult.length, N) > 1 ? ' = ' + fracQ(Q(N - mult.length, N)) : '') }], null, { prefixe: 'p = ', clavier: '/,', irreductible: 'conseil' }));
+    // programme Scratch qui simule l'expérience
+    const op = pick(['&lt;', '&gt;']), s = rnd(4, N - 4), gagne = L.filter((x) => (op === '&lt;' ? x < s : x > s)), m = pick(L);
+    const scr = script([sHat(), mettre(obj, sRep('op', 'nombre aléatoire entre ' + sIn(1) + ' et ' + sIn(N))), sSi(sBool(sVar(obj), op, sIn(s)), [dire(sIn('Gagné'), 2)], [dire(sIn('Perdu'), 2)])]);
+    const ctxS = ' On simule ce jeu avec le programme ci-dessous.</p><div class="sb-zone">' + scr + '</div><p class="txt">';
+    const opTxt = op === '&lt;' ? 'inférieur à' : 'supérieur à';
+    Q0.push(fnQcm(null, ctxS.replace(/^ /, '') + 'Si le nombre tiré est <strong>' + m + '</strong>, que dit le lutin ?', ['Gagné', 'Perdu'], gagne.includes(m) ? 0 : 1,
+      'Le lutin dit « Gagné » seulement si le nombre est strictement ' + opTxt + ' ' + s + '.', [{ m: m + (gagne.includes(m) ? (op === '&lt;' ? ' &lt; ' : ' &gt; ') + s + ' : Gagné' : ' n’est pas strictement ' + opTxt + ' ' + s + ' : Perdu') }], 'Ta réponse :'));
+    Q0.push(fnQ(ctxS.replace(/^ /, '') + 'Quelle est la probabilité que le lutin dise <strong>« Gagné »</strong> ?', Q(gagne.length, N), 'On compte les nombres de 1 à ' + N + ' strictement ' + opTxt + ' ' + s + '.',
+      [{ m: 'Nombres gagnants : ' + (gagne.length > 8 ? gagne[0] + ' ; ' + gagne[1] + ' ; … ; ' + gagne[gagne.length - 1] : gagne.join(' ; ')) + ' (' + gagne.length + ' issues)' }, { m: 'p = ' + F(gagne.length, N) + (gcd(gagne.length, N) > 1 ? ' = ' + fracQ(Q(gagne.length, N)) : '') }], null, { prefixe: 'p = ', clavier: '/,', irreductible: 'conseil' }));
+    return exercice(n, 'Probabilités et Scratch', 'probabilites', ctx, Q0);
+  }
+
+  function exFonctions(n) {
+    let C, y, essais = 0; const Q0 = [];
+    do { C = courbeAbstraite(); const ok = []; for (let z = -4; z <= 5; z++) if (lisible(C.v, z) && antecedents(C.xs, C.v, z).length >= 2) ok.push(z); y = ok.length ? pick(ok) : null; } while (y == null && ++essais < 50);
+    if (y == null) y = C.v[0];
+    let i; do { i = rnd(0, 10); } while (C.xs[i] === 0);
+    const x = C.xs[i];
+    const gr = '</p>' + C.svg('f') + '<p class="txt">';
+    Q0.push(fnQ('<em>Partie 1.</em> Voici la courbe représentative d’une fonction f.' + gr + 'Quelle est l’<strong>image de ' + num(x) + '</strong> par f ?', Q(C.v[i]),
+      'On part de ' + num(x) + ' sur l’axe horizontal, on rejoint la courbe, et on lit l’ordonnée.', [{ m: 'f(' + num(x) + ') = ' + num(C.v[i]) }], null, { prefixe: 'f(' + num(x) + ') = ' }));
+    const P0 = propsAntecedents(C.xs, C.v, y, num);
+    Q0.push(qcmUniq(null, '<em>Partie 1.</em> Voici la courbe représentative d’une fonction f.' + gr + 'Quels sont les <strong>antécédents de ' + num(y) + '</strong> par f ?', P0.bonne, P0.autres,
+      'On trace la droite horizontale à la hauteur ' + num(y) + ' et on lit l’abscisse de chaque point d’intersection avec la courbe.', [{ m: antecedents(C.xs, C.v, y).map((a) => 'f(' + num(a) + ') = ' + num(y)).join(' ; ') }]));
+    const T0 = FORMULES[pick(['carre', 'trin', 'prod'])](), a = -rnd(1, 5), ra = T0.f(Q(a)), b = rndNZ(-4, 6), rb = T0.f(Q(b)).n, vrai = Math.random() < 0.5, mb = vrai ? rb : rb + pick([-2, 1, 3]);
+    const g0 = '<em>Partie 2.</em> On considère la fonction g définie par <strong>g(x) = ' + T0.e + '</strong>. ';
+    Q0.push(fnQ(g0 + 'Calcule l’<strong>image de ' + num(a) + '</strong> par g.', ra, 'On remplace x par (' + num(a) + '), entre parenthèses.', [{ m: 'g(' + num(a) + ') = ' + T0.s('(' + num(a) + ')') }, { m: 'g(' + num(a) + ') = ' + num(ra.n) }], null, { prefixe: 'g(' + num(a) + ') = ' }));
+    Q0.push(fnQcm(null, g0 + 'Est-il vrai que <strong>' + num(b) + ' est un antécédent de ' + num(mb) + '</strong> par g ?', ['Oui', 'Non'], vrai ? 0 : 1,
+      'Il faut vérifier si g(' + num(b) + ') = ' + num(mb) + '.', [{ m: 'g(' + num(b) + ') = ' + T0.s(b < 0 ? '(' + num(b) + ')' : num(b)) + ' = ' + num(rb) }, { m: vrai ? 'Oui : ' + num(b) + ' est un antécédent de ' + num(mb) + '.' : num(rb) + ' ≠ ' + num(mb) + ' : non.' }], 'Ta réponse :'));
+    if (Math.random() < 0.5) {
+      const T = tableauFonction(); let k0; do { k0 = rnd(0, T.xs.length - 1); } while (T.xs[k0] === 0 && Math.random() < 0.7);
+      Q0.push(fnQ('<em>Partie 3.</em> Voici un tableau de valeurs d’une fonction h.' + T.html('h') + 'Quelle est l’<strong>image de ' + dfmt(T.xs[k0]) + '</strong> par h ?', Q(T.v[k0]),
+        'L’image se lit sur la 2e ligne, sous le nombre de départ.', [{ m: 'h(' + dfmt(T.xs[k0]) + ') = ' + num(T.v[k0]) }], null, { prefixe: 'h(' + dfmt(T.xs[k0]) + ') = ' }));
+    } else {
+      const Pg = pick(PROGS)();
+      Q0.push(qcmUniq(null, '<em>Partie 3.</em> Voici un programme de calcul, associé à une fonction h. On note x le nombre choisi. Quelle est l’expression de h(x) ?' + progHTML(Pg.et), 'h(x) = ' + Pg.e, Pg.faux.map((e) => 'h(x) = ' + e),
+        'On applique chaque étape à x, avec des parenthèses quand c’est nécessaire.', [{ m: 'h(x) = ' + Pg.e }]));
+    }
+    return exercice(n, 'Fonctions', 'fonctions', 'Cet exercice comporte trois parties indépendantes.', Q0);
+  }
+
+  function exPythagore(n) {
+    const ctx = pick(['rampe', 'tele', 'jardin']), Q0 = [];
+    const dec = (v, pre, suf, texte, lignes, unite) => fnQ('', decQ(v), texte, lignes, null, { prefixe: pre, suffixe: suf, clavier: ',', decimal: true });
+    if (ctx === 'rampe') {
+      const h = pick([30, 35, 40, 45, 50, 60]), L = pick([500, 600, 650, 700, 750, 800, 900]), r = Math.round(Math.sqrt(h * h + L * L)), pente = Math.round(h / L * 1000) / 10, ok = h / L <= 0.05;
+      const c = 'Pour accéder à une salle de sport, on construit une <strong>rampe</strong> pour les fauteuils roulants. Elle monte de <strong>' + h + ' cm</strong> sur une distance horizontale de <strong>' + L + ' cm</strong> (le sol et le mur de la marche sont perpendiculaires).';
+      Q0.push(Object.assign(dec(r, 'longueur = ', 'cm', 'La rampe est l’hypoténuse d’un triangle rectangle : on utilise le théorème de Pythagore.', [{ m: 'longueur² = ' + h + '² + ' + L + '² = ' + (h * h + L * L) }, { m: 'longueur = √' + (h * h + L * L) + ' ≈ ' + r + ' cm' }]), { enonce: pt('Calcule la <strong>longueur de la rampe</strong>, arrondie au centimètre.') }));
+      Q0.push(Object.assign(dec(pente, 'pente = ', '%', 'La pente, c’est la hauteur divisée par la distance horizontale, exprimée en pourcentage.', [{ m: h + ' ÷ ' + L + ' × 100 ≈ ' + dfmt(pente) + ' %' }]), { enonce: pt('La <strong>pente</strong> de la rampe est égale à hauteur ÷ distance horizontale × 100 (en %). Calcule-la, arrondie au dixième.') }));
+      Q0.push(fnQcm(null, 'La loi impose une pente <strong>inférieure ou égale à 5 %</strong>. Cette rampe respecte-t-elle la loi ?', ['Oui', 'Non'], ok ? 0 : 1, 'On compare la pente calculée à 5 %.', [{ m: 'pente ≈ ' + dfmt(pente) + ' % ' + (ok ? '≤' : '&gt;') + ' 5 %' }], 'Ta réponse :'));
+      return exercice(n, 'Théorème de Pythagore', 'pythagore', c, Q0);
+    }
+    if (ctx === 'tele') {
+      const D = pick([32, 40, 43, 50, 55, 65]), d = D * 2.54, w = Math.round(d * 16 / Math.sqrt(337)), hh = Math.round(d * 9 / Math.sqrt(337)), dd = Math.round(Math.sqrt(w * w + hh * hh)), pouces = Math.round(Math.sqrt(w * w + hh * hh) / 2.54), exact = Math.sqrt(w * w + hh * hh) / 2.54,
+        mini = pick([40, 45, 50, 55, 60].filter((m) => Math.abs(m - exact) >= 1)); // pas de cas limite (54,99 pouces arrondi à 55)
+      const c = 'L’écran rectangulaire d’une télévision mesure <strong>' + w + ' cm</strong> de large et <strong>' + hh + ' cm</strong> de haut. La taille d’un écran est la longueur de sa <strong>diagonale</strong>, souvent donnée en pouces (1 pouce = 2,54 cm).';
+      Q0.push(Object.assign(dec(dd, 'diagonale = ', 'cm', 'La diagonale partage l’écran en deux triangles rectangles : on utilise le théorème de Pythagore.', [{ m: 'diagonale² = ' + w + '² + ' + hh + '² = ' + (w * w + hh * hh) }, { m: 'diagonale = √' + (w * w + hh * hh) + ' ≈ ' + dd + ' cm' }]), { enonce: pt('Calcule la <strong>diagonale</strong> de l’écran, arrondie au centimètre.') }));
+      Q0.push(Object.assign(dec(pouces, 'diagonale = ', 'pouces', 'Pour convertir des centimètres en pouces, on divise par 2,54.', [{ m: '√' + (w * w + hh * hh) + ' ÷ 2,54 ≈ ' + pouces + ' pouces' }]), { enonce: pt('Convertis cette diagonale en <strong>pouces</strong>, arrondie à l’unité.'), clavier: '' }));
+      Q0.push(fnQcm(null, 'Yanis veut un écran d’<strong>au moins ' + mini + ' pouces</strong>. Cette télévision lui convient-elle ?', ['Oui', 'Non'], pouces >= mini ? 0 : 1, 'On compare la taille en pouces à ' + mini + '.', [{ m: pouces + (pouces >= mini ? ' ≥ ' : ' &lt; ') + mini }], 'Ta réponse :'));
+      return exercice(n, 'Théorème de Pythagore', 'pythagore', c, Q0);
+    }
+    const a = pick([24, 30, 36, 40, 45]), b = pick([15, 18, 20, 25, 28]), d = Math.round(Math.sqrt(a * a + b * b) * 10) / 10, gain = Math.round((a + b - Math.sqrt(a * a + b * b)) * 10) / 10;
+    const [u, v, w0] = pick([[60, 80, 100], [45, 60, 75], [50, 120, 130], [90, 120, 150], [60, 80, 101], [45, 60, 76], [50, 120, 129], [70, 90, 115]]), droit = u * u + v * v === w0 * w0;
+    const c = 'Un jardin public a la forme d’un <strong>rectangle</strong> de <strong>' + a + ' m</strong> sur <strong>' + b + ' m</strong>. Pour aller d’un coin au coin opposé, les promeneurs longent deux côtés, ou coupent par la <strong>diagonale</strong>.';
+    Q0.push(Object.assign(dec(d, 'diagonale = ', 'm', 'La diagonale est l’hypoténuse d’un triangle rectangle dont les côtés de l’angle droit mesurent ' + a + ' m et ' + b + ' m.', [{ m: 'diagonale² = ' + a + '² + ' + b + '² = ' + (a * a + b * b) }, { m: 'diagonale = √' + (a * a + b * b) + ' ≈ ' + dfmt(d) + ' m' }]), { enonce: pt('Calcule la longueur de la <strong>diagonale</strong>, arrondie au dixième de mètre.') }));
+    Q0.push(Object.assign(dec(gain, 'gain = ', 'm', 'On compare le trajet en longeant deux côtés et le trajet par la diagonale.', [{ m: a + ' + ' + b + ' = ' + (a + b) + ' m' }, { m: (a + b) + ' ' + M + ' √' + (a * a + b * b) + ' ≈ ' + dfmt(gain) + ' m' }]), { enonce: pt('Combien de mètres un promeneur <strong>économise-t-il</strong> en prenant la diagonale ? Arrondis au dixième.') }));
+    Q0.push(fnQcm(null, 'Pour vérifier qu’un coin du jardin est bien droit, la jardinière plante trois piquets et mesure les côtés du triangle obtenu : <strong>' + u + ' cm</strong>, <strong>' + v + ' cm</strong> et <strong>' + w0 + ' cm</strong>. Le coin est-il droit ?', ['Oui', 'Non'], droit ? 0 : 1,
+      'Réciproque du théorème de Pythagore : on compare le carré du plus grand côté à la somme des carrés des deux autres.', [{ m: w0 + '² = ' + w0 * w0 }, { m: u + '² + ' + v + '² = ' + (u * u + v * v) }, { m: droit ? 'Égalité : le triangle est rectangle, le coin est droit.' : 'Pas d’égalité : le coin n’est pas droit.' }], 'Ta réponse :'));
+    return exercice(n, 'Théorème de Pythagore', 'pythagore', c, Q0);
+  }
+
+  // décomposition en facteurs premiers : QCM avec des pièges
+  function decompQcm(N) {
+    const f = facteursA(N), bon = f.join(' × '), opts = [bon];
+    const i = f.findIndex((x, j) => j < f.length - 1); if (i >= 0) opts.push([f[i] * f[i + 1]].concat(f.filter((_, j) => j !== i && j !== i + 1)).sort((a, b) => a - b).join(' × '));
+    opts.push(f.slice(1).join(' × ')); opts.push(f.map((x, j) => (j === f.length - 1 ? (x === 2 ? 3 : 2) : x)).join(' × '));
+    return qcmUniq(null, 'Décompose <strong>' + nbA(N) + '</strong> en produit de facteurs premiers.', bon, opts.slice(1),
+      'On divise par 2 tant que c’est possible, puis par 3, par 5… Tous les facteurs doivent être premiers, et leur produit doit redonner ' + N + '.', [{ m: nbA(N) + ' = ' + bon }], 'Choisis :');
+  }
+  function exArithmetique(n) {
+    const Q0 = [];
+    if (Math.random() < 0.6) { // PGCD : paquets identiques
+      let g, p, q; do { g = pick([6, 8, 9, 12, 14, 15, 16, 18, 21, 24]); p = rnd(3, 9); q = rnd(2, 8); } while (p === q || gcd(p, q) !== 1 || g * p > 300 || g * q > 300);
+      const A = g * p, B = g * q, de = (m) => (/^[aeiouéèh]/.test(m) ? 'd’' : 'de ') + m;
+      const [qui, it1, it2, paq, peut, fin, chacun] = pick([['Une fleuriste a reçu', 'roses', 'tulipes', 'bouquets', 'Peut-elle', 'en utilisant toutes les fleurs', 'chacun'],
+        ['Un libraire a reçu', 'mangas', 'bandes dessinées', 'colis', 'Peut-il', 'en utilisant tous les livres', 'chacun'], ['Un club de sport compte', 'filles', 'garçons', 'équipes', 'Peut-il', 'sans laisser personne de côté', 'chacune']]);
+      const c = qui + ' <strong>' + A + ' ' + it1 + '</strong> et <strong>' + B + ' ' + it2 + '</strong>. ' + (paq === 'équipes' ? 'Il veut former des équipes' : (peut === 'Peut-elle' ? 'Elle' : 'Il') + ' veut préparer des ' + paq) + ' <strong>identiques</strong> (même nombre de ' + it1 + ' et même nombre de ' + it2 + ' dans ' + chacun + '), ' + fin + '.';
+      const kOui = diviseursA(g).filter((x) => x > 1 && x < g), kNon = diviseursA(A).filter((x) => x > 2 && B % x !== 0), k = Math.random() < 0.5 && kOui.length ? pick(kOui) : kNon.length ? pick(kNon) : pick(kOui.concat([g]));
+      Q0.push(decompQcm(A));
+      Q0.push(fnQcm(null, peut + ' faire <strong>' + k + ' ' + paq + '</strong> ?', ['Oui', 'Non'], A % k === 0 && B % k === 0 ? 0 : 1,
+        'Il faut que ' + k + ' divise à la fois ' + A + ' et ' + B + '.', [{ m: A + ' ÷ ' + k + ' = ' + dfmt(rr(A / k)) + ' et ' + B + ' ÷ ' + k + ' = ' + dfmt(rr(B / k)) }, { m: A % k === 0 && B % k === 0 ? 'Les deux divisions tombent juste : oui.' : 'Une division ne tombe pas juste : non.' }], 'Ta réponse :'));
+      Q0.push(fnQ('Quel est le <strong>nombre maximal</strong> ' + de(paq) + ' ? <em>(calculatrice autorisée)</em>', Q(g), 'Le nombre ' + de(paq) + ' doit diviser ' + A + ' et ' + B + ' : le plus grand possible est leur PGCD.', [{ m: 'PGCD(' + A + ' ; ' + B + ') = ' + g }], null, { prefixe: '= ', suffixe: paq, clavier: '' }));
+      Q0.push(fnQ('Dans ce cas, combien de <strong>' + it1 + '</strong> y aura-t-il dans ' + chacun + ' des ' + g + ' ' + paq + ' ?', Q(p), 'On partage les ' + A + ' ' + it1 + ' en ' + g + '.', [{ m: A + ' ÷ ' + g + ' = ' + p }], null, { prefixe: '= ', suffixe: it1, clavier: '' }));
+      Q0.push(fnQ('Et combien de <strong>' + it2 + '</strong> dans ' + chacun + ' ?', Q(q), 'On partage les ' + B + ' ' + it2 + ' en ' + g + '.', [{ m: B + ' ÷ ' + g + ' = ' + q }], null, { prefixe: '= ', suffixe: it2, clavier: '' }));
+      return exercice(n, 'Arithmétique', 'arithmetique', c, Q0);
+    }
+    // PPCM : deux coureurs sur une piste
+    let p, q; do { p = pick([72, 80, 84, 90, 96, 100, 105, 108, 120]); q = pick([72, 80, 84, 90, 96, 100, 105, 108, 120]); } while (p >= q || ppcmA(p, q) > 1800 || ppcmA(p, q) === q);
+    const L = ppcmA(p, q), t = pick([600, 720, 900, 1080, 1200, 1440, 1800]), ok = t % L === 0;
+    const c = 'Sur une piste d’athlétisme, Inès fait un tour en <strong>' + p + ' secondes</strong> et Hugo en <strong>' + q + ' secondes</strong>. Ils partent ensemble de la ligne de départ et courent à vitesse constante.';
+    Q0.push(decompQcm(p));
+    Q0.push(fnQ('Au bout de combien de secondes seront-ils <strong>de nouveau ensemble</strong> sur la ligne de départ pour la première fois ? <em>(calculatrice autorisée)</em>', Q(L), 'Ils se retrouvent au bout d’un multiple commun des deux durées : le plus petit est le PPCM.', [{ m: 'PPCM(' + p + ' ; ' + q + ') = ' + L + ' s' }], null, { prefixe: '= ', suffixe: 's', clavier: '' }));
+    Q0.push(fnQ('Combien de tours <strong>Inès</strong> aura-t-elle faits à ce moment-là ?', Q(L / p), 'On divise la durée par le temps d’un tour.', [{ m: L + ' ÷ ' + p + ' = ' + L / p + ' tours' }], null, { prefixe: '= ', suffixe: 'tours', clavier: '' }));
+    Q0.push(fnQ('Et combien de tours <strong>Hugo</strong> ?', Q(L / q), 'On divise la durée par le temps d’un tour.', [{ m: L + ' ÷ ' + q + ' = ' + L / q + ' tours' }], null, { prefixe: '= ', suffixe: 'tours', clavier: '' }));
+    Q0.push(fnQcm(null, 'Seront-ils ensemble sur la ligne de départ au bout de <strong>' + hmin(t) + '</strong> (' + t + ' s) ?', ['Oui', 'Non'], ok ? 0 : 1, 'Ils sont ensemble sur la ligne aux multiples de ' + L + ' s.', [{ m: t + ' ÷ ' + L + ' = ' + dfmt(rr(t / L)) + (ok ? ' : c’est un multiple, oui.' : ' : ce n’est pas un nombre entier, non.') }], 'Ta réponse :'));
+    return exercice(n, 'Arithmétique', 'arithmetique', c, Q0);
+  }
+  // l'ordre des exercices change d'un sujet à l'autre
+  const sujetEntrainement = () => shuffle([exProbas, exFonctions, exPythagore, exArithmetique]).flatMap((g, i) => g(i + 1));
+
+  g.BREVET_BLANC = {
+    date: '2027-01-11',
+    debut: '2026-12-11', // les séries comptent pour le planning à partir de cette date
+    themes: [
+      { id: 'bb-automatismes', titre: 'Brevet blanc · Automatismes', classes: ['3e'], domaine: 'Brevet blanc', parties: true, sansPause: true, minutes: 20, noteSur: 6, bb: true,
+        resume: '10 questions en 20 minutes, sans calculatrice, comme la partie 1 du brevet.', consigne: 'Automatisme', clavier: '-',
+        niveaux: [{ nom: 'Partie 1 · Automatismes (20 min)', court: 'Partie 1', gen: () => null }], sujet: sujetAutomatismes },
+      { id: 'bb-sujet', titre: 'Brevet blanc · Entraînement', classes: ['3e'], domaine: 'Brevet blanc', parties: true, noteSur: 14, bb: true,
+        resume: '4 exercices de brevet : probabilités et Scratch, fonctions, Pythagore, arithmétique. Calculatrice autorisée.', consigne: 'Exercice', clavier: '-',
+        niveaux: [{ nom: 'Partie 2 · Brevet d’entraînement', court: 'Partie 2', gen: () => null }], sujet: sujetEntrainement }
+    ],
+    // les étapes du planning : validées par 8/10 à la série indiquée (serie). Le tableur renvoie les meilleurs scores
+    // de chaque élève à chaque connexion : le planning se retrouve donc sur n'importe quel appareil.
+    etapes: [
+      { id: 'auto', nom: 'Automatismes', court: 'Auto.', lien: 'bb-automatismes', serie: 'bb-automatismes', tests: [['bb-automatismes', 1]], objectif: '8/10 à l’épreuve chronométrée' },
+      { id: 'fonctions', serie: 'bb-rev-fonctions', nom: 'Notion de fonction', court: 'Fonctions', lien: 'fonctions', tests: [['fonctions', 2], ['fonctions', 3]], objectif: '8/10 à la série de révision (niveaux ★★ et ★★★)' },
+      { id: 'arith', serie: 'bb-rev-arith', nom: 'Arithmétique', court: 'Arithm.', lien: 'arithmetique', tests: [['arithmetique', 2], ['arithmetique', 3]], objectif: '8/10 à la série de révision (niveaux ★★ et ★★★)' },
+      { id: 'proba', serie: 'bb-rev-proba', nom: 'Probabilités', court: 'Probas', lien: 'probabilites', tests: [['probabilites', 2], ['probabilites', 3]], objectif: '8/10 à la série de révision (niveaux ★★ et ★★★)' },
+      { id: 'pyth', serie: 'bb-rev-pyth', nom: 'Théorème de Pythagore', court: 'Pythagore', lien: 'pythagore', tests: [['pythagore', 2], ['pythagore', 3], ['reciproque-pythagore', 1]], objectif: '8/10 à la série de révision (Pythagore et sa réciproque)' },
+      { id: 'scratch', serie: 'bb-rev-scratch', nom: 'Scratch', court: 'Scratch', lien: 'scratch', tests: [['scratch', 1], ['scratch', 2]], objectif: '8/10 à la série de révision (programmes, hasard, boucles)' }
+    ],
+    bonus: { id: 'bonus-brevet-blanc', titre: 'Bonus révisions brevet blanc', xp: 100 }
+  };
+  // Séries de révision du planning : 10 questions mélangées, prises dans les niveaux indiqués (tests) de chaque chapitre
+  g.BREVET_BLANC.revisions = g.BREVET_BLANC.etapes.filter((e) => e.serie.startsWith('bb-rev-')).map((e) => {
+    const sources = e.tests.map(([id, l]) => [THEMES.find((t) => t.id === id), l]).filter(([t, l]) => t && t.niveaux[l - 1]);
+    return {
+      id: e.serie, titre: 'Révision brevet blanc · ' + e.nom, classes: ['3e'], domaine: 'Brevet blanc', parties: true, bb: true, n: 10,
+      resume: 'Série de révision du planning : ' + e.objectif + '.', consigne: e.nom,
+      niveaux: [{ nom: 'Série de révision', court: 'Révision', gen() {
+        const [src, l] = pick(sources), q = src.niveaux[l - 1].gen();
+        q.consigne = q.consigne || src.consigne;
+        ['clavier', 'prefixe', 'irreductible'].forEach((k) => { if (q[k] == null && src[k] != null) q[k] = src[k]; });
+        q.cat = src.id + ':' + l + ':' + (q.cat || '');
+        return q;
+      } }]
+    };
+  });
+
   g.THEMES = THEMES;
   g.MATHS = { Q, gcd, fracQ, num, M, cle, lettresHTML };
 })(typeof window !== 'undefined' ? window : globalThis);

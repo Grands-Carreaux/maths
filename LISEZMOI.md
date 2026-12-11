@@ -261,6 +261,17 @@ Il suffit d'y copier les fichiers.
   professeur, la ligne indique seulement « fait » (pas de score, pas de détail), et l'onglet Par élève a une colonne
   « 5 min chrono ».
 
+## Révisions du brevet blanc (3e, jusqu'au lundi 11 janvier 2027)
+
+- **Bandeau** en haut de l'accueil, visible seulement quand le niveau 3e est choisi (et jamais pour un élève inscrit en 4e) : compte à rebours J−n, nombre d'étapes validées, bouton « Je révise ». Il disparaît tout seul le 11 janvier au soir.
+- **Page « Brevet blanc »** (adresse `#brevet-blanc`) : déroulé de l'épreuve, planning en 6 étapes, deux épreuves et des conseils pour les vacances.
+- **Planning** : 6 étapes. Étape 1 : 8/10 à l'épreuve chronométrée d'automatismes. Étapes 2 à 6 (Notion de fonction, Arithmétique, Probabilités, Théorème de Pythagore, Scratch) : 8/10 à une **série de révision** de 10 questions, lancée par le bouton « Valider l'étape » ; elle mélange les niveaux ★★ et ★★★ du chapitre (Pythagore et sa réciproque ; Scratch ★ et ★★). Un lien mène aussi à l'exerciseur du chapitre pour s'entraîner avant.
+- **Progression sur tous les appareils** : une étape est validée d'après le meilleur score de sa série, que le tableur renvoie à chaque connexion. L'élève retrouve donc son planning sur l'ordinateur du collège, une tablette ou son téléphone, à condition de taper son prénom et sa classe de la même façon.
+- **Bonus** : les 6 étapes validées donnent **+100 XP**, une seule fois. Pour ne pas toucher au script Google, ce bonus est envoyé comme une ligne de résultat « Bonus révisions brevet blanc » notée 8/10 (ce qui vaut exactement 100 XP avec le calcul habituel). Cette ligne est masquée dans les onglets de l'espace professeur, mais elle reste dans le tableur et compte comme une série pour la semaine de l'élève.
+- **Partie 1 · Automatismes** : 10 questions en 20 minutes, sans calculatrice, note sur 6. Le minuteur ne s'arrête pas et l'épreuve ne peut pas être mise en pause ; à la fin du temps, les questions non traitées comptent comme fausses. Questions : repérage, fractions, arithmétique, double distributivité, distributivité simple avec un facteur négatif, solides, trigonométrie (quel quotient pour cos, sin ou tan), pourcentages ou calculs, fonctions et statistiques, équations ou Pythagore.
+- **Partie 2 · Brevet d'entraînement** : 4 exercices (18 questions) dans un ordre qui change, calculatrice autorisée, note sur 14, pause possible. Situations volontairement différentes du brevet blanc de l'an dernier et de la fiche de révision : roue de loterie, cartes ou jetons avec un script Scratch ; courbe, formule, tableau ou programme de calcul ; rampe d'accès, écran de télévision ou jardin public ; fleuriste, libraire ou club de sport (PGCD), coureurs sur une piste (PPCM). Le bilan donne la note et un tableau exercice par exercice avec un lien « À retravailler » vers l'exerciseur concerné.
+- **Espace professeur, onglet « Brevet blanc »** : pour chaque élève de 3e, les 6 étapes, les meilleures notes /6 et /14, le nombre de séries depuis le 11 décembre et le bonus. Les séries de révision apparaissent aussi dans « Toutes les séries » sous le nom « Révision brevet blanc · … ». Les filtres Classe et Élève s'appliquent.
+
 ## Tableau de bord et accès des collègues
 
 - **Tableau de bord** (premier onglet de l'espace professeur, pour vous seul) : élèves qui ont utilisé le site, actifs
