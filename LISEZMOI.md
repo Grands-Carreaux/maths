@@ -392,6 +392,16 @@ Les scripts sont dessinés avec les blocs de Scratch (couleurs des catégories),
 | ★★ Boucles et conditions | variable après « répéter … fois » ; doublement ; « si … alors … sinon » ; boucles imbriquées ; nombre de répétitions manquant |
 | ★★★ Tracer une figure | la figure est dessinée à côté du script (carré, triangle équilatéral, pentagone, hexagone, octogone, rectangle) ; compléter l'angle (360 ÷ n), le nombre de répétitions ou la longueur d'un côté ; parfois avec un bloc personnalisé « définir carré » |
 
+### Notion de fonction (3e, tuile Données et fonctions)
+
+| Niveau | Contenu |
+|---|---|
+| ★ Vocabulaire et lecture graphique | traduire « 5 est l'image de −2 par f » en f(−2) = 5 (et l'inverse) ; lire une image ou les antécédents sur une courbe (0, 1, 2 ou 3 antécédents) ; situations : randonnée, musée, batterie de téléphone, marée, fréquence cardiaque (image, antécédents, maximum, sens de f(a) = b) |
+| ★★ Tableau de valeurs et formule | image et antécédents dans un tableau ; « Noah écrit g(10) = −3, a-t-il raison ? » ; image par une formule (entiers, décimaux, fractions) ; vrai/faux ; associer un tableau à sa formule ; antécédent par une fonction affine ; location de kayak, °C → °F, bougie, piscine qu'on vide ; proportionnalité |
+| ★★★ Programme de calcul et Scratch | calculer avec un nombre négatif ou une fraction ; expression de g(x) (QCM avec les pièges de parenthèses) ; « 5 est-il un antécédent de 75 ? » ; nombre de départ pour obtenir un résultat ou 0 ; compléter un script Scratch ; retrouver g(x) à partir d'un script |
+
+Les situations sont volontairement différentes de celles du brevet blanc et des fiches papier. Les courbes passent toujours par des points du quadrillage : les lectures sont exactes.
+
 ### Arithmétique (3e, tuile Nombres et calculs)
 
 | Niveau | Contenu |

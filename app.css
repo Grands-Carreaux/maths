@@ -846,3 +846,11 @@ a.dom:hover { border-color: var(--c); }
 
 /* ---------- Trigonométrie : arc de l'angle étudié ---------- */
 .fig .fig-arc { fill: none; stroke: #e8590c; stroke-width: 2.2; }
+
+/* ---------- Notion de fonction : courbes plus grandes ---------- */
+.enonce .graph.fn-graph { max-width: 400px; max-height: 28vh; }
+.graph.fn-graph .g-courbe { stroke-width: 2.6; stroke-linecap: round; }
+.tab-fn-zone { overflow-x: auto; margin: 6px 0; }
+.enonce .tab-fn { border-collapse: collapse; font-size: 15px; margin: 0 auto; }
+.enonce .tab-fn th, .enonce .tab-fn td { border: 2px solid var(--ink); padding: 4px 5px; text-transform: none; letter-spacing: 0; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; background: var(--surface); }
+.enonce .tab-fn th { background: var(--blue-soft); font-weight: 700; }

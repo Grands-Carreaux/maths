@@ -1021,6 +1021,404 @@
   const AUTO4_PARTIES = [AUTO4_CALCUL, AUTO4_RELATIFS, AUTO4_FRACTIONS, AUTO4_PROPORTION, AUTO4_GRANDEURS, AUTO4_GEOMETRIE];
   let THEMES_REL_MULT = () => null;
 
+  /* =====================================================================
+     NOTION DE FONCTION (3e) : vocabulaire, graphique, tableau, formule, programme de calcul, Scratch
+     Situations de la vie courante volontairement différentes de celles du brevet blanc.
+     ===================================================================== */
+  const qAdd = (a, b) => Q(a.n * b.d + b.n * a.d, a.d * b.d), qMul = (a, b) => Q(a.n * b.n, a.d * b.d), qNeg = (a) => Q(-a.n, a.d);
+  const qEq = (a, b) => a.n === b.n && a.d === b.d;
+  const qDecOk = (q) => { let d = q.d; while (d % 2 === 0) d /= 2; while (d % 5 === 0) d /= 5; return d === 1 && q.d <= 100; };
+  // écriture d'un nombre rationnel : décimal (avec virgule) si demandé et possible, sinon fraction
+  const qTxt = (q, dec) => (q.d === 1 ? num(q.n) : dec && qDecOk(q) ? dfmt(q.n / q.d) : fracRes(q));
+  const qPar = (q, dec) => (q.n < 0 || (q.d !== 1 && !(dec && qDecOk(q))) ? P(qTxt(q, dec)) : qTxt(q, dec));  // dans un calcul
+  const qPlain = (q, dec) => (q.d === 1 ? num(q.n) : dec && qDecOk(q) ? dfmt(q.n / q.d) : (q.n < 0 ? M : '') + Math.abs(q.n) + '/' + q.d); // texte simple (préfixe)
+  const sgF = (a) => (a < 0 ? ' ' + M + ' ' + dfmt(-a) : ' + ' + dfmt(a));
+  const nomF = () => pick(['f', 'g', 'h', 'k']);
+  const listeEt = (arr) => (arr.length === 0 ? 'aucun antécédent' : arr.length === 1 ? arr[0] : arr.slice(0, -1).join(' ; ') + ' et ' + arr[arr.length - 1]);
+  const tabFn = (f, xs, ys) => '</p><div class="tab-fn-zone"><table class="tab-fn"><tr><th><i>x</i></th>' + xs.map((x) => '<td>' + x + '</td>').join('') + '</tr><tr><th>' + f + '(<i>x</i>)</th>' + ys.map((y) => '<td>' + y + '</td>').join('') + '</tr></table></div><p class="txt">';
+  const fnQ = (enonce, r, texte, lignes, cat, opts) => Object.assign({ type: 'nombre', enonce: pt(enonce), reponse: r, prefixe: '= ', clavier: '-', cat, correction: { texte, lignes } }, opts || {});
+  const fnQcm = (cat, ...args) => Object.assign({ cat }, qcmQ(...args));
+  // QCM dont les propositions sont des textes : on retire les doublons, la bonne réponse reste la première
+  const qcmUniq = (cat, enonce, bonne, autres, texte, lignes, question) => {
+    const opts = [bonne]; autres.forEach((o) => { if (o != null && !opts.includes(o)) opts.push(o); });
+    return fnQcm(cat, enonce, opts.slice(0, 4), 0, texte, lignes, question);
+  };
+
+  /* ---------- Courbes : une courbe lisse qui passe par des points du quadrillage ---------- */
+  // Interpolation monotone (PCHIP) : entre deux points, la courbe ne dépasse jamais les valeurs des extrémités.
+  function cheminLisse(pts, X, Y) {
+    const n = pts.length, h = [], d = [], m = [];
+    for (let i = 0; i < n - 1; i++) { h[i] = pts[i + 1][0] - pts[i][0]; d[i] = (pts[i + 1][1] - pts[i][1]) / h[i]; }
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let k = 1; k < n - 1; k++) {
+      if (d[k - 1] * d[k] <= 0) m[k] = 0;
+      else { const w1 = 2 * h[k] + h[k - 1], w2 = h[k] + 2 * h[k - 1]; m[k] = (w1 + w2) / (w1 / d[k - 1] + w2 / d[k]); }
+    }
+    let s = 'M' + X(pts[0][0]).toFixed(1) + ' ' + Y(pts[0][1]).toFixed(1);
+    for (let i = 0; i < n - 1; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], t = h[i] / 3;
+      s += ' C' + X(x0 + t).toFixed(1) + ' ' + Y(y0 + m[i] * t).toFixed(1) + ' ' + X(x1 - t).toFixed(1) + ' ' + Y(y1 - m[i + 1] * t).toFixed(1) + ' ' + X(x1).toFixed(1) + ' ' + Y(y1).toFixed(1);
+    }
+    return s;
+  }
+  // o : { x0, x1, sx, y0, y1, sy, lx, ly (titres des axes), nom }
+  function courbeSVG(pts, o) {
+    const u = 24, cols = Math.round((o.x1 - o.x0) / o.sx), rows = Math.round((o.y1 - o.y0) / o.sy);
+    const gL = 40, gT = o.ly ? 22 : 10, W = gL + cols * u + 16, H = gT + rows * u + (o.lx ? 34 : 22);
+    const X = (x) => gL + (x - o.x0) / o.sx * u, Y = (y) => gT + (o.y1 - y) / o.sy * u;
+    const ax = o.x0 <= 0 && o.x1 >= 0 ? 0 : o.x0, ay = o.y0 <= 0 && o.y1 >= 0 ? 0 : o.y0;
+    const pasX = cols > 12 ? 2 : 1, pasY = rows > 12 ? 2 : 1;
+    let s = '<svg class="graph fn-graph" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Représentation graphique de la fonction ' + (o.nom || 'f') + '">';
+    for (let i = 0; i <= cols; i++) s += '<line class="g-grille" x1="' + X(o.x0 + i * o.sx) + '" y1="' + Y(o.y0) + '" x2="' + X(o.x0 + i * o.sx) + '" y2="' + Y(o.y1) + '"/>';
+    for (let j = 0; j <= rows; j++) s += '<line class="g-grille" x1="' + X(o.x0) + '" y1="' + Y(o.y0 + j * o.sy) + '" x2="' + X(o.x1) + '" y2="' + Y(o.y0 + j * o.sy) + '"/>';
+    s += '<line class="g-axe" x1="' + X(o.x0) + '" y1="' + Y(ay) + '" x2="' + X(o.x1) + '" y2="' + Y(ay) + '"/><line class="g-axe" x1="' + X(ax) + '" y1="' + Y(o.y0) + '" x2="' + X(ax) + '" y2="' + Y(o.y1) + '"/>';
+    for (let i = 0; i <= cols; i += pasX) { const x = rr(o.x0 + i * o.sx); if (x === ax && ay === 0 && ax === 0) continue; s += '<text x="' + X(x) + '" y="' + (Y(ay) + 14) + '" text-anchor="middle">' + dfmt(x) + '</text>'; }
+    for (let j = 0; j <= rows; j += pasY) { const y = rr(o.y0 + j * o.sy); if (y === ay && ax === 0 && ay === 0) continue; s += '<text x="' + (X(ax) - 4) + '" y="' + (Y(y) + 4) + '" text-anchor="end">' + dfmt(y) + '</text>'; }
+    if (ax === 0 && ay === 0) s += '<text x="' + (X(0) - 4) + '" y="' + (Y(0) + 14) + '" text-anchor="end">0</text>';
+    if (o.lx) s += '<text class="g-titre" x="' + X(o.x1) + '" y="' + (H - 4) + '" text-anchor="end">' + o.lx + '</text>';
+    if (o.ly) s += '<text class="g-titre" x="' + (X(ax) + 4) + '" y="14" text-anchor="start">' + o.ly + '</text>';
+    s += '<path class="g-courbe" d="' + cheminLisse(pts, X, Y) + '"/>';
+    return s + '</svg>';
+  }
+  // Valeurs entières qui montent et descendent (pas de palier), entre lo et hi
+  function marche(n, lo, hi, depart) {
+    for (let essai = 0; essai < 200; essai++) {
+      let y = depart != null ? depart : rnd(lo, hi), dir = Math.random() < 0.5 ? 1 : -1, tours = 0, depuis = 0;
+      const v = [y];
+      for (let i = 1; i < n; i++) {
+        if ((depuis >= 2 && Math.random() < 0.35) || y + dir > hi || y + dir < lo) { dir = -dir; tours++; depuis = 0; }
+        const pas = Math.random() < 0.25 && y + 2 * dir <= hi && y + 2 * dir >= lo ? 2 : 1;
+        y += pas * dir; depuis++; v.push(y);
+      }
+      if (tours >= 2 && new Set(v).size >= 4) return v;
+    }
+    return Array.from({ length: n }, (_, i) => lo + (i % 2));
+  }
+  // antécédents lisibles d'une valeur : aucun morceau de courbe ne doit la traverser entre deux points du quadrillage
+  const lisible = (v, y) => v.every((a, i) => i === 0 || !(Math.min(a, v[i - 1]) < y && y < Math.max(a, v[i - 1])));
+  const antecedents = (xs, v, y) => xs.filter((x, i) => v[i] === y);
+
+  // Courbe « abstraite » : x de −5 à 5
+  function courbeAbstraite() {
+    const xs = Array.from({ length: 11 }, (_, i) => i - 5), v = marche(11, -4, 5);
+    return { xs, v, svg: (nom) => courbeSVG(xs.map((x, i) => [x, v[i]]), { x0: -5, x1: 5, sx: 1, y0: -4, y1: 5, sy: 1, nom }) };
+  }
+  // Situations concrètes (aucune n'est celle du brevet blanc, du contrôle ou des fiches)
+  const CONTEXTES = [
+    { t: '<strong>Altitude</strong> (en m) d’une randonneuse selon la <strong>distance parcourue</strong> (en km).', lx: 'distance (km)', ly: 'altitude (m)',
+      x0: 0, sx: 1, n: 11, sy: 100, lo: 4, hi: 11, ybase: 3, ux: 'km', uy: 'm', fx: (x) => x + ' km',
+      img: (x) => 'Quelle est son altitude après <strong>' + x + ' km</strong> ?', ant: (y) => 'À quelle(s) distance(s) est-elle à <strong>' + y + ' m d’altitude</strong> ?',
+      max: 'Quelle est l’altitude la plus haute atteinte pendant la randonnée ?', phr: (x, y) => 'Après ' + x + ' km, la randonneuse est à ' + y + ' m d’altitude.', pre: ['altitude = ', 'distance = '] },
+    { t: '<strong>Nombre de visiteurs</strong> présents dans un musée selon l’<strong>heure</strong>.', lx: 'heure (h)', ly: 'visiteurs',
+      x0: 9, sx: 1, n: 10, sy: 50, lo: 0, hi: 8, depart: 0, ux: 'h', uy: 'visiteurs', fx: (x) => x + ' h',
+      img: (x) => 'Combien de visiteurs y a-t-il dans le musée à <strong>' + x + ' h</strong> ?', ant: (y) => 'À quelle(s) heure(s) y a-t-il <strong>' + y + ' visiteurs</strong> ?',
+      max: 'Quel est le plus grand nombre de visiteurs présents en même temps ?', phr: (x, y) => 'À ' + x + ' h, il y a ' + y + ' visiteurs dans le musée.', pre: ['', 'heure : '] },
+    { t: '<strong>Charge de la batterie</strong> (en %) d’un téléphone selon l’<strong>heure</strong>.', lx: 'heure (h)', ly: 'charge (%)',
+      x0: 8, sx: 1, n: 13, sy: 10, lo: 2, hi: 10, ytop: 10, ux: 'h', uy: '%', fx: (x) => x + ' h',
+      img: (x) => 'Quelle est la charge de la batterie à <strong>' + x + ' h</strong> ?', ant: (y) => 'À quelle(s) heure(s) la batterie est-elle chargée à <strong>' + y + ' %</strong> ?',
+      max: 'Quelle est la charge la plus haute de la batterie sur cette période ?', phr: (x, y) => 'À ' + x + ' h, la batterie est chargée à ' + y + ' %.', pre: ['charge = ', 'heure : '] },
+    { t: '<strong>Hauteur d’eau</strong> (en m) dans un port selon l’<strong>heure</strong> (marée).', lx: 'heure (h)', ly: 'hauteur d’eau (m)',
+      x0: 0, sx: 2, n: 12, sy: 1, lo: 1, hi: 8, ux: 'h', uy: 'm', fx: (x) => x + ' h',
+      img: (x) => 'Quelle est la hauteur d’eau à <strong>' + x + ' h</strong> ?', ant: (y) => 'À quelle(s) heure(s) la hauteur d’eau est-elle de <strong>' + y + ' m</strong> ?',
+      max: 'Quelle est la hauteur d’eau maximale sur cette période ?', phr: (x, y) => 'À ' + x + ' h, la hauteur d’eau est de ' + y + ' m.', pre: ['hauteur = ', 'heure : '] },
+    { t: '<strong>Fréquence cardiaque</strong> (en battements/min) d’une cycliste selon la <strong>durée</strong> de l’entraînement (en min).', lx: 'durée (min)', ly: 'battements/min',
+      x0: 0, sx: 5, n: 11, sy: 10, lo: 7, hi: 15, ybase: 6, depart: 7, ux: 'min', uy: 'battements/min', fx: (x) => x + ' min',
+      img: (x) => 'Quelle est sa fréquence cardiaque après <strong>' + x + ' min</strong> ?', ant: (y) => 'Après combien de temps est-elle à <strong>' + y + ' battements/min</strong> ?',
+      max: 'Quelle est la fréquence cardiaque la plus élevée pendant l’entraînement ?', phr: (x, y) => 'Après ' + x + ' min, la cycliste est à ' + y + ' battements par minute.', pre: ['', 'durée : '] }
+  ];
+  function courbeContexte() {
+    const c = pick(CONTEXTES), g = marche(c.n, c.lo, c.hi, c.depart), xs = Array.from({ length: c.n }, (_, i) => c.x0 + i * c.sx), v = g.map((k) => k * c.sy);
+    const yb = (c.ybase || 0) * c.sy;
+    const svg = courbeSVG(xs.map((x, i) => [x, v[i]]), { x0: c.x0, x1: xs[xs.length - 1], sx: c.sx, y0: yb, y1: (c.ytop != null ? c.ytop : c.hi + 1) * c.sy, sy: c.sy, lx: c.lx, ly: c.ly, nom: 'f' });
+    return { c, xs, v, svg };
+  }
+  // Propositions pour « quels sont les antécédents de y ? »
+  function propsAntecedents(xs, v, y, fmt) {
+    const bons = antecedents(xs, v, y), F0 = (arr) => listeEt(arr.map(fmt)), opts = [];
+    const voisins = bons.length ? bons.map((x) => xs[Math.min(xs.length - 1, xs.indexOf(x) + 1)]) : [];
+    if (bons.length > 1) opts.push(F0(bons.slice(0, -1)), F0(bons.slice(1)));
+    if (xs.includes(y)) opts.push(F0([v[xs.indexOf(y)]].filter(() => true)));     // confusion image / antécédent
+    if (voisins.length) opts.push(F0([...new Set(voisins)].sort((a, b) => a - b)));
+    const autre = xs.filter((x) => !bons.includes(x));
+    opts.push(F0(bons.concat([pick(autre)]).sort((a, b) => a - b)), F0([pick(autre)]), F0([]));
+    return { bonne: F0(bons), autres: shuffle(opts.filter((o) => o !== F0(bons))) };
+  }
+
+  const PHRASES_VRAIES = [(f, a, b) => b + ' est l’image de ' + a + ' par ' + f, (f, a, b) => a + ' a pour image ' + b + ' par ' + f,
+    (f, a, b) => a + ' est un antécédent de ' + b + ' par ' + f, (f, a, b) => b + ' a pour antécédent ' + a + ' par ' + f];
+  const nbVoc = () => (Math.random() < 0.3 ? dfmt(rndNZ(-80, 80) / 10) : num(rndNZ(-12, 15)));
+
+  // ★ Vocabulaire et lecture graphique
+  const FCT_1 = [
+    () => { // phrase → égalité
+      const f = nomF(); let a, b; do { a = nbVoc(); b = nbVoc(); } while (a === b);
+      const ph = pick(PHRASES_VRAIES)(f, a, b);
+      return qcmUniq('f-voc-egalite', 'On sait que : « <strong>' + ph + '</strong> ». Quelle égalité traduit cette phrase ?', f + '(' + a + ') = ' + b, [f + '(' + b + ') = ' + a, f + '(' + a + ') = ' + f + '(' + b + ')', f + ' × ' + a + ' = ' + b],
+        'L’antécédent est le nombre de départ, il se met entre les parenthèses ; l’image est le résultat : ' + f + '(antécédent) = image.', [{ m: f + '(' + a + ') = ' + b, c: a + ' est l’antécédent, ' + b + ' est l’image.' }]);
+    },
+    () => { // égalité → phrase
+      const f = nomF(); let a, b; do { a = nbVoc(); b = nbVoc(); } while (a === b);
+      const fausses = [(f, a, b) => a + ' est l’image de ' + b + ' par ' + f, (f, a, b) => b + ' est un antécédent de ' + a + ' par ' + f, (f, a, b) => b + ' a pour image ' + a + ' par ' + f, (f, a, b) => a + ' a pour antécédent ' + b + ' par ' + f];
+      return qcmUniq('f-voc-phrase', 'On sait que <strong>' + f + '(' + a + ') = ' + b + '</strong>. Quelle phrase est juste ?', pick(PHRASES_VRAIES)(f, a, b), shuffle(fausses).slice(0, 3).map((g) => g(f, a, b)),
+        f + '(' + a + ') = ' + b + ' : le nombre de départ ' + a + ' est un antécédent de ' + b + ', et le résultat ' + b + ' est l’image de ' + a + '.', [{ m: f + '(' + a + ') = ' + b }]);
+    },
+    () => { // lire une image sur la courbe
+      const C = courbeAbstraite(), f = nomF(), i = rnd(0, 10), x = C.xs[i], y = C.v[i];
+      return fnQ('Voici la courbe représentative d’une fonction ' + f + '. Lis l’<strong>image de ' + num(x) + '</strong> par ' + f + '.</p>' + C.svg(f) + '<p class="txt">', Q(y),
+        'Pour l’image de ' + num(x) + ' : on part de ' + num(x) + ' sur l’axe horizontal (abscisses), on monte ou on descend jusqu’à la courbe, puis on lit la valeur sur l’axe vertical (ordonnées).', [{ m: f + '(' + num(x) + ') = ' + num(y) }], 'f-gr-image', { prefixe: f + '(' + num(x) + ') = ' });
+    },
+    () => { // lire les antécédents sur la courbe (QCM)
+      let C, y; do { C = courbeAbstraite(); y = rnd(-4, 5); } while (!lisible(C.v, y) || antecedents(C.xs, C.v, y).length === 0 || (antecedents(C.xs, C.v, y).length === 1 && Math.random() < 0.6));
+      const f = nomF(), P0 = propsAntecedents(C.xs, C.v, y, num), bons = antecedents(C.xs, C.v, y);
+      return qcmUniq('f-gr-antecedents', 'Voici la courbe représentative d’une fonction ' + f + '. Quels sont les <strong>antécédents de ' + num(y) + '</strong> par ' + f + ' ?</p>' + C.svg(f) + '<p class="txt">', P0.bonne, P0.autres,
+        'Pour les antécédents de ' + num(y) + ' : on part de ' + num(y) + ' sur l’axe vertical, on trace la droite horizontale, et on lit l’abscisse de <strong>chaque</strong> point où elle coupe la courbe.', [{ m: bons.map((x) => f + '(' + num(x) + ') = ' + num(y)).join(' ; ') }]);
+    },
+    () => { // combien d'antécédents ?
+      let C, y; do { C = courbeAbstraite(); y = rnd(-4, 5); } while (!lisible(C.v, y));
+      const f = nomF(), bons = antecedents(C.xs, C.v, y);
+      return fnQ('Voici la courbe représentative d’une fonction ' + f + '. <strong>Combien</strong> le nombre ' + num(y) + ' a-t-il d’antécédents par ' + f + ' ?</p>' + C.svg(f) + '<p class="txt">', Q(bons.length),
+        'On trace la droite horizontale à la hauteur ' + num(y) + ' et on compte les points où elle coupe la courbe. Un nombre a une seule image, mais il peut avoir 0, 1 ou plusieurs antécédents.',
+        [{ m: bons.length ? 'Antécédents : ' + bons.map(num).join(' ; ') : 'La droite ne coupe pas la courbe : aucun antécédent.' }], 'f-gr-nombre', { prefixe: 'Nombre d’antécédents : ', clavier: '' });
+    },
+    () => { // situation concrète : image
+      const S = courbeContexte(), i = rnd(1, S.xs.length - 1), x = S.xs[i], y = S.v[i];
+      return fnQ(S.c.t + ' ' + S.c.img(x) + '</p>' + S.svg + '<p class="txt">', Q(y), 'On part de ' + S.c.fx(x) + ' sur l’axe horizontal, on va jusqu’à la courbe, puis on lit la valeur sur l’axe vertical.',
+        [{ m: 'f(' + x + ') = ' + y }, { m: S.c.phr(x, y) }], 'f-ctx-image', { prefixe: S.c.pre[0] || '= ', suffixe: S.c.uy, clavier: '' });
+    },
+    () => { // situation concrète : antécédents (QCM)
+      let S, y, bons; do { S = courbeContexte(); y = pick(S.v); bons = antecedents(S.xs, S.v, y); } while (!lisible(S.v, y) || bons.length < 2 || bons.length > 3);
+      const P0 = propsAntecedents(S.xs, S.v, y, S.c.fx);
+      return qcmUniq('f-ctx-antecedents', S.c.t + ' ' + S.c.ant(y) + '</p>' + S.svg + '<p class="txt">', P0.bonne, P0.autres.map((o) => o.replace('aucun antécédent', 'jamais')),
+        'On cherche les antécédents de ' + y + ' : on part de ' + y + ' sur l’axe vertical et on lit l’abscisse de chaque point de la courbe à cette hauteur.', bons.map((x) => ({ m: S.c.phr(x, y) })));
+    },
+    () => { // situation concrète : maximum
+      const S = courbeContexte(), mx = Math.max(...S.v), x = S.xs[S.v.indexOf(mx)];
+      return fnQ(S.c.t + ' ' + S.c.max + '</p>' + S.svg + '<p class="txt">', Q(mx), 'On cherche le point le plus haut de la courbe, puis on lit sa valeur sur l’axe vertical.',
+        [{ m: S.c.phr(x, mx) }], 'f-ctx-max', { prefixe: S.c.pre[0] || '= ', suffixe: S.c.uy, clavier: '' });
+    },
+    () => { // situation concrète : interpréter f(a) = b
+      const S = courbeContexte(), i = rnd(1, S.xs.length - 1), x = S.xs[i], y = S.v[i];
+      const j = (i + rnd(2, S.xs.length - 2)) % S.xs.length, autreX = S.xs[j] === x ? S.xs[(j + 1) % S.xs.length] : S.xs[j];
+      return qcmUniq('f-ctx-interpreter', S.c.t + ' On note f cette fonction. Que signifie l’égalité <strong>f(' + x + ') = ' + y + '</strong> ?', S.c.phr(x, y),
+        [S.c.phr(y, x), S.c.phr(autreX, y), S.c.phr(x, y + S.c.sy)], 'Dans f(' + x + ') = ' + y + ', ' + x + ' est le nombre de départ (axe horizontal) et ' + y + ' son image (axe vertical).', [{ m: S.c.phr(x, y) }]);
+    }
+  ];
+
+  /* ---------- Formules ---------- */
+  // un nombre de départ : entier, décimal ou fraction ; X = écriture dans un calcul
+  function valeurX(type) {
+    if (type === 'frac') { const q = pick([Q(1, 2), Q(-1, 2), Q(3, 2), Q(-3, 2), Q(2, 3), Q(-2, 3), Q(1, 3), Q(1, 4), Q(-5, 2)]); return { q, dec: false }; }
+    if (type === 'dec') { const q = pick([Q(1, 2), Q(-1, 2), Q(3, 2), Q(-3, 2), Q(5, 2), Q(-5, 2), Q(1, 5), Q(-6, 5)]); return { q, dec: true }; }
+    return { q: Q(rndNZ(-7, 7)), dec: false };
+  }
+  // modèles de formules : e = écriture, f = calcul exact, s = remplacement de x par X
+  const kx = (a, L) => (a === 1 ? '' : a === -1 ? M : num(a)) + (L || 'x');
+  const kX = (a, X) => (a === 1 ? '' : a === -1 ? M : num(a) + ' × ') + X;
+  const FORMULES = {
+    aff: () => { const a = pick([-5, -4, -3, -2, 2, 3, 4, 5, 6]), b = rndNZ(-9, 9); return { e: kx(a) + sgF(b), f: (x) => qAdd(qMul(Q(a), x), Q(b)), s: (X) => kX(a, X) + sgF(b), a, b, aff: true }; },
+    carre: () => { const a = pick([1, 1, 2, 3, -1]), c = rndNZ(-9, 9); return { e: kx(a, 'x²') + sgF(c), f: (x) => qAdd(qMul(Q(a), qMul(x, x)), Q(c)), s: (X) => kX(a, X + '²') + sgF(c) }; },
+    prod: () => { const k = rndNZ(-6, 6); return { e: 'x(x' + sgF(k) + ')', f: (x) => qMul(x, qAdd(x, Q(k))), s: (X) => X + ' × (' + X + sgF(k) + ')' }; },
+    deux: () => { let a, b; do { a = rndNZ(-6, 6); b = rndNZ(-6, 6); } while (a === b); return { e: '(x' + sgF(a) + ')(x' + sgF(b) + ')', f: (x) => qMul(qAdd(x, Q(a)), qAdd(x, Q(b))), s: (X) => '(' + X + sgF(a) + ') × (' + X + sgF(b) + ')' }; },
+    trin: () => { const a = pick([2, 3, -2]), b = rndNZ(-5, 5), c = rndNZ(-9, 9); return { e: kx(a, 'x²') + (b < 0 ? ' ' + M + ' ' : ' + ') + kx(Math.abs(b)) + sgF(c), f: (x) => qAdd(qAdd(qMul(Q(a), qMul(x, x)), qMul(Q(b), x)), Q(c)), s: (X) => kX(a, X + '²') + (b < 0 ? ' ' + M + ' ' : ' + ') + kX(Math.abs(b), X) + sgF(c) }; }
+  };
+  const imageFormule = (nomsF, typeX) => {
+    const f = nomF(), T = FORMULES[pick(nomsF)](), V = valeurX(typeX), X = qPar(V.q, V.dec), r = T.f(V.q), xp = qPlain(V.q, V.dec);
+    return { f, T, V, X, r, xp };
+  };
+  const optsNombre = (r, dec) => ({ reponse: r, clavier: r.d === 1 ? '-' : dec && qDecOk(r) ? '-,' : '-/', irreductible: 'conseil', decimal: !!(dec && qDecOk(r) && r.d !== 1) });
+
+  // tableau de valeurs
+  function tableauFonction() {
+    const xs = pick([[-3, -2, -1, 0, 1, 2, 3], [-4, -2, 0, 1, 3, 5, 8], [-2, -1.5, -1, 0, 0.5, 2, 4], [-6, -3, 0, 2, 4, 6, 9], [-1, 0, 1, 2, 3, 4, 5, 6]]);
+    let v; do { const pool = shuffle(Array.from({ length: 13 }, (_, i) => i - 6)).slice(0, 5); v = xs.map(() => pick(pool)); } while (new Set(v).size > xs.length - 2 || new Set(v).size < 4);
+    return { xs, v, html: (f) => tabFn(f, xs.map(dfmt), v.map(dfmt)) };
+  }
+
+  // ★★ Tableau de valeurs et formule
+  const FCT_2 = [
+    () => { // tableau : image
+      const f = nomF(), T = tableauFonction(), i = rnd(0, T.xs.length - 1), x = T.xs[i], y = T.v[i];
+      return fnQ('Voici un tableau de valeurs d’une fonction ' + f + '. Quelle est l’<strong>image de ' + dfmt(x) + '</strong> par ' + f + ' ?' + T.html(f), Q(y),
+        'Dans un tableau de valeurs, les antécédents sont sur la 1re ligne et leurs images sur la 2e ligne, juste en dessous.', [{ m: f + '(' + dfmt(x) + ') = ' + num(y) }], 'f-tab-image', { prefixe: f + '(' + dfmt(x) + ') = ' });
+    },
+    () => { // tableau : antécédents (QCM)
+      const f = nomF(); let T, y; do { T = tableauFonction(); y = pick(T.v); } while (antecedents(T.xs, T.v, y).length < 1 || (!T.xs.includes(y) && Math.random() < 0.6));
+      const P0 = propsAntecedents(T.xs, T.v, y, dfmt), bons = antecedents(T.xs, T.v, y);
+      return qcmUniq('f-tab-antecedents', 'Voici un tableau de valeurs d’une fonction ' + f + '. D’après ce tableau, quels sont les <strong>antécédents de ' + num(y) + '</strong> par ' + f + ' ?' + T.html(f), P0.bonne.replace('aucun antécédent', 'aucun'), P0.autres.map((o) => o.replace('aucun antécédent', 'aucun')),
+        'On cherche ' + num(y) + ' sur la 2e ligne (les images), puis on lit les nombres au-dessus, sur la 1re ligne.', [{ m: bons.map((x) => f + '(' + dfmt(x) + ') = ' + num(y)).join(' ; ') }]);
+    },
+    () => { // l'erreur d'un élève : antécédent et image inversés ?
+      const f = nomF(), juste = Math.random() < 0.4; let T, i, j;
+      do { T = tableauFonction(); i = rnd(0, T.xs.length - 1); j = T.xs.indexOf(T.v[i]); } while (!juste && (j < 0 || T.v[j] === T.xs[i] || T.xs[i] === T.v[i]));
+      const x = T.xs[i], y = T.v[i], [prenom, pr] = pick([['Noah', 'il'], ['Inaya', 'elle'], ['Yanis', 'il'], ['Maëlys', 'elle'], ['Rayan', 'il'], ['Sofia', 'elle']]);
+      const ecrit = juste ? f + '(' + dfmt(x) + ') = ' + num(y) : f + '(' + num(y) + ') = ' + dfmt(x);
+      return fnQcm('f-tab-erreur', 'Voici un tableau de valeurs d’une fonction ' + f + '.' + T.html(f) + prenom + ' lit ce tableau et écrit sur sa copie : « <strong>' + ecrit + '</strong> ». A-t-' + pr + ' raison ?', ['Oui', 'Non'], juste ? 0 : 1,
+        'Dans le tableau, ' + num(y) + ' est sous ' + dfmt(x) + ' : ' + num(y) + ' est l’image de ' + dfmt(x) + ', donc ' + f + '(' + dfmt(x) + ') = ' + num(y) + '.' + (juste ? '' : ' En écrivant ' + ecrit + ', ' + prenom + ' a inversé l’antécédent et l’image : d’après le tableau, ' + f + '(' + num(y) + ') = ' + num(T.v[j]) + '.'),
+        [{ m: f + '(' + dfmt(x) + ') = ' + num(y) }], 'Ta réponse :');
+    },
+    () => { // formule : image d'un entier
+      const I = imageFormule(['aff', 'carre', 'prod', 'deux', 'trin'], 'ent');
+      return fnQ('On considère la fonction ' + I.f + ' définie par <strong>' + I.f + '(x) = ' + I.T.e + '</strong>. Calcule l’<strong>image de ' + I.xp + '</strong>.', I.r,
+        'On remplace x par ' + I.xp + ' dans l’expression' + (I.V.q.n < 0 ? ', en mettant ' + I.xp + ' entre parenthèses' : '') + '. Priorités : d’abord les puissances, puis × , puis + et ' + M + '.',
+        [{ m: I.f + '(' + I.xp + ') = ' + I.T.s(I.X) }, { m: I.f + '(' + I.xp + ') = ' + qTxt(I.r) }], 'f-formule-image', Object.assign({ prefixe: I.f + '(' + I.xp + ') = ' }, optsNombre(I.r)));
+    },
+    () => { // formule : image d'une fraction ou d'un décimal
+      const I = imageFormule(['aff', 'carre', 'prod'], pick(['frac', 'dec']));
+      return fnQ('On considère la fonction ' + I.f + ' définie par <strong>' + I.f + '(x) = ' + I.T.e + '</strong>. Calcule <strong>' + I.f + '(' + qTxt(I.V.q, I.V.dec) + ')</strong>.', I.r,
+        'On remplace x par ' + qTxt(I.V.q, I.V.dec) + ' entre parenthèses. ' + (I.V.dec ? 'Avec la calculatrice, on n’oublie pas les parenthèses.' : 'Rappel : ' + F('a', 'b') + ' × ' + F('c', 'd') + ' = ' + F('a × c', 'b × d') + '.'),
+        [{ m: I.f + '(' + qTxt(I.V.q, I.V.dec) + ') = ' + I.T.s(I.X) }, { m: I.f + '(' + qTxt(I.V.q, I.V.dec) + ') = ' + qTxt(I.r, I.V.dec) }], 'f-formule-frac', Object.assign({ prefixe: I.f + '(' + I.xp + ') = ' }, optsNombre(I.r, I.V.dec)));
+    },
+    () => { // vrai ou faux avec une formule
+      const f = nomF(), T = FORMULES[pick(['carre', 'prod', 'aff', 'deux'])](), a = rndNZ(-6, 6), r = T.f(Q(a)).n;
+      const mode = rnd(0, 3); let b = r, vrai = true;
+      if (mode === 1) { b = r + pick([-2, -1, 1, 2]); vrai = false; }
+      if (mode === 2) { b = T.f(Q(-a)).n; vrai = b === r; }
+      const ph = pick(PHRASES_VRAIES)(f, num(a), num(b)), X = a < 0 ? '(' + num(a) + ')' : num(a);
+      return fnQcm('f-formule-vf', 'On considère la fonction ' + f + ' définie par <strong>' + f + '(x) = ' + T.e + '</strong>. Vrai ou faux : « <strong>' + ph + '</strong> » ?', ['Vrai', 'Faux'], vrai ? 0 : 1,
+        'La phrase veut dire ' + f + '(' + num(a) + ') = ' + num(b) + '. On calcule ' + f + '(' + num(a) + ') pour vérifier.',
+        [{ m: f + '(' + num(a) + ') = ' + T.s(X) + ' = ' + num(r) }, { m: vrai ? 'C’est vrai.' : num(r) + ' ≠ ' + num(b) + ' : c’est faux.' }], 'Ta réponse :');
+    },
+    () => { // associer un tableau à sa formule
+      const cands = [], vus = new Set(), xs = [-2, -1, 0, 1, 2, 3];
+      const ajoute = (e, fn) => { const key = xs.map(fn).join(','); if (!vus.has(key)) { vus.add(key); cands.push({ e, v: xs.map(fn) }); } };
+      const a = pick([2, 3, 4]), b = rndNZ(-5, 5), c = rnd(1, 6);
+      ajoute(kx(a) + sgF(b), (x) => a * x + b); ajoute(kx(b) + sgF(a), (x) => b * x + a); ajoute('x²' + sgF(c), (x) => x * x + c); ajoute(kx(a, 'x²') + sgF(b), (x) => a * x * x + b);
+      ajoute('x' + sgF(c), (x) => x + c); ajoute(kx(-a) + sgF(b), (x) => -a * x + b); ajoute('x²', (x) => x * x);
+      const bon = pick(cands.slice(0, 4)), autres = shuffle(cands.filter((k) => k !== bon)).slice(0, 3), f = nomF();
+      return qcmUniq('f-tab-formule', 'Voici le tableau de valeurs d’une fonction ' + f + '. Quelle est l’expression de ' + f + '(x) ?' + tabFn(f, xs.map(num), bon.v.map(num)), f + '(x) = ' + bon.e, autres.map((k) => f + '(x) = ' + k.e),
+        'On teste chaque expression avec les nombres du tableau : la bonne doit donner toutes les images.', [{ m: xs.slice(0, 3).map((x, i) => f + '(' + num(x) + ') = ' + num(bon.v[i])).join(' ; ') + ' …' }]);
+    },
+    () => { // antécédent par une fonction affine
+      const f = nomF(), a = pick([-5, -4, -3, -2, 2, 3, 4, 5]), b = rndNZ(-9, 9), x = Math.random() < 0.75 ? Q(rndNZ(-8, 8)) : Q(rndNZ(-9, 9), Math.abs(a)), c = qAdd(qMul(Q(a), x), Q(b));
+      return fnQ('On considère la fonction ' + f + ' définie par <strong>' + f + '(x) = ' + kx(a) + sgF(b) + '</strong>. Calcule l’<strong>antécédent de ' + num(c.n) + '</strong> par ' + f + '.', x,
+        'On cherche x tel que ' + f + '(x) = ' + num(c.n) + ' : on résout l’équation.', [{ m: kx(a) + sgF(b) + ' = ' + num(c.n) }, { m: kx(a) + ' = ' + num(c.n) + sgF(-b) }, { m: kx(a) + ' = ' + num(c.n - b) }, { m: 'x = ' + F(num(c.n - b), num(a)) + ' = ' + qTxt(x) }],
+        'f-formule-antecedent', Object.assign({ prefixe: 'x = ' }, optsNombre(x)));
+    },
+    () => { // situation concrète avec une formule
+      const S = pick([
+        () => { const p = rnd(6, 12), b = rnd(3, 8), h = rnd(2, 6), ant = Math.random() < 0.5, tot = p * h + b;
+          return { t: 'Une base nautique loue des kayaks. Le prix à payer (en €) pour <i>x</i> heures de location est <strong>P(x) = ' + p + 'x + ' + b + '</strong> (' + b + ' € de gilet, puis ' + p + ' € par heure).',
+            q: ant ? 'Lina a payé <strong>' + tot + ' €</strong>. Combien d’heures a-t-elle loué son kayak ?' : 'Calcule <strong>P(' + h + ')</strong>, le prix pour ' + h + ' heures.', r: ant ? h : tot, pre: ant ? 'x = ' : 'P(' + h + ') = ', suf: ant ? 'h' : '€',
+            l: ant ? [{ m: p + 'x + ' + b + ' = ' + tot }, { m: p + 'x = ' + (tot - b) }, { m: 'x = ' + (tot - b) + ' ÷ ' + p + ' = ' + h + ' h' }] : [{ m: 'P(' + h + ') = ' + p + ' × ' + h + ' + ' + b + ' = ' + tot + ' €' }], ant }; },
+        () => { const c = pick([-10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 100]), ant = Math.random() < 0.4, fv = 1.8 * c + 32;
+          return { t: 'Aux États-Unis, la température se mesure en degrés Fahrenheit (°F). Pour une température <i>x</i> en degrés Celsius, on a <strong>F(x) = 1,8x + 32</strong>.',
+            q: ant ? 'À New York, il fait <strong>' + dfmt(fv) + ' °F</strong>. Quelle est la température en degrés Celsius ?' : 'Il fait <strong>' + num(c) + ' °C</strong> à Lyon. Calcule F(' + num(c) + ') pour avoir la température en °F.', r: ant ? c : fv, pre: ant ? 'x = ' : 'F(' + num(c) + ') = ', suf: ant ? '°C' : '°F',
+            l: ant ? [{ m: '1,8x + 32 = ' + dfmt(fv) }, { m: '1,8x = ' + dfmt(rr(fv - 32)) }, { m: 'x = ' + dfmt(rr(fv - 32)) + ' ÷ 1,8 = ' + num(c) + ' °C' }] : [{ m: 'F(' + num(c) + ') = 1,8 × ' + (c < 0 ? '(' + num(c) + ')' : c) + ' + 32 = ' + dfmt(fv) + ' °F' }], ant }; },
+        () => { const h0 = pick([20, 24, 30]), v = pick([1.5, 2, 2.5]), t = rnd(2, Math.floor(h0 / v) - 2), ant = Math.random() < 0.5, ht = rr(h0 - v * t);
+          return { t: 'Une bougie de ' + h0 + ' cm se consume. Sa hauteur (en cm) au bout de <i>t</i> heures est <strong>h(t) = ' + h0 + ' ' + M + ' ' + dfmt(v) + 't</strong>.',
+            q: ant ? 'Au bout de combien d’heures la bougie mesure-t-elle <strong>' + dfmt(ht) + ' cm</strong> ?' : 'Calcule <strong>h(' + t + ')</strong>, la hauteur de la bougie au bout de ' + t + ' heures.', r: ant ? t : ht, pre: ant ? 't = ' : 'h(' + t + ') = ', suf: ant ? 'h' : 'cm',
+            l: ant ? [{ m: h0 + ' ' + M + ' ' + dfmt(v) + 't = ' + dfmt(ht) }, { m: dfmt(v) + 't = ' + h0 + ' ' + M + ' ' + dfmt(ht) + ' = ' + dfmt(rr(h0 - ht)) }, { m: 't = ' + dfmt(rr(h0 - ht)) + ' ÷ ' + dfmt(v) + ' = ' + t + ' h' }] : [{ m: 'h(' + t + ') = ' + h0 + ' ' + M + ' ' + dfmt(v) + ' × ' + t + ' = ' + dfmt(ht) + ' cm' }], ant }; },
+        () => { const V0 = pick([600, 900, 1200, 1500]), d = pick([20, 25, 30, 50]), tmax = V0 / d, ant = Math.random() < 0.5, t = rnd(2, Math.floor(tmax) - 1);
+          return { t: 'On vide une piscine gonflable. Le volume d’eau restant (en L) au bout de <i>x</i> minutes est <strong>V(x) = ' + V0 + ' ' + M + ' ' + d + 'x</strong>.',
+            q: ant ? 'Au bout de combien de minutes la piscine est-elle <strong>vide</strong> ? (Cherche l’antécédent de 0.)' : 'Calcule <strong>V(' + t + ')</strong>, le volume restant au bout de ' + t + ' minutes.', r: ant ? tmax : V0 - d * t, pre: ant ? 'x = ' : 'V(' + t + ') = ', suf: ant ? 'min' : 'L',
+            l: ant ? [{ m: V0 + ' ' + M + ' ' + d + 'x = 0' }, { m: d + 'x = ' + V0 }, { m: 'x = ' + V0 + ' ÷ ' + d + ' = ' + dfmt(tmax) + ' min' }] : [{ m: 'V(' + t + ') = ' + V0 + ' ' + M + ' ' + d + ' × ' + t + ' = ' + (V0 - d * t) + ' L' }], ant }; },
+        () => { const k = pick([2, 3, 4]), c = rnd(2, 9), ant = false;
+          return { t: 'On agrandit un carré de côté <i>x</i> cm en ajoutant ' + k + ' cm à chaque côté. L’aire (en cm²) du nouveau carré est <strong>A(x) = (x + ' + k + ')²</strong>.',
+            q: 'Calcule <strong>A(' + c + ')</strong>.', r: (c + k) * (c + k), pre: 'A(' + c + ') = ', suf: 'cm²', l: [{ m: 'A(' + c + ') = (' + c + ' + ' + k + ')² = ' + (c + k) + '² = ' + (c + k) * (c + k) + ' cm²' }], ant }; }
+      ])();
+      return fnQ(S.t + ' ' + S.q, decQ(rr(S.r)), S.ant ? 'Chercher la durée (ou la température) qui donne ce résultat, c’est chercher un antécédent : on résout une équation.' : 'On remplace la lettre par la valeur dans la formule.', S.l,
+        S.ant ? 'f-ctx-formule-ant' : 'f-ctx-formule', { prefixe: S.pre, suffixe: S.suf, clavier: '-,', decimal: true });
+    },
+    () => { // proportionnalité
+      const a = pick([2, 3, 4, 5, 1.5, 2.5]), b = rnd(1, 9), c = rnd(1, 9);
+      const bonne = dfmt(a) + 'x', autres = [dfmt(a) + 'x + ' + b, 'x² ', 'x + ' + c, dfmt(a) + 'x²'].map((e) => e.trim());
+      return qcmUniq('f-proportionnalite', 'Parmi ces fonctions, laquelle modélise une <strong>situation de proportionnalité</strong> ?', 'f(x) = ' + bonne, shuffle(autres).slice(0, 3).map((e) => 'f(x) = ' + e),
+        'Une situation de proportionnalité est représentée par une fonction de la forme f(x) = ax (sa courbe est une droite qui passe par l’origine).', [{ m: 'f(x) = ' + bonne + ' : on multiplie toujours par ' + dfmt(a) + '.' }]);
+    }
+  ];
+
+  /* ---------- ★★★ Programmes de calcul et Scratch ---------- */
+  // une étape : ['add', a] ['mul', k] ['sq'] ['subX'] ['addX'] ['mulX'] ['mulXp', b]
+  const ETAPE_TXT = { add: (a) => (a < 0 ? 'Soustraire ' + (-a) : 'Ajouter ' + a), mul: (k) => 'Multiplier par ' + k, sq: () => 'Mettre au carré', subX: () => 'Soustraire le nombre de départ', addX: () => 'Ajouter le nombre de départ',
+    mulX: () => 'Multiplier par le nombre de départ', mulXp: (b) => 'Multiplier par le nombre de départ ' + (b < 0 ? 'diminué de ' + (-b) : 'augmenté de ' + b) };
+  const PROGS = [
+    () => { const a = rndNZ(-9, 9), k = rnd(2, 6); return { et: [['add', a], ['mul', k]], e: k + '(x' + sgF(a) + ')', faux: [k + 'x' + sgF(a), 'x' + sgF(k * a), 'x' + sgF(a) + ' + ' + k], zero: true }; },
+    () => { const k = rnd(2, 7), a = rndNZ(-9, 9); return { et: [['mul', k], ['add', a]], e: k + 'x' + sgF(a), faux: [k + '(x' + sgF(a) + ')', kx(a) + sgF(k), 'x' + sgF(k + a)], zero: true }; },
+    () => { const a = rndNZ(-6, 6); return { et: [['add', a], ['sq']], e: '(x' + sgF(a) + ')²', faux: ['x²' + sgF(a), 'x' + sgF(a) + '²', 'x² + ' + a * a], zero: true }; },
+    () => { const k = rnd(2, 5); return { et: [['sq'], ['mul', k], ['subX']], e: k + 'x² ' + M + ' x', faux: ['(' + k + 'x)² ' + M + ' x', k + 'x² ' + M + ' ' + k, k + '(x ' + M + ' x)²'] }; },
+    () => { const k = rnd(2, 5), a = rndNZ(-9, 9); return { et: [['mul', k], ['add', a], ['mulX']], e: 'x(' + k + 'x' + sgF(a) + ')', faux: [k + 'x²' + sgF(a), '(' + k + 'x' + sgF(a) + ')²', 'x + ' + k + 'x' + sgF(a)] }; },
+    () => { let a, b; do { a = rndNZ(-6, 6); b = rndNZ(-6, 6); } while (Math.abs(a) === Math.abs(b)); return { et: [['add', a], ['mulXp', b]], e: '(x' + sgF(a) + ')(x' + sgF(b) + ')', faux: ['x' + sgF(a) + ' × x' + sgF(b), 'x² + ' + num(a * b), '(x' + sgF(a) + ')(x' + sgF(a + b) + ')'], nul: [a, b] }; },
+    () => { const a = rndNZ(-6, 6), k = rnd(2, 5); return { et: [['sq'], ['add', a], ['mul', k]], e: k + '(x²' + sgF(a) + ')', faux: [k + 'x²' + sgF(a), '(' + k + 'x)²' + sgF(a), k + '(x' + sgF(a) + ')²'] }; }
+  ];
+  // calcule le programme pour un nombre de départ x (rationnel), avec les lignes de calcul
+  function executer(et, x, dec) {
+    let r = x; const lignes = [];
+    et.forEach(([op, k]) => {
+      const R = r.n < 0 ? P(qTxt(r, dec)) : qTxt(r, dec), avant = r, Xn = x.n < 0 ? P(qTxt(x, dec)) : qTxt(x, dec);
+      if (op === 'add') { r = qAdd(r, Q(k)); lignes.push(qTxt(avant, dec) + sgF(k) + ' = ' + qTxt(r, dec)); }
+      else if (op === 'mul') { r = qMul(r, Q(k)); lignes.push(R + ' × ' + k + ' = ' + qTxt(r, dec)); }
+      else if (op === 'sq') { r = qMul(r, r); lignes.push((avant.n < 0 || avant.d !== 1 ? P(qTxt(avant, dec)) : qTxt(avant, dec)) + '² = ' + qTxt(r, dec)); }
+      else if (op === 'subX') { r = qAdd(r, qNeg(x)); lignes.push(qTxt(avant, dec) + ' ' + M + ' ' + Xn + ' = ' + qTxt(r, dec)); }
+      else if (op === 'addX') { r = qAdd(r, x); lignes.push(qTxt(avant, dec) + ' + ' + Xn + ' = ' + qTxt(r, dec)); }
+      else if (op === 'mulX') { r = qMul(r, x); lignes.push(R + ' × ' + Xn + ' = ' + qTxt(r, dec)); }
+      else if (op === 'mulXp') { const s = qAdd(x, Q(k)); r = qMul(r, s); lignes.push(R + ' × ' + P(qTxt(x, dec) + sgF(k)) + ' = ' + R + ' × ' + (s.n < 0 ? P(qTxt(s, dec)) : qTxt(s, dec)) + ' = ' + qTxt(r, dec)); }
+    });
+    return { r, lignes: lignes.map((m) => ({ m })) };
+  }
+  const progHTML = (et) => '</p><p class="prog">Choisir un nombre<br>' + et.map(([op, k]) => ETAPE_TXT[op](k)).join('<br>') + '</p><p class="txt">';
+  const fevaluer = (et, x) => executer(et, x).r;
+  // script Scratch du programme (avec, éventuellement, un nombre à trouver)
+  function scriptProg(et, trou) {
+    const v = 'résultat', blocs = [sHat(), demander(), mettre('x', reponse()), mettre(v, sVar('x'))];
+    et.forEach(([op, k], i) => {
+      const T0 = (val) => (trou === i ? sTrou : sIn(val));
+      if (op === 'add') blocs.push(k < 0 ? mettre(v, sOp(sVar(v), '-', T0(-k))) : ajouter(T0(k), v));
+      else if (op === 'mul') blocs.push(mettre(v, sOp(sVar(v), '*', T0(k))));
+      else if (op === 'sq') blocs.push(mettre(v, sOp(sVar(v), '*', sVar(v))));
+      else if (op === 'subX') blocs.push(mettre(v, sOp(sVar(v), '-', sVar('x'))));
+      else if (op === 'addX') blocs.push(mettre(v, sOp(sVar(v), '+', sVar('x'))));
+      else if (op === 'mulX') blocs.push(mettre(v, sOp(sVar(v), '*', sVar('x'))));
+      else if (op === 'mulXp') blocs.push(mettre(v, sOp(sVar(v), '*', sOp(sVar('x'), k < 0 ? '-' : '+', T0(Math.abs(k))))));
+    });
+    blocs.push(dire(sVar(v)));
+    return script(blocs);
+  }
+
+  const FCT_3 = [
+    () => { // calculer avec un programme : entier négatif, fraction ou décimal
+      const Pg = pick(PROGS)(), f = nomF(), V = valeurX(pick(['ent', 'frac', 'dec', 'ent'])), x = V.q.d === 1 && V.q.n > 0 ? qNeg(V.q) : V.q, E = executer(Pg.et, x, V.dec);
+      return fnQ('On considère le programme de calcul ci-dessous, associé à une fonction ' + f + '.' + progHTML(Pg.et) + 'Calcule <strong>' + f + '(' + qTxt(x, V.dec) + ')</strong>.', E.r,
+        'On applique les étapes dans l’ordre au nombre ' + qTxt(x, V.dec) + (x.n < 0 ? ', en le mettant entre parenthèses quand c’est nécessaire' : '') + '.', E.lignes.concat([{ m: f + '(' + qTxt(x, V.dec) + ') = ' + qTxt(E.r, V.dec) }]),
+        'f-prog-calcul', Object.assign({ prefixe: f + '(' + qPlain(x, V.dec) + ') = ' }, optsNombre(E.r, V.dec)));
+    },
+    () => { // expression g(x) (QCM)
+      const Pg = pick(PROGS)(), f = nomF();
+      return qcmUniq('f-prog-expression', 'On note x le nombre choisi au départ et ' + f + ' la fonction associée à ce programme de calcul. Quelle est l’expression de ' + f + '(x) ?' + progHTML(Pg.et), f + '(x) = ' + Pg.e, Pg.faux.map((e) => f + '(x) = ' + e),
+        'On applique chaque étape à x. Les parenthèses sont indispensables quand on multiplie (ou qu’on met au carré) un résultat qui contient déjà une addition ou une soustraction.', [{ m: f + '(x) = ' + Pg.e }]);
+    },
+    () => { // « est-il vrai que … est un antécédent de … ? »
+      const Pg = pick(PROGS)(), f = nomF(), x = rndNZ(-6, 7), r = fevaluer(Pg.et, Q(x)).n, faux = Math.random() < 0.5, piege = fevaluer(Pg.et, Q(-x)).n;
+      const m = faux ? (piege !== r ? piege : r + pick([-3, -1, 1, 2])) : r, E = executer(Pg.et, Q(x));
+      return fnQcm('f-prog-verifier', 'On considère le programme de calcul ci-dessous, associé à une fonction ' + f + '.' + progHTML(Pg.et) + 'Est-il vrai que <strong>' + num(x) + ' est un antécédent de ' + num(m) + '</strong> par ' + f + ' ?', ['Oui', 'Non'], m === r ? 0 : 1,
+        'Il faut vérifier si ' + f + '(' + num(x) + ') = ' + num(m) + ' : on applique le programme au nombre ' + num(x) + '.', E.lignes.concat([{ m: f + '(' + num(x) + ') = ' + num(r) + (m === r ? ' : c’est vrai.' : ' ≠ ' + num(m) + ' : c’est faux.') }]), 'Ta réponse :');
+    },
+    () => { // quel nombre choisir au départ pour obtenir … ?
+      const choix = rnd(1, 3);
+      if (choix === 3) { // produit nul : deux nombres
+        const Pg = PROGS[5](), [a, b] = Pg.nul, f = nomF(), opt = (u, v) => 'x = ' + num(u) + ' ou x = ' + num(v);
+        return qcmUniq('f-prog-zero2', 'Avec ce programme de calcul, <strong>quel(s) nombre(s)</strong> faut-il choisir au départ pour obtenir <strong>0</strong> ?' + progHTML(Pg.et), opt(-a, -b), [opt(a, b), opt(-a, b), opt(a, -b)],
+          'Le programme donne ' + f + '(x) = ' + Pg.e + '. Un produit est nul si l’un de ses facteurs est nul.', [{ m: Pg.e + ' = 0' }, { m: 'x' + sgF(a) + ' = 0 ou x' + sgF(b) + ' = 0' }, { m: opt(-a, -b) }]);
+      }
+      const Pg = PROGS[choix === 1 ? 0 : 1](), [[o1, v1], [o2, v2]] = Pg.et, x = Q(rndNZ(-8, 8)), cible = fevaluer(Pg.et, x).n, f = nomF();
+      const lignes = choix === 1 ? [{ m: v2 + '(x' + sgF(v1) + ') = ' + num(cible) }, { m: 'x' + sgF(v1) + ' = ' + num(cible) + ' ÷ ' + v2 + ' = ' + num(cible / v2) }, { m: 'x = ' + num(x.n) }]
+        : [{ m: v1 + 'x' + sgF(v2) + ' = ' + num(cible) }, { m: v1 + 'x = ' + num(cible - v2) }, { m: 'x = ' + num(cible - v2) + ' ÷ ' + v1 + ' = ' + num(x.n) }];
+      return fnQ('Avec ce programme de calcul, <strong>quel nombre</strong> faut-il choisir au départ pour obtenir <strong>' + num(cible) + '</strong> ?' + progHTML(Pg.et), x,
+        'On peut « remonter » le programme en faisant les opérations inverses, ou résoudre l’équation ' + f + '(x) = ' + num(cible) + ' avec ' + f + '(x) = ' + Pg.e + '.', lignes, 'f-prog-depart', { prefixe: 'Nombre de départ : ' });
+    },
+    () => { // Scratch : compléter le script
+      let Pg, idx; do { Pg = pick(PROGS)(); idx = Pg.et.findIndex(([op]) => ['add', 'mul', 'mulXp'].includes(op)); } while (idx < 0);
+      const k = Math.abs(Pg.et[idx][1]);
+      return fnQ('Ce script doit calculer le résultat du programme de calcul ci-dessous. <strong>Quel nombre faut-il écrire à la place des pointillés ?</strong>' + progHTML(Pg.et).replace('<p class="txt">', '') + '<div class="sb-zone">' + scriptProg(Pg.et, idx) + '</div><p class="txt">', Q(k),
+        'Chaque étape du programme correspond à un bloc du script, dans le même ordre. Dans Scratch, * veut dire « multiplier ».', [{ m: 'Étape ' + (idx + 1) + ' : ' + ETAPE_TXT[Pg.et[idx][0]](Pg.et[idx][1]) }], 'f-scratch-trou', { prefixe: '… = ', clavier: '' });
+    },
+    () => { // Scratch : quelle fonction le script calcule-t-il ? (QCM)
+      const Pg = pick(PROGS)(), f = nomF();
+      return qcmUniq('f-scratch-expression', 'On tape un nombre x. Ce script calcule l’image de x par une fonction ' + f + '. Quelle est l’expression de ' + f + '(x) ?</p><div class="sb-zone">' + scriptProg(Pg.et) + '</div><p class="txt">', f + '(x) = ' + Pg.e, Pg.faux.map((e) => f + '(x) = ' + e),
+        'On suit le script : la variable « résultat » part de x, puis chaque bloc la transforme. Dans Scratch, * veut dire « multiplier ».', [{ m: 'x → ' + Pg.et.map(([op, k]) => ETAPE_TXT[op](k).toLowerCase()).join(' → ') }, { m: f + '(x) = ' + Pg.e }]);
+    }
+  ];
+
+
   /* ---------- Arithmétique (3e) : nombres entiers uniquement ---------- */
   const estPremA = (n) => { if (n < 2) return false; for (let k = 2; k * k <= n; k++) if (n % k === 0) return false; return true; };
   const facteursA = (n) => { const f = []; for (let p = 2; n > 1; p++) while (n % p === 0) { f.push(p); n /= p; } return f; };
@@ -1961,6 +2359,17 @@
       ]
     },
     {
+      id: 'fonctions', classes: ['3e'], domaine: 'Fonctions',
+      titre: 'Notion de fonction',
+      resume: 'Image et antécédent : lire une courbe, un tableau de valeurs, calculer avec une formule ou un programme de calcul, Scratch.',
+      consigne: 'Fonctions', clavier: '-',
+      niveaux: [
+        { nom: 'Vocabulaire et lecture graphique', gen: () => pick(FCT_1)() },
+        { nom: 'Tableau de valeurs et formule', gen: () => pick(FCT_2)() },
+        { nom: 'Programme de calcul et Scratch', gen: () => pick(FCT_3)() }
+      ]
+    },
+    {
       id: 'probabilites', classes: ['3e'], domaine: 'Probabilités',
       titre: 'Probabilités',
       resume: 'Vocabulaire, calculer une probabilité, événement contraire, tableaux : expériences à une épreuve.',
@@ -2469,6 +2878,11 @@
     niv: { 1: p('Incompatibles : ils ne peuvent pas se réaliser en même temps (aucune issue commune).') + p('Contraire Ā : il se réalise quand A ne se réalise pas.'),
       3: p('Tableau à double entrée : p = ' + F('effectif concerné', 'effectif total') + '.') } };
   THEMES.find((t) => t.id === 'probabilites').cours = COURS.probabilites;
+  THEMES.find((t) => t.id === 'fonctions').cours = { base: p('Une fonction <b>f</b> associe à chaque nombre <i>x</i> <b>un seul</b> nombre, noté <b>f(<i>x</i>)</b>.') +
+      '<p class="regles">f(2) = 5 : &nbsp;5 est l’<b>image</b> de 2 &nbsp;·&nbsp; 2 est <b>un antécédent</b> de 5</p>' + p('L’antécédent est le nombre de départ (entre parenthèses), l’image est le résultat.'),
+    niv: { 1: p('Sur un graphique : les antécédents se lisent sur l’axe <b>horizontal</b> (abscisses), les images sur l’axe <b>vertical</b> (ordonnées).') + p('Un nombre a <b>une seule image</b>, mais il peut avoir 0, 1 ou plusieurs antécédents.'),
+      2: p('Tableau de valeurs : 1re ligne <i>x</i> (antécédents), 2e ligne f(<i>x</i>) (images).') + p('Formule : on remplace <i>x</i> par le nombre, entre parenthèses s’il est négatif.') + ex('f(<i>x</i>) = 2<i>x</i> ' + M + ' 3 : f(' + M + '4) = 2 × (' + M + '4) ' + M + ' 3 = ' + M + '11') + p('Pour un antécédent, on résout l’équation f(<i>x</i>) = … .'),
+      3: p('Programme de calcul : on applique les étapes à <i>x</i>, en mettant des parenthèses autour de ce qui est déjà calculé.') + ex('Ajouter 3, puis multiplier par 2 : f(<i>x</i>) = 2(<i>x</i> + 3)') + p('Dans Scratch, <b>*</b> veut dire « multiplier ».') } };
   THEMES.find((t) => t.id === 'arithmetique').cours = { base: p('Division euclidienne de a par b : <b>a = b × q + r</b> avec <b>r &lt; b</b> (q : quotient, r : reste).') + ex('457 = 13 × 35 + 2') +
       p('Si le reste est 0 : a est un <b>multiple</b> de b ; b est un <b>diviseur</b> de a ; a est <b>divisible</b> par b ; a est dans la table de b.'),
     niv: { 1: p('Divisible par 2 : pair ; par 3 : somme des chiffres divisible par 3 ; par 5 : se termine par 0 ou 5 ; par 9 : somme des chiffres divisible par 9.'),
