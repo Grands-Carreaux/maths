@@ -1032,3 +1032,5 @@ a.exp-lieu:focus-visible, .exp-noeud:focus-visible, .exp-porte:focus-visible { o
   .exp-carte { color: #22223b; }
   .exp-carte .exp-classe { color: #5e5a72; }
 }
+button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
+.exp-lieu.tour.ouverte small { color: #b86e00; font-weight: 900; }

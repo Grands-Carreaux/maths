@@ -3524,7 +3524,39 @@
       '<circle cx="66" cy="22" r="18" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><rect x="8" y="56" width="116" height="20" rx="10" fill="#ffb703" stroke="#fff" stroke-width="3"/>' +
       '<circle cx="66" cy="110" r="18" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><circle cx="59" cy="20" r="4.5" fill="#fff"/><circle cx="73" cy="20" r="4.5" fill="#fff"/>' +
       '<path d="M58 114 h16" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M50 8 l8 6 M82 8 l-8 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M8 66 L0 82 M124 66 L132 82" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'
+      '<path d="M8 66 L0 82 M124 66 L132 82" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    sentinelle: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="La Sentinelle des Angles : un triangle avec un rapporteur en couronne">' +
+      '<path d="M30 20 a36 36 0 0 1 72 0z" fill="#ffb703" stroke="#fff" stroke-width="2.4"/><path d="M66 20 V6 M48 22 l-6 -11 M84 22 l6 -11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M66 26 L118 116 H14 Z" fill="#14866d" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M14 116 h12 v-12" fill="none" stroke="#fff" stroke-width="2.4"/>' +
+      '<circle cx="66" cy="74" r="15" fill="#fff"/><circle cx="70" cy="76" r="7" fill="#22223b"/><path d="M50 56 l12 6 M82 56 l-12 6 M22 90 L4 76 M110 90 L128 76" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M54 100 q12 -8 24 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    colosse: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Colosse de Thalès : un grand triangle coupé par une droite parallèle">' +
+      '<path d="M66 8 L124 124 H8 Z" fill="#14866d" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M28 84 H104" stroke="#ffb703" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="56" cy="56" r="8" fill="#fff"/><circle cx="76" cy="56" r="8" fill="#fff"/><circle cx="57" cy="58" r="4" fill="#22223b"/><circle cx="75" cy="58" r="4" fill="#22223b"/>' +
+      '<path d="M54 70 h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M30 104 h12 M90 104 h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M20 98 L2 84 M112 98 L130 84" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    crapaud: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Crapaud Littéral : une créature ronde avec un x sur le ventre">' +
+      '<ellipse cx="66" cy="80" rx="54" ry="40" fill="#8338ec" stroke="#fff" stroke-width="3"/><circle cx="40" cy="40" r="18" fill="#8338ec" stroke="#fff" stroke-width="3"/><circle cx="92" cy="40" r="18" fill="#8338ec" stroke="#fff" stroke-width="3"/>' +
+      '<circle cx="40" cy="40" r="9" fill="#fff"/><circle cx="92" cy="40" r="9" fill="#fff"/><circle cx="42" cy="42" r="4.5" fill="#22223b"/><circle cx="90" cy="42" r="4.5" fill="#22223b"/>' +
+      '<path d="M40 66 q26 14 52 0" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M54 86 l24 24 M78 86 l-24 24" stroke="#ffb703" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M18 112 l-10 12 M114 112 l10 12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    inconnue: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="La Grande Inconnue : une créature en forme de lettre x">' +
+      '<path d="M22 22 L110 110 M110 22 L22 110" stroke="#fff" stroke-width="30" stroke-linecap="round"/><path d="M22 22 L110 110 M110 22 L22 110" stroke="#8338ec" stroke-width="24" stroke-linecap="round"/>' +
+      '<circle cx="66" cy="66" r="22" fill="#ffb703" stroke="#fff" stroke-width="3"/><circle cx="58" cy="62" r="5" fill="#22223b"/><circle cx="74" cy="62" r="5" fill="#22223b"/>' +
+      '<path d="M58 76 q8 6 16 0" fill="none" stroke="#22223b" stroke-width="3" stroke-linecap="round"/><text x="66" y="128" text-anchor="middle" font-weight="900" font-size="14" fill="#fff">? = ?</text></svg>',
+    cyclope: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Cyclope des Données : un diagramme circulaire avec un seul œil">' +
+      '<circle cx="66" cy="70" r="54" fill="#d6336c" stroke="#fff" stroke-width="3"/><path d="M66 70 L66 16 A54 54 0 0 1 117 54 Z" fill="#ffb703" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M66 70 L117 54 A54 54 0 0 1 96 115 Z" fill="#8338ec" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="58" cy="66" r="20" fill="#fff"/><circle cx="62" cy="68" r="9" fill="#22223b"/>' +
+      '<path d="M44 100 q14 8 28 0" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M14 70 L0 60 M118 90 L132 98" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    courbe: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="La Courbe Folle : une courbe qui ondule, avec des yeux">' +
+      '<path d="M8 120 H126 M12 124 V8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/><path d="M14 100 C 34 30, 54 30, 66 70 S 98 120, 118 34" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/>' +
+      '<path d="M14 100 C 34 30, 54 30, 66 70 S 98 120, 118 34" fill="none" stroke="#d6336c" stroke-width="16" stroke-linecap="round"/><circle cx="112" cy="30" r="7" fill="#fff"/><circle cx="124" cy="36" r="7" fill="#fff"/>' +
+      '<circle cx="113" cy="31" r="3.5" fill="#22223b"/><circle cx="125" cy="37" r="3.5" fill="#22223b"/><circle cx="40" cy="52" r="4" fill="#ffb703"/><circle cx="92" cy="96" r="4" fill="#ffb703"/></svg>',
+    gardien: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Gardien du Grand Carreau : un grand carré quadrillé couronné">' +
+      '<path d="M34 22 l10 -16 10 12 12 -14 12 14 10 -12 10 16z" fill="#ffb703" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><rect x="16" y="24" width="100" height="100" rx="10" fill="#fffaf3" stroke="#fff" stroke-width="3"/>' +
+      '<path d="M16 49 H116 M16 74 H116 M16 99 H116 M41 24 V124 M66 24 V124 M91 24 V124" stroke="#3a5bd9" stroke-width="1.4" opacity=".45"/><path d="M30 24 V124" stroke="#d64a5c" stroke-width="3"/>' +
+      '<circle cx="54" cy="62" r="10" fill="#22223b"/><circle cx="84" cy="62" r="10" fill="#22223b"/><circle cx="57" cy="59" r="3.5" fill="#fff"/><circle cx="87" cy="59" r="3.5" fill="#fff"/>' +
+      '<path d="M50 96 q19 -12 38 0" fill="none" stroke="#22223b" stroke-width="4" stroke-linecap="round"/><path d="M16 80 L2 66 M116 80 L130 66" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'
   };
   const REGIONS_CARTE = [ // même carte pour la 4e et la 3e (dessin)
     { id: 'nombres', nom: 'Archipel des Nombres', c: '#3a5bd9', fond: '#e8eefb', x: 44, y: 40, ile: 'M58 86 c -6 -30 34 -52 70 -40 c 34 -16 66 6 62 34 c 22 18 6 54 -26 52 c -18 22 -66 20 -78 -4 c -26 -2 -38 -28 -28 -42z' },
@@ -3541,41 +3573,88 @@
         { nom: 'Additionner des fractions', tiers: T3('addition-fractions') },
         { nom: 'Critères de divisibilité', tiers: [[DIV_TIERS[1]], [DIV_TIERS[2]], [DIV_TIERS[3]]] }],
         boss: { nom: 'Le Dénominateur Fou', svg: 'denominateur', replique: '« Mes fractions sont imprenables, et mes nombres négatifs encore plus ! »' } },
-      geometrie: { sous: 'Pythagore · angles' }, calcul: { sous: 'Calcul littéral · équations' }, donnees: { sous: 'Proportionnalité · statistiques' }
+      geometrie: { sous: 'Pythagore · vitesses', missions: [
+        { nom: 'L’égalité de Pythagore', tiers: [[['pythagore', 1]], [['pythagore', 1], ['pythagore', 2]], [['pythagore', 2]]] },
+        { nom: 'Calculer une longueur', tiers: [[['pythagore', 1]], [['pythagore', 2]], [['pythagore', 3]]] },
+        { nom: 'La réciproque', tiers: [[['reciproque-pythagore', 1]], [['reciproque-pythagore', 1]], [['reciproque-pythagore', 1], ['pythagore', 3]]] },
+        { nom: 'Angles et figures', tiers: [[['automatismes-4e', 6]], [['automatismes-4e', 6]], [['automatismes-4e', 6], ['automatismes-4e', 5]]] },
+        { nom: 'Vitesses et durées', tiers: T3('vitesses') }],
+        boss: { nom: 'La Sentinelle des Angles', svg: 'sentinelle', replique: '« Personne ne traverse mes ruines sans connaître ses triangles ! »' } },
+      calcul: { sous: 'Littéral · équations', missions: [
+        { nom: 'Simplifier une expression', tiers: T3('simplifier-expr') },
+        { nom: 'Réduire une expression', tiers: T3('reduire') },
+        { nom: 'Distributivité simple', tiers: [[['distributivite-4e', 1]], [['distributivite-4e', 1], ['distributivite-4e', 2]], [['distributivite-4e', 2]]] },
+        { nom: 'Double distributivité', tiers: [[['distributivite-4e', 3]], [['distributivite-4e', 3]], [['distributivite-4e', 3]]] },
+        { nom: 'Résoudre une équation', tiers: T3('equations') }],
+        boss: { nom: 'Le Crapaud Littéral', svg: 'crapaud', replique: '« Dans mon marais, les x se cachent partout. Sauras-tu les retrouver ? »' } },
+      donnees: { sous: 'Proportions · stats · Scratch', missions: [
+        { nom: 'Tableaux de proportionnalité', tiers: [[['proportionnalite', 1]], [['proportionnalite', 1]], [['proportionnalite', 1], ['proportionnalite', 2]]] },
+        { nom: 'Produit en croix et ratios', tiers: [[['proportionnalite', 1]], [['proportionnalite', 2]], [['proportionnalite', 2]]] },
+        { nom: 'Pourcentages', tiers: [[['automatismes-4e', 4]], [['proportionnalite', 3]], [['proportionnalite', 3]]] },
+        { nom: 'Statistiques', tiers: T3('statistiques-4e') },
+        { nom: 'Programmes Scratch', tiers: [[['scratch', 1]], [['scratch', 1], ['scratch', 2]], [['scratch', 2]]] }],
+        boss: { nom: 'Le Cyclope des Données', svg: 'cyclope', replique: '« Mon œil voit tous les tableaux… mais toi, sais-tu les lire ? »' } },
+      final: { nom: 'Le Gardien du Grand Carreau', svg: 'gardien', replique: '« Tu as vaincu mes quatre gardiens. Il reste moi : tout le programme de 4e ! »' }
     },
     '3e': {
       nombres: { sous: 'Relatifs · fractions · arithmétique', missions: [
         { nom: 'Relatifs et priorités', tiers: [[['additionner-relatifs', 2], ['multiplier-relatifs', 1]], [['multiplier-relatifs', 2], ['additionner-relatifs', 3]], [['multiplier-relatifs', 3]]] },
         { nom: 'Fractions', tiers: [[['addition-fractions', 1], ['simplifier-fractions', 2]], [['addition-fractions', 2]], [['addition-fractions', 3]]] },
-        { nom: 'Critères de divisibilité', tiers: [[DIV3_TIERS[1]], [DIV3_TIERS[2]], [DIV3_TIERS[3]]] },
+        { nom: 'Critères de divisibilité', lien: 'arithmetique', tiers: [[DIV3_TIERS[1]], [DIV3_TIERS[2]], [DIV3_TIERS[3]]] },
         { nom: 'Multiples, diviseurs, nombres premiers', tiers: [[['arithmetique', 1]], [['arithmetique', 1], ['arithmetique', 2]], [['arithmetique', 2]]] },
         { nom: 'PGCD et PPCM', tiers: [[['arithmetique', 2]], [['arithmetique', 3]], [['arithmetique', 3]]] }],
         boss: { nom: 'Le Grand Diviseur', svg: 'diviseur', replique: '« Aucun nombre ne me résiste : je les découpe tous en facteurs premiers ! »' } },
-      geometrie: { sous: 'Pythagore · Thalès · trigonométrie' }, calcul: { sous: 'Calcul littéral · équations' }, donnees: { sous: 'Fonctions · probabilités · stats' }
+      geometrie: { sous: 'Pythagore · Thalès · trigo', missions: [
+        { nom: 'Pythagore et sa réciproque', tiers: [[['pythagore', 1]], [['pythagore', 2], ['reciproque-pythagore', 1]], [['pythagore', 3], ['reciproque-pythagore', 1]]] },
+        { nom: 'Thalès : l’égalité', tiers: [[['thales', 1]], [['thales', 1]], [['thales', 1], ['thales', 2]]] },
+        { nom: 'Thalès : longueurs et réciproque', tiers: [[['thales', 2]], [['thales', 2], ['thales', 3]], [['thales', 3]]] },
+        { nom: 'Trigonométrie : les formules', tiers: [[['trigonometrie', 1]], [['trigonometrie', 1]], [['trigonometrie', 1], ['trigonometrie', 2]]] },
+        { nom: 'Trigonométrie : longueurs et angles', tiers: [[['trigonometrie', 2]], [['trigonometrie', 2], ['trigonometrie', 3]], [['trigonometrie', 3]]] }],
+        boss: { nom: 'Le Colosse de Thalès', svg: 'colosse', replique: '« Mes parallèles ne se croisent jamais, et mes triangles ne mentent pas ! »' } },
+      calcul: { sous: 'Littéral · équations', missions: [
+        { nom: 'Distributivité simple', tiers: T3('distributivite') },
+        { nom: 'Double distributivité', tiers: T3('double-distributivite') },
+        { nom: 'Identité remarquable et factorisation', tiers: [[['identite-remarquable', 1], ['factorisation', 1]], [['identite-remarquable', 2], ['factorisation', 2]], [['identite-remarquable', 3], ['factorisation', 3]]] },
+        { nom: 'Résoudre une équation', tiers: T3('equations') },
+        { nom: 'Équation produit nul', tiers: [[['produit-nul', 1]], [['produit-nul', 1]], [['produit-nul', 1], ['equations', 3]]] }],
+        boss: { nom: 'La Grande Inconnue', svg: 'inconnue', replique: '« Je suis x, et personne ne connaît ma valeur… à moins de résoudre l’équation ! »' } },
+      donnees: { sous: 'Fonctions · probas · stats', missions: [
+        { nom: 'Fonctions : lecture graphique', tiers: [[['fonctions', 1]], [['fonctions', 1]], [['fonctions', 1], ['fonctions', 2]]] },
+        { nom: 'Fonctions : tableaux et formules', tiers: [[['fonctions', 2]], [['fonctions', 2], ['fonctions', 3]], [['fonctions', 3]]] },
+        { nom: 'Probabilités', tiers: T3('probabilites') },
+        { nom: 'Statistiques', tiers: T3('statistiques-3e') },
+        { nom: 'Programmes Scratch', tiers: [[['scratch', 1]], [['scratch', 1], ['scratch', 2]], [['scratch', 2]]] }],
+        boss: { nom: 'La Courbe Folle', svg: 'courbe', replique: '« Je monte, je descends… Lis bien mes images et mes antécédents ! »' } },
+      final: { nom: 'Le Gardien du Grand Carreau', svg: 'gardien', replique: '« Tu as vaincu mes quatre gardiens. Il reste moi : tout le programme de 3e ! »' }
     }
   };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { regions: REGIONS_CARTE, niveaux: {}, themes: [], bossSvg: BOSS_SVG, cleMission: 4 };
+  const EXP = { regions: REGIONS_CARTE, niveaux: {}, finals: {}, themes: [], bossSvg: BOSS_SVG, cleMission: 4 };
+  const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
+    exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
+    niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => questionDe(pick(sources)) })) });
   Object.keys(EXP_NIV).forEach((niv) => {
+    const toutes = [];
     EXP.niveaux[niv] = REGIONS_CARTE.map((R) => {
       const d = EXP_NIV[niv][R.id], reg = { id: R.id, nom: R.nom, sous: d.sous, missions: [], boss: null };
       (d.missions || []).forEach((m, i) => {
         const t = { id: 'exp-' + niv + '-' + R.id.slice(0, 3) + '-' + (i + 1), titre: 'Expédition · ' + m.nom, nomCourt: m.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n: 6,
           exp: { type: 'mission', niv, region: R.id, i }, consigne: m.nom,
           niveaux: ['Porte calme', 'Mission', 'Porte risquée'].map((nom, k) => ({ nom, court: ['Calme', 'Normale', 'Risquée'][k], gen: () => questionDe(pick(m.tiers[k])) })),
-          lien: (m.tiers[1].find((s) => typeof s !== 'function') || [])[0] || null };
+          lien: m.lien || (m.tiers[1].find((s) => typeof s !== 'function') || [])[0] || null };
         reg.missions.push(t); EXP.themes.push(t);
       });
       if (d.boss) {
         const sources = (d.missions || []).flatMap((m) => m.tiers[1].concat(m.tiers[2]));
-        const gen = () => questionDe(pick(sources));
-        reg.boss = { id: 'exp-' + niv + '-' + R.id.slice(0, 3) + '-boss', titre: 'Expédition · ' + d.boss.nom, nomCourt: d.boss.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n: 14,
-          exp: { type: 'boss', niv, region: R.id, pv: 10, svg: d.boss.svg, replique: d.boss.replique }, consigne: 'Combat',
-          niveaux: [{ nom: 'Défaite', court: 'Défaite', gen }, { nom: 'Combat', court: 'Combat', gen }, { nom: 'Victoire', court: 'Victoire', gen }] };
+        toutes.push(...sources);
+        reg.boss = themeBoss(niv, R.id, R.id.slice(0, 3), d.boss, sources, 10, 14);
         EXP.themes.push(reg.boss);
       }
       return reg;
     });
+    // Tour du Gardien : le boss final, ouvert quand les 4 boss de région sont battus (questions de toutes les régions)
+    EXP.finals[niv] = themeBoss(niv, 'tour', 'tour', EXP_NIV[niv].final, toutes, 15, 24);
+    EXP.themes.push(EXP.finals[niv]);
   });
   g.EXPEDITION = EXP;
 

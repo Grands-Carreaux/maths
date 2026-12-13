@@ -155,8 +155,7 @@ Il suffit d'y copier les fichiers.
 **L'Expédition des Grands Carreaux** (4e et 3e ; elle remplace l'ancien jeu « Au tableau ! », supprimé en décembre 2026).
 - Accès : la carte « L'Expédition des Grands Carreaux » sur l'accueil, ou l'adresse du site suivie de `#exp`.
 - **La carte** est dessinée sur une feuille à grands carreaux : quatre régions (Archipel des Nombres, Ruines de la Géométrie,
-  Marais du Calcul, Observatoire) et la Tour du Gardien (boss final). Toutes les régions sont ouvertes ; pour l'instant,
-  seul l'**Archipel des Nombres** est jouable, les autres arrivent dans les prochaines mises à jour.
+  Marais du Calcul, Observatoire) et la **Tour du Gardien** (boss final). Toutes les régions sont ouvertes dès le départ.
 - **Une région = 5 missions + un boss.** Une mission : 6 questions sur une notion précise, prises dans les exerciseurs du site,
   avec **3 cœurs** (une erreur = un cœur perdu ; plus de cœur = mission échouée). Étoiles : 3 sans erreur, 2 avec une erreur,
   1 avec deux. Chaque mission réussie donne une **clé** et ouvre la suivante.
@@ -168,10 +167,24 @@ Il suffit d'y copier les fichiers.
   −2 après 3 bonnes réponses d'affilée (« coup critique »). Les questions mélangent toutes les missions de la région.
   **Première victoire : +100 XP de bonus et un trophée** dans le profil de l'élève.
 - Après un échec, le bouton « S'entraîner sur l'exerciseur » mène à l'exerciseur de la mission.
-- **Archipel des Nombres, 4e** : additionner des relatifs, multiplier des relatifs, fractions égales, additionner des fractions,
-  critères de divisibilité (les questions de l'ancien jeu : divisible par 2, 3, 5, 9, 10, quotient entier, nombres premiers) ;
-  boss : le Dénominateur Fou. **3e** : relatifs et priorités, fractions, critères de divisibilité, multiples, diviseurs et
-  nombres premiers, PGCD et PPCM ; boss : le Grand Diviseur.
+- **Les missions de 4e** :
+  Archipel des Nombres : additionner des relatifs, multiplier des relatifs, fractions égales, additionner des fractions,
+  critères de divisibilité (les questions de l'ancien jeu) ; boss : le Dénominateur Fou.
+  Ruines de la Géométrie : l'égalité de Pythagore, calculer une longueur, la réciproque, angles et figures, vitesses et durées ;
+  boss : la Sentinelle des Angles.
+  Marais du Calcul : simplifier, réduire, distributivité simple, double distributivité, résoudre une équation ; boss : le Crapaud Littéral.
+  Observatoire : tableaux de proportionnalité, produit en croix et ratios, pourcentages, statistiques, programmes Scratch ;
+  boss : le Cyclope des Données.
+- **Les missions de 3e** :
+  Archipel des Nombres : relatifs et priorités, fractions, critères de divisibilité, multiples, diviseurs et nombres premiers,
+  PGCD et PPCM ; boss : le Grand Diviseur.
+  Ruines de la Géométrie : Pythagore et sa réciproque, Thalès (l'égalité ; longueurs et réciproque), trigonométrie
+  (les formules ; longueurs et angles) ; boss : le Colosse de Thalès.
+  Marais du Calcul : distributivité simple, double distributivité, identité remarquable et factorisation, équations,
+  équation produit nul ; boss : la Grande Inconnue.
+  Observatoire : fonctions (lecture graphique ; tableaux et formules), probabilités, statistiques, Scratch ; boss : la Courbe Folle.
+- **La Tour du Gardien** s'ouvre quand les 4 boss de région sont battus : le Gardien du Grand Carreau a 15 points de vie
+  et pose des questions de toutes les régions. Le battre termine l'expédition de l'année (+100 XP de bonus et un trophée).
 - **Progression sur tous les appareils** : chaque mission ou combat est envoyé au tableur comme une série
   (« Expédition · … », le niveau donne la porte : Calme, Normale, Risquée ; pour un boss : Victoire ou Défaite).
   Les XP sont calculés comme pour une série. Le bonus de 100 XP est une ligne « Bonus expédition » (masquée dans l'espace

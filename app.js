@@ -1193,7 +1193,7 @@
     z.innerHTML = '<div class="quitbar"><span>Ta série est enregistrée sur cet appareil : tu pourras la reprendre plus tard à la question ' + questionEnCours(S) + '.</span>' +
       '<span class="btn-row"><button class="btn" id="q-non">Continuer</button>' + (S.t.sansPause ? '' : '<button class="btn btn-primary" id="q-pause">Faire une pause</button>') + '<button class="btn btn-ghost" id="q-stop">Abandonner la série</button></span></div>';
     if (S.t.sansPause) z.querySelector('.quitbar span').textContent = S.t.exp ? 'Si tu quittes maintenant, ' + (S.t.exp.type === 'boss' ? 'ce combat' : 'cette mission') + ' ne sera pas comptée' + (S.t.exp.type === 'boss' ? '' : '') + '.' : 'Épreuve chronométrée : elle ne peut pas être mise en pause. Si tu abandonnes, elle ne sera pas comptée.';
-    const sortir = () => { const t = S.t; S = null; stopKeys(); arreterMinuteur(); if (t.id === 'chrono') { location.hash = ''; vuePortail(); } else if (t.bb) { if (location.hash === '#brevet-blanc') vueBrevetBlanc(); else location.hash = 'brevet-blanc'; } else if (t.exp) { const h = '#exp-' + t.exp.region; if (location.hash === h) vueRegionExp(t.exp.region); else location.hash = h; } else vueTheme(t); };
+    const sortir = () => { const t = S.t; S = null; stopKeys(); arreterMinuteur(); if (t.id === 'chrono') { location.hash = ''; vuePortail(); } else if (t.bb) { if (location.hash === '#brevet-blanc') vueBrevetBlanc(); else location.hash = 'brevet-blanc'; } else if (t.exp) { const h = t.exp.region === 'tour' ? '#exp' : '#exp-' + t.exp.region; if (location.hash === h) { if (t.exp.region === 'tour') vueCarteExp(); else vueRegionExp(t.exp.region); } else location.hash = h; } else vueTheme(t); };
     z.querySelector('#q-non').onclick = () => { z.innerHTML = ''; };
     const qp = z.querySelector('#q-pause'); if (qp) qp.onclick = () => { sauver(); sortir(); };
     z.querySelector('#q-stop').onclick = () => { effacer(S.t); sortir(); };
@@ -1760,7 +1760,8 @@
   function totauxExp(niv) {
     const R = regionsExp(niv) || []; let etoiles = 0, cles = 0, boss = 0;
     R.forEach((reg) => { const e = etatRegion(reg); etoiles += e.etoiles; cles += e.cles; boss += e.boss ? 1 : 0; });
-    return { etoiles, cles, boss };
+    const fin = EXPE.finals[niv], bossRegions = boss;
+    return { etoiles, cles, boss: boss + (bossBattu(fin) ? 1 : 0), bossRegions, nbRegions: R.filter((r) => r.boss).length, final: fin, finalOuvert: !!fin && bossRegions >= R.filter((r) => r.boss).length, finalBattu: bossBattu(fin) };
   }
   const icoEtoile = (on, t) => '<svg width="' + (t || 18) + '" height="' + (t || 18) + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="' + (on ? '#ffb703' : 'none') + '" stroke="' + (on ? '#22223b' : '#9a96ad') + '" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   const icoCoeur = (on) => '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="' + (on ? '#e5484d' : 'none') + '" stroke="#e5484d" stroke-width="2"/></svg>';
@@ -1794,8 +1795,8 @@
     if (!moi || !R) { location.hash = ''; return; }
     const tot = totauxExp(niv), cl = texteClasseExp();
     const svg = '<svg class="exp-svg" viewBox="0 0 390 560" aria-hidden="true"><path d="M110 92 C 190 110, 250 120, 282 178 S 250 300, 160 296 S 70 380, 118 440 S 260 470, 292 500" fill="none" stroke="#22223b" stroke-width="2.4" stroke-dasharray="2 9" stroke-linecap="round"/>' +
-      EXPE.regions.map((g) => '<path d="' + g.ile + '" fill="' + g.fond + '" stroke="' + g.c + '" stroke-width="2.6"/>').join('') +
-      '<path d="M248 468 l 44 -46 l 44 46 v 52 h -88z" fill="#22223b" stroke="#22223b" stroke-width="2.6" stroke-linejoin="round"/><path d="M276 520 v -26 a 16 16 0 0 1 32 0 v 26" fill="#ffb703" stroke="#22223b" stroke-width="2.4"/>' +
+      EXPE.regions.map((g) => '<path d="' + g.ile + '" fill="' + g.fond + '" stroke="' + g.c + '" stroke-width="2.2" transform="translate(' + (g.x + 75) + ' ' + (g.y + 46) + ') scale(1.22) translate(' + (-g.x - 75) + ' ' + (-g.y - 46) + ')"/>').join('') +
+      '<path d="M248 468 l 44 -46 l 44 46 v 52 h -88z" fill="#22223b" stroke="#22223b" stroke-width="2.6" stroke-linejoin="round"/><path d="M276 520 v -26 a 16 16 0 0 1 32 0 v 26" fill="' + (tot.finalOuvert ? '#ffb703' : '#4a4a6a') + '" stroke="#22223b" stroke-width="2.4"/>' +
       '<g transform="translate(330 46)" stroke="#22223b" stroke-width="2" fill="none"><circle r="20" fill="#ffffff"/><path d="M0 -15 L5 0 L0 15 L-5 0Z" fill="#d64a5c" stroke-linejoin="round"/></g></svg>';
     const labels = EXPE.regions.map((g, k) => {
       const reg = R[k], e = etatRegion(reg), jouable = reg.missions.length > 0;
@@ -1807,12 +1808,15 @@
     // prochaine mission conseillée
     let proch = null;
     R.some((reg) => reg.missions.some((t, i) => { if (!etoilesMission(t)) { proch = { reg, t, i }; return true; } return false; }) || (reg.boss && etatRegion(reg).bossOuvert && !bossBattu(reg.boss) && (proch = { reg, t: reg.boss, boss: true })));
+    if (!proch && tot.finalOuvert && !tot.finalBattu) proch = { reg: { id: 'tour', nom: 'Tour du Gardien' }, t: tot.final, boss: true, final: true };
     app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#', 'Expédition · ' + niv, 'La carte',
       '<div class="exp-compteurs"><span class="exp-c sombre">' + icoEtoile(true, 16) + tot.etoiles + '</span><span class="exp-c">' + icoCle + tot.cles + '</span></div>') +
       (cl ? '<p class="exp-classe-ligne">' + cl + '</p>' : '') +
-      '<div class="exp-carte-zone">' + svg + labels + '<div class="exp-lieu tour"><strong>Tour du Gardien</strong><small>Boss final · bientôt</small></div></div>' +
+      '<div class="exp-carte-zone">' + svg + labels + (tot.finalOuvert ? '<button class="exp-lieu tour ouverte" id="exp-final"><strong>Tour du Gardien</strong><small>' + (tot.finalBattu ? 'Gardien vaincu ★ · rejouer' : 'Ouverte ! Affronte le Gardien') + '</small></button>'
+        : '<div class="exp-lieu tour"><strong>Tour du Gardien</strong><small>Boss final · ' + tot.bossRegions + ' boss sur ' + tot.nbRegions + ' battus</small></div>') + '</div>' +
       (proch ? '<section class="exp-proch"><div><small>' + (proch.boss ? 'Le boss t’attend' : 'Prochaine mission') + '</small><strong>' + esc(proch.reg.nom.split(' ')[0]) + ' · ' + esc(proch.boss ? proch.t.nomCourt : 'Mission ' + (proch.i + 1) + ' : ' + proch.t.nomCourt) + '</strong></div>' +
-        '<a class="btn btn-primary" href="#exp-' + proch.reg.id + '">Go</a></section>' : '<section class="exp-proch"><div><strong>Bravo, tout est terminé pour l’instant !</strong><small>De nouvelles régions arrivent bientôt.</small></div></section>') + '</div>';
+        (proch.final ? '<button class="btn btn-primary" id="exp-final2">Go</button>' : '<a class="btn btn-primary" href="#exp-' + proch.reg.id + '">Go</a>') + '</section>' : '<section class="exp-proch"><div><strong>Bravo, tout est terminé pour l’instant !</strong><small>De nouvelles régions arrivent bientôt.</small></div></section>') + '</div>';
+    ['#exp-final', '#exp-final2'].forEach((sel) => { const bt = app.querySelector(sel); if (bt) bt.onclick = () => lancerExp(tot.final, 2); });
     window.scrollTo(0, 0);
     chargerAccueil(() => { if (app.querySelector('.exp-page') && location.hash === '#exp') vueCarteExp(); });
   }
@@ -1892,15 +1896,17 @@
       if (envoi) file.push({ id: 'bonusexp-' + uid(), date: new Date().toISOString(), prenom: moi.prenom, classe: moi.classe, themeId: 'bonus-' + t.id, theme: 'Bonus expédition · ' + t.nomCourt, niveau: 1, niveauNom: '+100 XP', score: 8, total: 10, duree: 0, detail: 'bonus' });
     }
     if (envoi) store.set('file', file);
-    const niv = t.exp.niv, R = regionsExp(niv), reg = R.find((r) => r.id === t.exp.region), g = EXPE.regions.find((x) => x.id === reg.id);
+    const niv = t.exp.niv, R = regionsExp(niv), tour = t.exp.region === 'tour';
+    const reg = tour ? { id: 'tour', nom: 'Tour du Gardien', missions: [] } : R.find((r) => r.id === t.exp.region), g = tour ? { nom: 'Tour du Gardien' } : EXPE.regions.find((x) => x.id === reg.id);
+    const retour = tour ? '#exp' : '#exp-' + reg.id;
     const recap = '<details class="card recap"><summary>Revoir mes réponses</summary><ol>' + S.hist.map((h, i) => '<li><span class="n">' + (i + 1) + '.</span><span>' + h.enonce + '</span><span class="' + (h.juste ? 'ok">✓' : 'ko">✗ ' + h.att) + '</span></li>').join('') + '</ol></details>';
     const xpLigne = '<p class="exp-xp">+' + gain + ' XP' + (bonus ? ' · <b>+100 XP de bonus</b>' : '') + (semV ? ' · 📅 semaine validée !' : '') + '</p>';
     const envoiLigne = '<p class="send" id="send">' + (C.urlScript ? 'Envoi à ton professeur…' : 'Mode démonstration : le résultat n’est pas envoyé.') + '</p>';
     let corps;
     if (boss) {
       corps = '<section class="exp-fin boss' + (victoire ? ' gagne' : '') + '">' + EXPE.bossSvg[t.exp.svg] + '<span class="exp-sur">' + esc(g.nom) + '</span><h1>' + (victoire ? 'Victoire !' : 'Le boss a gagné cette fois…') + '</h1>' +
-        '<p>' + (victoire ? 'Tu as battu ' + esc(leBoss(t)) + ' avec ' + score + ' bonnes réponses.' + (bonus ? ' Un nouveau trophée rejoint ton profil.' : '') : 'Il lui restait ' + S.pv + ' point' + (S.pv > 1 ? 's' : '') + ' de vie. Revois les missions de la région et retente ta chance !') + '</p>' + xpLigne + '</section>' +
-        '<div class="btn-row">' + (victoire ? '<a class="btn btn-primary" href="#profil">Voir mes trophées</a><a class="btn" href="#exp">Retour à la carte</a>' : '<button class="btn btn-primary" id="exp-encore">Retenter le combat</button><a class="btn" href="#exp-' + reg.id + '">Retour à la région</a>') + '</div>';
+        '<p>' + (victoire ? (tour ? 'Tu as vaincu le Gardien du Grand Carreau : l’expédition de ' + niv + ' est terminée. Bravo, explorateur !' : 'Tu as battu ' + esc(leBoss(t)) + ' avec ' + score + ' bonnes réponses.') + (bonus ? ' Un nouveau trophée rejoint ton profil.' : '') : 'Il lui restait ' + S.pv + ' point' + (S.pv > 1 ? 's' : '') + ' de vie. ' + (tour ? 'Rejoue des missions de toutes les régions' : 'Revois les missions de la région') + ' et retente ta chance !') + '</p>' + xpLigne + '</section>' +
+        '<div class="btn-row">' + (victoire ? '<a class="btn btn-primary" href="#profil">Voir mes trophées</a><a class="btn" href="#exp">Retour à la carte</a>' : '<button class="btn btn-primary" id="exp-encore">Retenter le combat</button><a class="btn" href="' + retour + '">' + (tour ? 'Retour à la carte' : 'Retour à la région') + '</a>') + '</div>';
     } else if (reussie) {
       const et = Math.min(MISSION_N - S.erreurs - 3, S.lvl === 1 ? 2 : 3), i = t.exp.i, suiv = reg.missions[i + 1], e = etatRegion(reg);
       corps = '<section class="exp-fin"><span class="exp-sur">' + esc(g.nom.split(' ')[0]) + ' · Mission ' + (i + 1) + '</span><h1>Mission réussie !</h1><div class="exp-etoiles grande" aria-label="' + et + ' étoiles sur 3">' + [1, 2, 3].map((s) => icoEtoile(s <= et, 36)).join('') + '</div>' +
@@ -1929,7 +1935,7 @@
   // Trophées (profil) : un par boss battu
   function htmlTrophees() {
     const niv = nivExp(), R = regionsExp(niv); if (!R) return '';
-    const L = R.filter((r) => r.boss);
+    const L = R.filter((r) => r.boss).concat(EXPE.finals[niv] ? [{ nom: 'Tour du Gardien', boss: EXPE.finals[niv] }] : []);
     return '<section class="card reglage exp-trophees"><h2>Trophées de l’expédition</h2><div class="choix-ligne">' + L.map((r) => { const ok = bossBattu(r.boss);
       return '<div class="exp-trophee' + (ok ? '' : ' verrou') + '">' + (ok ? EXPE.bossSvg[r.boss.exp.svg] : '<span class="cadenas">' + icoCadenas + '</span>') + '<span>' + (ok ? esc(r.boss.nomCourt) : 'Boss · ' + esc(r.nom)) + '</span></div>'; }).join('') +
       '</div><p class="aide-r">Bats les boss de l’expédition pour gagner leurs trophées (et 100 XP de bonus).</p></section>';
