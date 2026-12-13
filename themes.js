@@ -3504,8 +3504,8 @@
   const DIV3_TIERS = { 1: DIV_TIERS[2], 2: () => (Math.random() < 0.4 ? divPremier(2, 150) : DIV_TIERS[3]()), 3: () => pick([() => divPremier(50, 200), () => divDouble(), () => divOuiNon(9, 1000, 99999)])() };
 
   // une question prise dans un exerciseur (ou un générateur) : on recopie ce qui vient du thème (consigne, clavier…)
-  function questionDe(src) {
-    if (typeof src === 'function') { const q = src(); q.consigne = q.consigne || 'Critères de divisibilité'; return q; }
+  function questionDe(src, nom) {
+    if (typeof src === 'function') { const q = src(); q.consigne = q.consigne || nom || 'Critères de divisibilité'; return q; }
     const [id, l] = src, t = THEMES.find((x) => x.id === id), q = t.niveaux[l - 1].gen();
     q.consigne = q.consigne || t.consigne;
     ['clavier', 'prefixe', 'irreductible'].forEach((k) => { if (q[k] == null && t[k] != null) q[k] = t[k]; });
@@ -3564,6 +3564,171 @@
     { id: 'calcul', nom: 'Marais du Calcul', c: '#8338ec', fond: '#f1e8fd', x: 82, y: 254, ile: 'M96 262 c 10 -28 56 -30 74 -10 c 34 -8 56 20 40 44 c 10 26 -20 46 -46 36 c -24 18 -64 4 -64 -22 c -20 -14 -16 -42 -4 -48z' },
     { id: 'donnees', nom: 'Observatoire', c: '#d6336c', fond: '#fbe8ef', x: 40, y: 410, ile: 'M62 418 c 6 -26 50 -34 70 -14 c 30 -4 46 22 32 42 c 8 24 -22 40 -44 30 c -24 14 -60 0 -58 -22 c -16 -12 -12 -32 0 -36z' }
   ];
+  /* =====================================================================
+     6e · CHAPITRE 1 : NOMBRES ENTIERS ET DÉCIMAUX (rang, décomposition, fractions décimales, demi-droite graduée)
+     ===================================================================== */
+  // 12 345,678 : espaces fines par milliers, virgule
+  const f6 = (x) => { let [e, d] = String(Math.round(Math.abs(x) * 1e6) / 1e6).split('.'); e = e.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (x < 0 ? M : '') + e + (d ? ',' + d : ''); };
+  const P10 = (k) => Math.pow(10, k);
+  const RANGS_E = ['unités', 'dizaines', 'centaines', 'unités de mille', 'dizaines de mille', 'centaines de mille', 'unités de millions', 'dizaines de millions'];
+  const RANGS_D = { '-1': 'dixièmes', '-2': 'centièmes', '-3': 'millièmes' };
+  const nomRang = (k) => (k >= 0 ? RANGS_E[k] : RANGS_D[k]);
+  const deRang = (k) => (/^[aeiouéu]/.test(nomRang(k)) ? 'd’' : 'de ') + nomRang(k);   // « nombre d’unités », « nombre de dizaines »
+  const desRang = (k) => 'des ' + nomRang(k);
+  // nombre m / 10^d : chiffre et « nombre de » au rang k (k < 0 : décimales)
+  const chiffreRang = (m, d, k) => Math.floor(m / P10(k + d)) % 10;
+  const nombreRang = (m, d, k) => Math.floor(m / P10(k + d));
+  function s6Rang(dec) {
+    let d = 0, m, k;
+    if (!dec) { const nc = rnd(4, 7); m = rnd(P10(nc - 1), P10(nc) - 1); if (Math.random() < 0.4) { const z = rnd(1, nc - 2); m = m - chiffreRang(m, 0, z) * P10(z); } k = rnd(1, nc - 1); }
+    else { d = rnd(2, 3); m = rnd(P10(d), P10(d + 3) - 1); k = pick([-1, -2, -1, -2].concat(d === 3 ? [-3] : []).concat(m >= P10(d + 1) ? [1, 0] : [0])); }
+    const nb = f6(m / P10(d)), chiffre = Math.random() < 0.5, rep = chiffre ? chiffreRang(m, d, k) : nombreRang(m, d, k);
+    const corr = [{ m: 'Dans ' + nb + ', le chiffre ' + desRang(k) + ' est ' + chiffreRang(m, d, k) + '.' },
+      { m: 'Le nombre ' + deRang(k) + ' est ' + f6(nombreRang(m, d, k)) + ' : on garde tous les chiffres jusqu’à celui ' + desRang(k) + '.' }];
+    return fnQ('Dans le nombre <strong>' + nb + '</strong>, quel est le <strong>' + (chiffre ? 'chiffre ' + desRang(k) : 'nombre ' + deRang(k)) + '</strong> ?', Q(rep),
+      'Le chiffre ' + desRang(k) + ' est un seul chiffre. Le nombre ' + deRang(k) + ' compte combien il y a ' + (/^[aeiouéu]/.test(nomRang(k)) ? 'd’' : 'de ') + nomRang(k) + ' en tout.', corr, chiffre ? 's6-chiffre' : 's6-nombre', { prefixe: '= ', clavier: '' });
+  }
+  const ROND = (k) => (k >= 0 ? f6(P10(k)) : f6(1 / P10(-k)));
+  // décompositions : entier → nombre ; décimal → nombre ; trou dans une décomposition ; « 13 centaines et 25 unités »
+  function s6DecompVersNombre(dec, frac) {
+    const d = dec ? rnd(1, 3) : 0; let m; do { m = rnd(P10(d + 1), P10(d + 4) - 1); } while (m % 10 === 0 && d > 0);
+    const termes = [], s = String(m);
+    for (let i = 0; i < s.length; i++) { const c = +s[i], k = s.length - 1 - i - d; if (!c) continue;
+      termes.push(k < 0 && frac ? F(c, f6(P10(-k))) : '(' + c + ' × ' + ROND(k) + ')'); }
+    shuffle(termes);
+    return fnQ('Quel nombre est égal à : ' + termes.join(' + ') + ' ?', decQ(m / P10(d)), 'On place chaque chiffre à son rang, et on met des 0 aux rangs qui manquent.',
+      [{ m: termes.join(' + ') + ' = ' + f6(m / P10(d)) }], frac ? 's6-decomp-frac' : dec ? 's6-decomp-dec' : 's6-decomp', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  function s6DecompTrou(dec) {
+    const d = dec ? rnd(1, 2) : 0; let m, s; do { m = rnd(P10(d + 3), P10(d + 6) - 1); s = String(m); } while (s.split('').filter((c) => c !== '0').length < 3);
+    const idx = s.split('').map((c, i) => (c !== '0' ? i : -1)).filter((i) => i >= 0), cache = pick(idx);
+    const termes = idx.map((i) => '(' + (i === cache ? '…' : s[i]) + ' × ' + ROND(s.length - 1 - i - d) + ')');
+    return fnQ(f6(m / P10(d)) + ' = ' + termes.join(' + ') + '<br>Quel chiffre faut-il écrire à la place des … ?', Q(+s[cache]), 'Le chiffre cherché est celui du rang ' + desRang(s.length - 1 - cache - d).replace('des ', 'des ') + '.',
+      [{ m: 'Le chiffre ' + desRang(s.length - 1 - cache - d) + ' de ' + f6(m / P10(d)) + ' est ' + s[cache] + '.' }], 's6-trou', { prefixe: '… = ', clavier: '' });
+  }
+  function s6Quantites() { // « 13 centaines et 25 unités », « 35 dixièmes et 12 millièmes »
+    const dec = Math.random() < 0.5;
+    const [k1, k2] = dec ? pick([[-1, -3], [-2, -3], [0, -1], [0, -2], [-1, -2]]) : pick([[2, 0], [6, 2], [4, 2], [3, 0], [5, 1], [3, 1]]);
+    const a = rnd(2, 49), b = rnd(2, k1 - k2 >= 2 ? 99 : 9), v = a * P10(k1) + b * P10(k2);
+    return fnQ('Écris en chiffres : <strong>' + a + ' ' + nomRang(k1) + ' et ' + b + ' ' + nomRang(k2) + '</strong>.', decQ(Math.round(v * 1e6) / 1e6), 'On calcule chaque quantité, puis on additionne.',
+      [{ m: a + ' ' + nomRang(k1) + ' = ' + f6(a * P10(k1)) + ' et ' + b + ' ' + nomRang(k2) + ' = ' + f6(b * P10(k2)) }, { m: f6(a * P10(k1)) + ' + ' + f6(b * P10(k2)) + ' = ' + f6(v) }], 's6-quantites', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  function s6QuiSuisJe() {
+    if (Math.random() < 0.5) { let u, t; do { u = rnd(1, 3); t = rnd(1, 8); } while (u + t > 9 || 3 * u > 9 || t === u);
+      const n = 3 * u * 1000 + (u + t) * 100 + t * 10 + u;
+      return fnQ('Je suis un nombre entier à quatre chiffres.<br>• Mon chiffre des dizaines est ' + t + '.<br>• Mon chiffre des unités est ' + u + '.<br>• Mon chiffre des centaines est la somme des unités et des dizaines.<br>• Mon chiffre des unités de mille est le triple des unités.<br><strong>Qui suis-je ?</strong>',
+        Q(n), 'On trouve chaque chiffre, puis on les place du plus grand rang au plus petit.', [{ m: 'Centaines : ' + u + ' + ' + t + ' = ' + (u + t) + ' ; unités de mille : 3 × ' + u + ' = ' + 3 * u }, { m: 'Le nombre est ' + f6(n) + '.' }], 's6-qui', { prefixe: '= ', clavier: '' }); }
+    const u = pick([2, 4, 6, 8]), di = u / 2;
+    const dz = 2 * u > 9 ? u - 1 : 2 * u, mil = Math.min(9, dz), val = Math.round((di * 100 + dz * 10 + u + di / 10 + 3 / 100 + mil / 1000) * 1000) / 1000;
+    return fnQ('Je suis un nombre décimal à six chiffres.<br>• Mon chiffre des unités est ' + u + '.<br>• Mon chiffre des centaines et celui des dixièmes valent la moitié des unités.<br>• Mon chiffre des dizaines et celui des millièmes valent ' + dz + '.<br>• Mon chiffre des centièmes est 3.<br><strong>Qui suis-je ?</strong>',
+      decQ(val), 'On remplit le tableau de numération, rang par rang.', [{ m: 'Centaines ' + di + ', dizaines ' + dz + ', unités ' + u + ', dixièmes ' + di + ', centièmes 3, millièmes ' + mil }, { m: 'Le nombre est ' + f6(val) + '.' }], 's6-qui-dec', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  // fractions décimales
+  function s6FracVersDec() {
+    const k = rnd(1, 3), a = pick([rnd(1, 9), rnd(11, 99), rnd(101, 999), rnd(1001, 20000)]);
+    return fnQ('Donne l’écriture décimale de ' + F(f6(a), f6(P10(k))) + '.', decQ(a / P10(k)), 'Diviser par ' + f6(P10(k)) + ' : le chiffre des unités de ' + f6(a) + ' devient le chiffre ' + desRang(-k) + '.',
+      [{ m: F(f6(a), f6(P10(k))) + ' = ' + f6(a / P10(k)) }], 's6-frac-dec', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  function s6DecVersFrac() {
+    const k = rnd(1, 3), a = rnd(11, 99999); const x = a / P10(k);
+    return fnQ('Complète : <strong>' + f6(x) + ' = </strong>' + F('<span class="trou">?</span>', f6(P10(k))), Q(a), 'Le dénominateur est ' + f6(P10(k)) + ' : on compte en ' + nomRang(-k) + '. ' + f6(x) + ' = ' + f6(a) + ' ' + nomRang(-k) + '.',
+      [{ m: f6(x) + ' = ' + F(f6(a), f6(P10(k))) }], 's6-dec-frac', { prefixe: '? = ', clavier: '' });
+  }
+  function s6SommeFrac() {
+    if (Math.random() < 0.35) { const k = rnd(1, 3), a = rnd(12, 999); // « 27 dixièmes »
+      return fnQ('Écris en chiffres : <strong>' + a + ' ' + nomRang(-k) + '</strong>.', decQ(a / P10(k)), a + ' ' + nomRang(-k) + ', c’est ' + F(a, f6(P10(k))) + '.', [{ m: a + ' ' + nomRang(-k) + ' = ' + F(a, f6(P10(k))) + ' = ' + f6(a / P10(k)) }], 's6-dixiemes', { prefixe: '= ', clavier: ',', decimal: true }); }
+    const e = pick([rnd(1, 9), rnd(10, 99)]), deux = Math.random() < 0.4, k1 = deux ? 1 : rnd(1, 3), c1 = rnd(1, 9), c2 = rnd(1, 9), K = deux ? 2 : k1;
+    const num = e * P10(K) + c1 * P10(K - k1) + (deux ? c2 : 0);
+    const disp = e + ' + ' + F(c1, f6(P10(k1))) + (deux ? ' + ' + F(c2, '100') : '');
+    return fnQ('Écris sous la forme d’une seule fraction : <strong>' + disp + ' = </strong>' + F('<span class="trou">?</span>', f6(P10(K))), Q(num), 'On écrit d’abord le nombre en écriture décimale, puis on compte en ' + nomRang(-K) + '.',
+      [{ m: disp + ' = ' + f6(num / P10(K)) + ' = ' + F(f6(num), f6(P10(K))) }], 's6-somme-frac', { prefixe: '? = ', clavier: '' });
+  }
+  // demi-droite graduée : on lit l'abscisse d'un point
+  function demiDroite(v0, pas, lab, p, nom, origine) {
+    const X = (i) => 24 + i * 22, val = (i) => Math.round((v0 + i * pas) * 1e6) / 1e6;
+    let s = '<svg class="fig dd6" viewBox="0 0 356 74" role="img" aria-label="Demi-droite graduée">';
+    s += '<line x1="' + (origine ? X(0) : 6) + '" y1="40" x2="340" y2="40" class="dd-l"/><path d="M340 34 L352 40 L340 46" class="dd-l" fill="none"/>';
+    for (let i = 0; i <= 13; i++) s += '<line x1="' + X(i) + '" y1="' + (origine && i === 0 ? 31 : 34) + '" x2="' + X(i) + '" y2="' + (origine && i === 0 ? 49 : 46) + '" class="dd-t"/>';
+    lab.forEach((i) => { s += '<text x="' + X(i) + '" y="64" text-anchor="middle" class="dd-n">' + f6(val(i)) + '</text>'; });
+    s += '<path d="M' + (X(p) - 5) + ' 35 l10 10 m0 -10 l-10 10" class="dd-p"/><text x="' + X(p) + '" y="22" text-anchor="middle" class="dd-nom">' + nom + '</text>';
+    return { svg: s + '</svg>', rep: val(p) };
+  }
+  function s6DemiDroite(niv) {
+    let v0, pas, lab, origine = false, p;
+    if (niv === 1) { pas = pick([1, 1, 2, 5, 10, 100]); v0 = 0; origine = true; lab = [0, pick([5, 10])]; }
+    else if (niv === 2) { pas = pick([10, 20, 50, 100, 250, 500, 1000]); v0 = pas * rnd(2, 40); lab = [rnd(1, 3)]; lab.push(lab[0] + pick([4, 5])); }
+    else { pas = pick([0.1, 0.1, 0.01, 0.5, 0.2]); const base = pas === 0.01 ? rnd(10, 200) / 10 : rnd(0, 30); v0 = Math.round((base - rnd(1, 3) * pas) * 100) / 100; if (v0 < 0) v0 = 0; const i0 = Math.round((base - v0) / pas); lab = [i0, i0 + (pas === 0.01 ? 10 : pas === 0.5 ? 2 : pas === 0.2 ? 5 : 10)]; if (lab[1] > 13) lab[1] = i0 + 5; }
+    do { p = rnd(1, 13); } while (lab.includes(p) || (niv === 1 && p === 0));
+    const nom = pick(['A', 'B', 'C', 'D', 'E', 'M', 'N', 'P', 'R', 'T']), d = demiDroite(v0, pas, lab, p, nom, origine);
+    const ecart = Math.round(((v0 + lab[1] * pas) - (v0 + lab[0] * pas)) * 1e6) / 1e6, nbInt = lab[1] - lab[0];
+    return fnQ('Quelle est l’<strong>abscisse</strong> du point ' + nom + ' ?</p>' + d.svg + '<p class="txt">', decQ(d.rep),
+      'On cherche d’abord ce que vaut <strong>un</strong> petit intervalle (la graduation), puis on compte les intervalles.',
+      [{ m: 'Entre ' + f6(v0 + lab[0] * pas) + ' et ' + f6(v0 + lab[1] * pas) + ', il y a ' + nbInt + ' intervalles : ' + f6(ecart) + ' ÷ ' + nbInt + ' = ' + f6(pas) }, { m: 'Le point ' + nom + ' a pour abscisse ' + f6(d.rep) + ' : on note ' + nom + '(' + f6(d.rep) + ').' }],
+      's6-dd' + niv, { prefixe: nom + ' ( ', suffixe: ')', clavier: ',', decimal: true });
+  }
+  const S6 = {
+    rangE: () => s6Rang(false), rangD: () => s6Rang(true), decompE: () => s6DecompVersNombre(false), decompD: () => s6DecompVersNombre(true, false), decompF: () => s6DecompVersNombre(true, true),
+    trouE: () => s6DecompTrou(false), trouD: () => s6DecompTrou(true), quant: s6Quantites, qui: s6QuiSuisJe, fracDec: s6FracVersDec, decFrac: s6DecVersFrac, somme: s6SommeFrac,
+    dd1: () => s6DemiDroite(1), dd2: () => s6DemiDroite(2), dd3: () => s6DemiDroite(3)
+  };
+  THEMES.push({
+    id: 'nombres-6e', classes: ['6e'], domaine: 'Nombres entiers et décimaux', titre: 'Nombres entiers et décimaux',
+    resume: 'Rang des chiffres, décompositions, fractions décimales, demi-droite graduée.', consigne: 'Nombres entiers et décimaux', clavier: ',',
+    niveaux: [
+      { nom: 'Les nombres entiers', gen: () => pick([S6.rangE, S6.rangE, S6.decompE, S6.trouE, S6.dd1])() },
+      { nom: 'Les nombres décimaux', gen: () => pick([S6.rangD, S6.decompD, S6.fracDec, S6.decFrac, S6.quant, S6.dd2])() },
+      { nom: 'Fractions décimales et défis', gen: () => pick([S6.decompF, S6.trouD, S6.somme, S6.qui, S6.dd3, S6.quant])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'nombres-6e').cours = { base: p('Chaque chiffre a une valeur qui dépend de son <b>rang</b>. Dans 7 524 : le <b>chiffre</b> des centaines est 5, le <b>nombre</b> de centaines est 75.') +
+      p('Rangs : … centaines · dizaines · unités <b>,</b> dixièmes · centièmes · millièmes'),
+    niv: { 1: ex('405 802 = (4 × 100 000) + (5 × 1 000) + (8 × 100) + (2 × 1)'),
+      2: p('Une <b>fraction décimale</b> a pour dénominateur 10, 100, 1 000…') + ex(F(259, 100) + ' = 2,59 &nbsp; 27 dixièmes = 2,7'),
+      3: p('Demi-droite graduée : on calcule la valeur d’<b>une</b> graduation, puis on compte les graduations.') + ex(F(76, 10) + ' = 7 + ' + F(6, 10)) } };
+
+  // Île du Départ (révisions de CM2, très faciles) : lire un nombre, comparer, compléter une suite
+  const U19 = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+  const DIZ6 = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante'];
+  function l99(n) {
+    if (n < 20) return U19[n];
+    const d = Math.floor(n / 10), u = n % 10;
+    if (d === 7) return 'soixante' + (u === 1 ? ' et ' : '-') + U19[10 + u];
+    if (d === 9) return 'quatre-vingt-' + U19[10 + u];
+    if (d === 8) return u === 0 ? 'quatre-vingts' : 'quatre-vingt-' + U19[u];
+    return DIZ6[d] + (u === 0 ? '' : u === 1 ? ' et un' : '-' + U19[u]);
+  }
+  function l999(n) { const c = Math.floor(n / 100), r = n % 100; let s = c === 0 ? '' : c === 1 ? 'cent' : U19[c] + (r === 0 ? ' cents' : ' cent'); if (r) s += (s ? ' ' : '') + l99(r); return s; }
+  function enLettres(n) { // orthographe traditionnelle : deux cents, quatre-vingts, deux mille trois
+    if (n === 0) return 'zéro';
+    const m = Math.floor(n / 1000), r = n % 1000;
+    const sm = m === 0 ? '' : m === 1 ? 'mille' : l999(m).replace(/(cent|vingt)s$/, '$1') + ' mille';
+    return (sm + (r ? (sm ? ' ' : '') + l999(r) : '')).trim();
+  }
+  function depLettres() {
+    const n = pick([rnd(21, 99), rnd(101, 999), rnd(1001, 9999), rnd(10001, 99999), 70 + rnd(0, 29)]);
+    return fnQ('Écris ce nombre en chiffres : <strong>' + enLettres(n) + '</strong>', Q(n), 'On lit le nombre par classes : d’abord les mille, puis le reste.', [{ m: enLettres(n) + ' = ' + f6(n) }], 'dep-lettres', { prefixe: '= ', clavier: '' });
+  }
+  function depComparer() {
+    let a, b; const t = rnd(1, 3);
+    if (t === 1) { a = rnd(100, 9999); b = Math.random() < 0.15 ? a : a + pick([-1, 1]) * pick([1, 10, 100, 9, 90]); }
+    else if (t === 2) { const s = String(rnd(1000, 9999)).split(''); a = +s.join(''); [s[1], s[2]] = [s[2], s[1]]; b = +s.join(''); if (a === b) b += 10; }
+    else { a = rnd(10, 999); b = rnd(10, 999); }
+    const r = a < b ? 0 : a > b ? 1 : 2;
+    return Object.assign(fnQcm('dep-comparer', 'Compare ces deux nombres : <strong>' + f6(a) + ' … ' + f6(b) + '</strong>', ['&lt;', '&gt;', '='], r,
+      'On compare d’abord le nombre de chiffres, puis les chiffres de gauche à droite.', [{ m: f6(a) + ' ' + ['&lt;', '&gt;', '='][r] + ' ' + f6(b) }], 'Choisis le bon signe :'));
+  }
+  function depSuite() {
+    const pas = pick([2, 5, 10, 25, 50, 100, 1000]), desc = Math.random() < 0.3, s0 = pas * rnd(desc ? 6 : 0, desc ? 20 : 12) + (pas >= 10 ? rnd(0, 9) : 0);
+    const T = [0, 1, 2, 3].map((i) => s0 + (desc ? -i : i) * pas), rep = s0 + (desc ? -4 : 4) * pas;
+    return fnQ('Complète la suite : <strong>' + T.map(f6).join(' ; ') + ' ; …</strong>', Q(rep), 'On regarde de combien on ' + (desc ? 'enlève' : 'ajoute') + ' à chaque fois.', [{ m: 'On ' + (desc ? 'enlève ' : 'ajoute ') + f6(pas) + ' à chaque fois : ' + f6(T[3]) + (desc ? ' − ' : ' + ') + f6(pas) + ' = ' + f6(rep) }], 'dep-suite', { prefixe: '= ', clavier: '' });
+  }
+  const BOSS_6E = {
+    gobe: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Gobe-Chiffres : une boule bleue avec une grande bouche pleine de chiffres">' +
+      '<circle cx="66" cy="70" r="54" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><path d="M30 78 q36 46 72 0 z" fill="#22223b" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+      '<text x="50" y="96" font-weight="900" font-size="16" fill="#ffb703">3</text><text x="62" y="102" font-weight="900" font-size="16" fill="#fff">7</text><text x="74" y="96" font-weight="900" font-size="16" fill="#9be3bd">0</text>' +
+      '<circle cx="48" cy="48" r="12" fill="#fff"/><circle cx="84" cy="48" r="12" fill="#fff"/><circle cx="51" cy="50" r="5.5" fill="#22223b"/><circle cx="81" cy="50" r="5.5" fill="#22223b"/>' +
+      '<path d="M36 30 l10 6 M96 30 l-10 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M14 74 L2 62 M118 74 L130 62" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'
+  };
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -3628,35 +3793,66 @@
       final: { nom: 'Le Gardien du Grand Carreau', svg: 'gardien', replique: '« Tu as vaincu mes quatre gardiens. Il reste moi : tout le programme de 3e ! »' }
     }
   };
+  // 6e : un chemin d'îles, une île par chapitre de la progression (les îles sans missions affichent « Bientôt »)
+  const DOM6 = { depart: ['#c98a00', '#fdf1d6'], nombres: ['#3a5bd9', '#e8eefb'], geometrie: ['#14866d', '#e2f3e9'], calcul: ['#8338ec', '#f1e8fd'], donnees: ['#d6336c', '#fbe8ef'] };
+  EXP_NIV['6e'] = { carte: 'chemin', iles: [
+    { id: 'dep', dom: 'depart', nom: 'Île du Départ', sous: 'Pour bien commencer', missions: [
+      { nom: 'Lire un grand nombre', intro: 'Bienvenue sur l’île du Départ ! Tu as 4 cœurs : une erreur, et tu perds un cœur. Réponds aux 5 questions pour gagner des étoiles.', tiers: [[depLettres], [depLettres], [depLettres]] },
+      { nom: 'Comparer deux nombres', intro: 'Chaque mission réussie te donne une clé. Avec les clés, tu ouvres la porte du boss de chaque île !', tiers: [[depComparer], [depComparer], [depComparer]] },
+      { nom: 'Compléter une suite', intro: 'Un indice ? Touche « Coup de pouce » en haut : il te rappelle la règle, une fois par mission.', tiers: [[depSuite], [depSuite], [depSuite]] }] },
+    { id: 'c01', num: 1, dom: 'nombres', nom: 'Entiers et décimaux', sous: 'Rang, décomposition, demi-droite', lien: 'nombres-6e', missions: [
+      { nom: 'Chiffre ou nombre de… ?', tiers: [[S6.rangE], [S6.rangE, S6.rangD], [S6.rangD]] },
+      { nom: 'Décomposer un nombre', tiers: [[S6.decompE, S6.quant], [S6.decompD, S6.trouE, S6.quant], [S6.decompF, S6.trouD, S6.qui]] },
+      { nom: 'Fractions décimales', tiers: [[S6.fracDec], [S6.fracDec, S6.decFrac], [S6.decFrac, S6.somme]] },
+      { nom: 'La demi-droite graduée', tiers: [[S6.dd1], [S6.dd1, S6.dd2], [S6.dd2, S6.dd3]] }],
+      boss: { nom: 'Le Gobe-Chiffres', svg: 'gobe', replique: '« Miam, des chiffres ! Je les mélange tous… Sauras-tu les remettre à leur rang ? »' } },
+    { id: 'c02', num: 2, dom: 'geometrie', nom: 'Objets géométriques', sous: 'Vocabulaire, alignement' },
+    { id: 'c03', num: 3, dom: 'nombres', nom: 'Nombres décimaux 1', sous: 'Écritures, rang des chiffres' },
+    { id: 'c04', num: 4, dom: 'geometrie', nom: 'Perpendiculaires et parallèles', sous: 'Propriétés' },
+    { id: 'c05', num: 5, dom: 'nombres', nom: 'Fractions partage', sous: 'Écriture, repérage, égalité' },
+    { id: 'c06', num: 6, dom: 'geometrie', nom: 'Les angles', sous: 'Nature, mesure' },
+    { id: 'c07', num: 7, dom: 'nombres', nom: 'Nombres décimaux 2', sous: 'Comparer, ranger, encadrer' },
+    { id: 'c08', num: 8, dom: 'calcul', nom: 'Addition, soustraction, multiplication', sous: 'Techniques et problèmes' },
+    { id: 'c09', num: 9, dom: 'calcul', nom: 'Divisions', sous: 'Euclidienne et décimale' },
+    { id: 'c10', num: 10, dom: 'geometrie', nom: 'Cercles', sous: 'Vocabulaire, construction' },
+    { id: 'c11', num: 11, dom: 'nombres', nom: 'Fraction quotient', sous: 'Fraction d’une quantité, pourcentage' },
+    { id: 'c12', num: 12, dom: 'donnees', nom: 'Proportionnalité', sous: 'Reconnaître, résoudre' },
+    { id: 'c13', num: 13, dom: 'donnees', nom: 'Périmètres et aires', sous: 'Formules, figures usuelles' }] };
+  // Règles de chaque niveau : plus douces en 6e (et 5e) pour entrer dans le jeu
+  const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
+  const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { regions: REGIONS_CARTE, niveaux: {}, finals: {}, themes: [], bossSvg: BOSS_SVG, cleMission: 4 };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
-    niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => questionDe(pick(sources)) })) });
+    niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });
   Object.keys(EXP_NIV).forEach((niv) => {
-    const toutes = [];
-    EXP.niveaux[niv] = REGIONS_CARTE.map((R) => {
-      const d = EXP_NIV[niv][R.id], reg = { id: R.id, nom: R.nom, sous: d.sous, missions: [], boss: null };
-      (d.missions || []).forEach((m, i) => {
-        const t = { id: 'exp-' + niv + '-' + R.id.slice(0, 3) + '-' + (i + 1), titre: 'Expédition · ' + m.nom, nomCourt: m.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n: 6,
-          exp: { type: 'mission', niv, region: R.id, i }, consigne: m.nom,
-          niveaux: ['Porte calme', 'Mission', 'Porte risquée'].map((nom, k) => ({ nom, court: ['Calme', 'Normale', 'Risquée'][k], gen: () => questionDe(pick(m.tiers[k])) })),
-          lien: m.lien || (m.tiers[1].find((s) => typeof s !== 'function') || [])[0] || null };
+    const toutes = [], R0 = EXP.regles[niv], def = EXP_NIV[niv];
+    EXP.cartes[niv] = def.carte || 'iles';
+    const lieux = def.iles ? def.iles.map((I) => Object.assign({ code: I.id, c: DOM6[I.dom][0], fond: DOM6[I.dom][1] }, I))
+      : REGIONS_CARTE.map((R) => Object.assign({ code: R.id.slice(0, 3) }, R, def[R.id]));
+    EXP.niveaux[niv] = lieux.map((L) => {
+      const reg = Object.assign({}, L, { niv, missions: [], boss: null });
+      (L.missions || []).forEach((m, i) => {
+        const t = { id: 'exp-' + niv + '-' + L.code + '-' + (i + 1), titre: 'Expédition · ' + m.nom, nomCourt: m.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n: R0.n,
+          exp: { type: 'mission', niv, region: L.id, i, intro: m.intro || null }, consigne: m.nom,
+          niveaux: ['Porte calme', 'Mission', 'Porte risquée'].map((nom, k) => ({ nom, court: ['Calme', 'Normale', 'Risquée'][k], gen: () => questionDe(pick(m.tiers[k]), m.nom) })),
+          lien: m.lien || L.lien || (m.tiers[1].find((s) => typeof s !== 'function') || [])[0] || null };
         reg.missions.push(t); EXP.themes.push(t);
       });
-      if (d.boss) {
-        const sources = (d.missions || []).flatMap((m) => m.tiers[1].concat(m.tiers[2]));
+      if (L.boss) {
+        const sources = L.missions.flatMap((m) => m.tiers[1].concat(m.tiers[2]).map((src) => [src, m.nom]));
         toutes.push(...sources);
-        reg.boss = themeBoss(niv, R.id, R.id.slice(0, 3), d.boss, sources, 10, 14);
+        reg.boss = themeBoss(niv, L.id, L.code, L.boss, sources, R0.pv, R0.nBoss);
         EXP.themes.push(reg.boss);
       }
       return reg;
     });
-    // Tour du Gardien : le boss final, ouvert quand les 4 boss de région sont battus (questions de toutes les régions)
-    EXP.finals[niv] = themeBoss(niv, 'tour', 'tour', EXP_NIV[niv].final, toutes, 15, 24);
-    EXP.themes.push(EXP.finals[niv]);
+    // Tour du Gardien : le boss final, ouvert quand tous les boss sont battus (questions de toutes les régions)
+    if (def.final) { EXP.finals[niv] = themeBoss(niv, 'tour', 'tour', def.final, toutes, Math.round(R0.pv * 1.5), R0.nBoss + 10); EXP.themes.push(EXP.finals[niv]); }
   });
   g.EXPEDITION = EXP;
+
 
   g.THEMES = THEMES;
   g.MATHS = { Q, gcd, fracQ, num, M, cle, lettresHTML };

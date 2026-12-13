@@ -564,6 +564,26 @@ Cette mise à jour touche le **site** et le **script Google**.
 3. Ouvrez l'**espace professeur** : les anciennes parties en double de l'onglet « Jeu » sont nettoyées automatiquement
    (une seule ligne par élève et par mode, la meilleure).
 
+### Mise à jour de décembre 2026 : la 6e arrive (et la 5e se prépare)
+
+- **Niveaux** : l'accueil propose 6e, 5e, 4e et 3e. Ajoutez les classes dans `config.js` (ligne `classes`) :
+  `'6e 1', '6e 2', …, '6e 7', '5e 1', …, '5e 7'`. La 5e n'a pas encore de contenu (« Pas encore d'exerciseur pour la 5e »).
+- **Exerciseur « Nombres entiers et décimaux » (6e, chapitre 1)** : ★ les entiers (chiffre ou nombre de…, décompositions,
+  demi-droite graduée depuis 0) ; ★★ les décimaux (rang, décompositions décimales, fractions décimales, « 13 centaines et
+  25 unités ») ; ★★★ décompositions fractionnaires, « Qui suis-je ? », une seule fraction décimale, demi-droite au dixième.
+- **L'Expédition en 6e : le chemin des îles.** Une île par chapitre de la progression, dans l'ordre (toutes ouvertes ; les
+  îles sans contenu affichent « Bientôt »), précédée de **l'île du Départ** (initiation : lire un nombre écrit en lettres,
+  comparer, compléter une suite). Bouton « Aller à mon île ».
+- **Règles douces (6e et 5e)** : missions de 5 questions, 4 cœurs, étoiles 3 avec 0 ou 1 erreur, 2 avec deux, 1 avec trois ;
+  bouton **« Coup de pouce »** (la règle utile, une fois par mission) ; boss à 6 points de vie, ouvert avec 3 clés.
+- **Île 1 · Entiers et décimaux** : chiffre ou nombre de…, décomposer, fractions décimales, demi-droite graduée ; boss : le Gobe-Chiffres.
+- **Le compagnon (tous les niveaux)** : à la première visite de l'Expédition, il se présente ; l'élève choisit son nom dans
+  une liste (Carreau, Pixel, Virgule, Compas…) et sa couleur. Il gagne des accessoires en battant des boss (chapeau, écharpe,
+  lunettes, cape, puis une couronne avec le Gardien). En 4e et en 3e, l'élève peut refuser le compagnon (et le rappeler
+  dans son profil). Nom et couleur sont rangés dans l'onglet Profils du tableur, comme l'avatar.
+- **Script Google modifié** : conseils du prof pour la 6e et la 5e, étoiles calculées avec les règles douces pour les
+  statistiques de classe, enregistrement du compagnon.
+
 ### Mise à jour de décembre 2026 : l'Expédition remplace « Au tableau ! »
 
 - Le script Google a changé (`apps-script/Code.gs`) : statistiques de l'Expédition pour l'accueil, suppression de tout ce qui

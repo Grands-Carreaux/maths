@@ -5,7 +5,7 @@
   const C = Object.assign({ nomSite: 'Grands Carreaux', urlScript: '', classes: [], nbQuestions: 10 }, window.CONFIG || {});
   const THEMES = window.THEMES;
   const { Q, gcd, fracQ, M, cle } = window.MATHS;
-  const NIVEAUX = ['4e', '3e'];
+  const NIVEAUX = ['6e', '5e', '4e', '3e'];
   /* Les grands domaines du programme. « sous » : les chapitres (champ domaine des exerciseurs dans themes.js) rangés dans ce domaine.
      « niveaux » : si présent, le domaine n'apparaît que pour ces niveaux. */
   const ICO = {
@@ -18,7 +18,7 @@
     automatismes4: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>'
   };
   const DOMAINES = [
-    { id: 'nombres', nom: 'Nombres et calculs', c: '#3a5bd9', forme: '50%', sous: ['Nombres relatifs', 'Fractions', 'Calcul littéral', 'Arithmétique'] },
+    { id: 'nombres', nom: 'Nombres et calculs', c: '#3a5bd9', forme: '50%', sous: ['Nombres entiers et décimaux', 'Nombres relatifs', 'Fractions', 'Calcul littéral', 'Arithmétique'] },
     { id: 'geometrie', nom: 'Espace et géométrie', c: '#14866d', forme: '0', sous: ['Géométrie'] },
     { id: 'grandeurs', nom: 'Grandeurs et mesures', c: '#e8590c', forme: '30%', sous: [] },
     { id: 'donnees', nom: 'Données et fonctions', c: '#8338ec', forme: '12%', sous: ['Proportionnalité', 'Fonctions', 'Statistiques', 'Probabilités'] },
@@ -135,9 +135,10 @@
       const i = b.lastIndexOf(':'), id = b.slice(0, i), l = +b.slice(i + 1), v = srv.best[b], cur = getBest(id, l);
       if (!cur || v[0] / v[1] > cur.s / cur.t) setBest(id, l, { s: v[0], t: v[1] });
     });
-    if (srv.av) {
+    if (srv.av || srv.comp) {
       const pr = getPrefs(m);
-      pr.c = srv.av.c; pr.m = srv.av.m;
+      if (srv.av) { pr.c = srv.av.c; pr.m = srv.av.m; }
+      if (srv.comp) pr.comp = srv.comp;
       store.set('prefs:' + cleMoi(m), pr);
     }
   }
@@ -564,13 +565,14 @@
       '<section class="card reglage"><h2>Motif</h2><div class="choix-ligne">' + MOTIFS.map((mo, i) => mo.niv <= r + 1
         ? '<button class="motif-b' + (i === ch.m ? ' sel' : '') + '" data-m="' + i + '" aria-pressed="' + (i === ch.m) + '">' + avatar(p.xp, moi.prenom, { c: ch.c, m: i }, 'mini') + '<span>' + mo.nom + '</span></button>'
         : '<span class="motif-b verrou"><span class="cadenas">🔒</span><span>' + mo.nom + '<br><small>niveau ' + mo.niv + '</small></span></span>').join('') + '</div></section>' +
-      htmlTrophees() +
+      htmlTrophees() + htmlCompProfil() +
       '<section class="album"><h2>Album des mathématiciens</h2><p class="aide-r">Chaque niveau débloque une carte.</p><div class="cartes">' + RANGS.map((R, i) => i <= r
         ? '<article class="carte-m" style="--c:' + COUL_RANG[i] + '"><span class="carte-n">Niveau ' + (i + 1) + '</span><h3>' + esc(R.nom) + '</h3><p>' + esc(R.txt) + '</p></article>'
         : '<article class="carte-m verrou"><span class="carte-n">Niveau ' + (i + 1) + '</span><h3>?</h3><p>À débloquer à ' + R.xp + ' XP.</p></article>').join('') + '</div></section></div>';
     const choisir = (maj, etat) => { const n = Object.assign(getPrefs(moi), maj); store.set('prefs:' + cleMoi(moi), n); envoyerEtat(etat(n)); vueProfil(); };
     app.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => choisir({ c: +b.dataset.c }, (n) => ({ av: { c: +b.dataset.c, m: choixAvatar(p.xp, n).m } })));
     app.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => choisir({ m: +b.dataset.m }, (n) => ({ av: { c: choixAvatar(p.xp, n).c, m: +b.dataset.m } })));
+    brancherCompProfil(vueProfil);
   }
 
   /* =====================================================================
@@ -864,9 +866,9 @@
       '<div class="bar"><button class="iconbtn" id="quit" aria-label="Quitter la série">✕</button>' +
       (t.cours ? '<button class="iconbtn cours-btn" id="cours" aria-label="Rappel de cours">Rappel</button>' : '') +
       '<span class="count">' + (S.enRattrapage ? 'Rattrapage' : (S.i + 1) + '/' + S.n) + '</span><div class="track"><i style="width:' + (S.i / S.n * 100) + '%"></i></div>' +
-      (S.fin ? '<span class="bb-temps" id="bb-temps"></span>' : '') + (S.coeurs != null ? coeursHTML() : '') + '<span class="score">✓ ' + S.score + '</span></div>' +
+      (S.fin ? '<span class="bb-temps" id="bb-temps"></span>' : '') + (S.coeurs != null ? coeursHTML() : '') + (S.t.exp && reglesDe(S.t.exp.niv).pouce && !S.pouceUtilise && S.q.correction && S.q.correction.texte ? '<button class="iconbtn pouce-btn" id="pouce">Coup de pouce</button>' : '') + '<span class="score">✓ ' + S.score + '</span></div>' +
       '<div id="quitzone"></div>' + (S.t.exp ? bossHTML() : '') +
-      '<section class="sheet">' + (S.i === 0 && !S.enRattrapage && !S.repris && getMoi() ? '<div class="qui-serie">Série au nom de <b>' + esc(getMoi().prenom) + ' · ' + esc(getMoi().classe) + '</b> · ce n’est pas toi ? <button class="lien" id="pas-moi">Changer d’élève</button></div>' : '') + (S.enRattrapage ? '<div class="ratt-etiquette">Rattrapage · ne compte pas dans le score</div>' : '') + (S.t.exp && S.t.exp.type !== 'boss' && S.i === 0 && S.evtTxt ? '<div class="exp-evt">' + esc(S.evtTxt) + '</div>' : '') + '<div class="consigne">' + esc(S.q.consigne || t.consigne) + (avecEtoiles(t) ? ' <span aria-hidden="true">' + stars(lvl) + '</span>' : '') + '</div>' +
+      '<section class="sheet">' + (S.i === 0 && !S.enRattrapage && !S.repris && getMoi() ? '<div class="qui-serie">Série au nom de <b>' + esc(getMoi().prenom) + ' · ' + esc(getMoi().classe) + '</b> · ce n’est pas toi ? <button class="lien" id="pas-moi">Changer d’élève</button></div>' : '') + (S.enRattrapage ? '<div class="ratt-etiquette">Rattrapage · ne compte pas dans le score</div>' : '') + (S.t.exp && S.t.exp.type !== 'boss' && S.i === 0 && S.evtTxt ? (bulleComp(S.t.exp.niv, esc(S.evtTxt)) || '<div class="exp-evt">' + esc(S.evtTxt) + '</div>') : '') + '<div class="consigne">' + esc(S.q.consigne || t.consigne) + (avecEtoiles(t) ? ' <span aria-hidden="true">' + stars(lvl) + '</span>' : '') + '</div>' +
       '<div class="enonce">' + S.q.enonce + '</div>' +
       '<div class="answer" id="ans"><span class="pre">' + esc(S.q.prefixe != null ? S.q.prefixe : estChoix() ? '' : (t.prefixe || '= ')) + '</span><span class="box" id="box"></span>' + (S.q.suffixe ? '<span class="suf">' + esc(S.q.suffixe) + '</span>' : '') + '</div></section>' +
       '<p class="hint" id="hint"></p>' +
@@ -880,6 +882,11 @@
       const b = e.target.closest('[data-k]'); if (b) touche(b.dataset.k);
     });
     app.querySelector('#quit').onclick = demanderQuitter;
+    const pouce = app.querySelector('#pouce');
+    if (pouce) pouce.onclick = () => { // une fois par mission : la règle utile, dite par le compagnon
+      if (S.repondu) return; S.pouceUtilise = true; pouce.remove();
+      app.querySelector('.sheet').insertAdjacentHTML('beforeend', '<div class="exp-pouce">' + (bulleComp(S.t.exp.niv, 'te donne un coup de pouce : ' + S.q.correction.texte) || '<p><b>Coup de pouce :</b> ' + S.q.correction.texte + '</p>') + '</div>');
+    };
     if (t.cours) app.querySelector('#cours').onclick = () => ouvrirCours(false);
     const pasMoi = app.querySelector('#pas-moi');
     if (pasMoi) pasMoi.onclick = () => { S = null; stopKeys(); store.del('moi'); store.del('niveau'); location.hash = ''; vuePortail(); };
@@ -1163,7 +1170,7 @@
         '</ol></div>' + bouton + '</div>';
     }
     app.querySelector('#zone').innerHTML = html;
-    if (S.expMsg) app.querySelector('.fb h2').insertAdjacentHTML('afterend', '<p class="exp-msg">' + esc(S.expMsg) + '</p>');
+    if (S.expMsg) app.querySelector('.fb h2').insertAdjacentHTML('afterend', (!juste && bulleComp(S.t.exp.niv, esc(S.expMsg + ' ' + auHasard(ENCOURAGE)), 'triste')) || '<p class="exp-msg">' + esc(S.expMsg) + '</p>');
     app.querySelector('#hint').textContent = '';
     const nx = app.querySelector('#next');
     nx.onclick = proposeRatt ? rattrapage : suivante;
@@ -1312,7 +1319,7 @@
   /* =====================================================================
      ESPACE PROFESSEUR
      ===================================================================== */
-  let donneesProf = null, donneesJeu = [], consProf = { '4e': [], '3e': [] };
+  let donneesProf = null, donneesJeu = [], consProf = { '6e': [], '5e': [], '4e': [], '3e': [] };
   function vueProf() {
     app.innerHTML = '<div class="wrap prof"><a class="btn btn-ghost back" href="#">← Portail élèves</a><h1>Espace professeur</h1>' +
       '<p class="lead">Résultats envoyés par les élèves à la fin de chaque série.</p><div id="pz"></div></div>';
@@ -1349,7 +1356,7 @@
       donneesProf = j.lignes.map((l) => Object.assign(l, { t: new Date(l.date).getTime(), cleEleve: (l.classe + '|' + l.prenom).toLowerCase() }));
       bonusProf = new Set(donneesProf.filter((l) => BB && l.themeId === BB.bonus.id).map((l) => l.cleEleve));
       donneesProf = donneesProf.filter((l) => !/^bonus-/.test(l.themeId)); // les bonus (brevet blanc, boss de l'expédition) ne sont pas de vraies séries
-      consProf = { '4e': [], '3e': [], ...(j.conseils || {}) };
+      consProf = { '6e': [], '5e': [], '4e': [], '3e': [], ...(j.conseils || {}) };
       donneesJeu = (j.jeu || []).map((l) => Object.assign(l, { t: new Date(l.date).getTime(), cleEleve: (l.classe + '|' + l.prenom).toLowerCase() }));
       rendreProf(pz);
     } catch (e) {
@@ -1523,7 +1530,7 @@
       NIVEAUX.map((niv) => {
         const dispo = consSpeciaux().filter((t) => t.classes.includes(niv)).concat(THEMES.filter((t) => t.classes.includes(niv)));
         return '<div class="cons-niv-bloc"><h3>' + niv + '</h3><ol class="cons-liste">' + (consProf[niv] || []).map((c, i) => {
-          const t = consTheme(c.id);
+          const t = consTheme(c.id, niv);
           return '<li><span>' + (t ? esc(t.titre) + ' · ' + esc(nomNiv(t, c.l)) : esc(c.id) + ' (exerciseur introuvable)') + '</span><span class="cons-act">' +
             '<button class="btn btn-ghost" data-a="haut" data-n="' + niv + '" data-i="' + i + '" aria-label="Monter"' + (i ? '' : ' disabled') + '>↑</button>' +
             '<button class="btn btn-ghost" data-a="bas" data-n="' + niv + '" data-i="' + i + '" aria-label="Descendre"' + (i < consProf[niv].length - 1 ? '' : ' disabled') + '>↓</button>' +
@@ -1533,12 +1540,14 @@
       }).join('') +
       '<div class="btn-row"><button class="btn btn-primary" id="cons-ok">Enregistrer les conseils</button></div>' + (msg ? '<p class="send ' + msg[0] + '">' + esc(msg[1]) + '</p>' : '');
     const remplirNiveaux = (niv) => {
-      const t = consTheme(el.querySelector('[data-t="' + niv + '"]').value);
+      const t = consTheme(el.querySelector('[data-t="' + niv + '"]').value, niv);
+      if (!t) return;
       el.querySelector('[data-l="' + niv + '"]').innerHTML = t.niveaux.map((lv, i) => '<option value="' + (i + 1) + '">' + esc(nomNiv(t, i + 1)) + '</option>').join('');
     };
     NIVEAUX.forEach((niv) => { remplirNiveaux(niv); el.querySelector('[data-t="' + niv + '"]').onchange = () => remplirNiveaux(niv); });
     el.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
       const niv = b.dataset.n, L = consProf[niv] = consProf[niv] || [], i = +b.dataset.i;
+      if (b.dataset.a === 'ajout' && !el.querySelector('[data-t="' + niv + '"]').value) return;
       if (b.dataset.a === 'ajout') L.push({ id: el.querySelector('[data-t="' + niv + '"]').value, l: +el.querySelector('[data-l="' + niv + '"]').value });
       else if (b.dataset.a === 'suppr') L.splice(i, 1);
       else { const j = b.dataset.a === 'haut' ? i - 1 : i + 1; [L[i], L[j]] = [L[j], L[i]]; }
@@ -1548,7 +1557,7 @@
       let cle = ''; try { cle = sessionStorage.getItem('gc:cle') || ''; } catch (e) { /* */ }
       try {
         const j = await (await fetch(C.urlScript, { method: 'POST', body: JSON.stringify({ action: 'conseils', cle, conseils: consProf }) })).json();
-        if (j.ok) { consProf = Object.assign({ '4e': [], '3e': [] }, j.conseils); store.set('conseils', consProf); editeurConseils(el, ['ok', 'Conseils enregistrés : les élèves les voient sur l’accueil.']); }
+        if (j.ok) { consProf = Object.assign({ '6e': [], '5e': [], '4e': [], '3e': [] }, j.conseils); store.set('conseils', consProf); editeurConseils(el, ['ok', 'Conseils enregistrés : les élèves les voient sur l’accueil.']); }
         else editeurConseils(el, ['wait', j.erreur === 'cle' ? 'Code refusé : reconnectez-vous.' : 'Erreur : ' + (j.erreur || 'inconnue') + '. Le script Google est-il à jour ?']);
       } catch (e) { editeurConseils(el, ['wait', 'Impossible de joindre le tableur.']); }
     };
@@ -1750,20 +1759,23 @@
      La progression vient des meilleurs scores (renvoyés par le tableur) : elle suit l'élève sur tous ses appareils.
      ===================================================================== */
   const EXPE = window.EXPEDITION || null;
-  const MISSION_N = 6;
+  const reglesDe = (niv) => (EXPE && (EXPE.regles[niv] || EXPE.regles['4e'])) || {};
+  // nom court d'une région ou d'une île : « Archipel », « Île 1 », « Île du Départ »
+  const courtRegion = (reg) => (reg.num ? 'Île ' + reg.num : /^Île/.test(reg.nom) ? reg.nom : reg.nom.split(' ')[0]);
   const leBoss = (t) => t.nomCourt.replace(/^L(e|a) /, 'l$1 '); // « affronter le Dénominateur Fou »
   const nivExp = (niveau) => { const st = store.get('niveau', null), m = getMoi(); return NIVEAUX.includes(niveau) ? niveau : NIVEAUX.includes(st) ? st : (m && niveauDeClasse(m.classe)) || null; };
   const regionsExp = (niv) => (EXPE && EXPE.niveaux[niv]) || null;
-  // étoiles d'une mission : 3 sans erreur, 2 avec une erreur, 1 avec deux ; la porte calme en donne 2 au plus
+  // étoiles d'une mission réussie (toutes les questions, au moins un cœur restant) : selon les règles du niveau ; la porte calme en donne 2 au plus
+  const etoilesScore = (t, s, n, l) => { const R = reglesDe(t.exp.niv), err = n - s; return n === t.n && err < R.coeurs ? Math.min(R.etoiles(err), l === 1 ? 2 : 3) : 0; };
   function etoilesMission(t) {
     let e = 0;
-    [1, 2, 3].forEach((l) => { const b = getBest(t.id, l); if (b && b.t === MISSION_N && b.s >= MISSION_N - 2) e = Math.max(e, Math.min(b.s - (MISSION_N - 3), l === 1 ? 2 : 3)); });
+    [1, 2, 3].forEach((l) => { const b = getBest(t.id, l); if (b) e = Math.max(e, etoilesScore(t, b.s, b.t, l)); });
     return e;
   }
   const bossBattu = (b) => !!(b && getBest(b.id, 3));
   function etatRegion(reg) {
     const et = reg.missions.map(etoilesMission), cles = et.filter((e) => e > 0).length;
-    return { et, cles, etoiles: et.reduce((a, b) => a + b, 0), max: reg.missions.length * 3, boss: bossBattu(reg.boss), bossOuvert: !!reg.boss && cles >= Math.min(EXPE.cleMission, reg.missions.length) };
+    return { et, cles, etoiles: et.reduce((a, b) => a + b, 0), max: reg.missions.length * 3, boss: bossBattu(reg.boss), bossOuvert: !!reg.boss && cles >= Math.min(reglesDe(reg.niv).cles, reg.missions.length) };
   }
   function totauxExp(niv) {
     const R = regionsExp(niv) || []; let etoiles = 0, cles = 0, boss = 0;
@@ -1798,15 +1810,125 @@
   const enteteExp = (retour, sur, titre, droite, style) => '<header class="exp-tete"' + (style ? ' style="' + style + '"' : '') + '><a href="' + retour + '" class="exp-retour" aria-label="Retour">' +
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>' +
     '<div class="exp-titre"><span>' + sur + '</span><h1>' + titre + '</h1></div>' + (droite || '') + '</header>';
+  /* ---------- Le compagnon d'expédition : nom choisi dans une liste, couleur, accessoires gagnés en battant des boss ---------- */
+  const COMP_NOMS = ['Carreau', 'Pixel', 'Virgule', 'Compas', 'Zéro', 'Pi', 'Équerre', 'Calculette', 'Biscuit', 'Comète', 'Boussole', 'Domino'];
+  const COMP_COUL = ['#3a5bd9', '#14866d', '#8338ec', '#d6336c', '#e8590c', '#0b7285', '#c98a00', '#5f3dc4'];
+  const ACCESSOIRES = ['un chapeau d’explorateur', 'une écharpe', 'des lunettes', 'une cape'];
+  const compDe = () => { const m = getMoi(); return m ? getPrefs(m).comp || null : null; };
+  const compActif = (niv) => { const c = compDe(); return !!c && !(c.off && reglesDe(niv).refus); };
+  const nomComp = () => COMP_NOMS[(compDe() || {}).n || 0] || COMP_NOMS[0];
+  function accComp(niv) { const R = reglesDe(niv), tot = totauxExp(niv); return { n: (R.acc || []).filter((x) => tot.bossRegions >= x).length, couronne: tot.finalBattu }; }
+  function svgComp(c, acc, taille, humeur) {
+    const col = COMP_COUL[c] || COMP_COUL[0], a = acc || { n: 0 }, t = taille || 64;
+    let s = '<svg class="comp-svg" width="' + t + '" height="' + Math.round(t * 1.1) + '" viewBox="0 0 100 110" aria-hidden="true">';
+    if (a.n >= 4) s += '<path d="M22 40 L8 98 Q50 108 92 98 L78 40 Z" fill="#8338ec" stroke="#22223b" stroke-width="2.5" stroke-linejoin="round"/>'; // cape
+    s += '<ellipse cx="36" cy="100" rx="9" ry="5" fill="#22223b"/><ellipse cx="64" cy="100" rx="9" ry="5" fill="#22223b"/>';
+    s += '<path d="M14 62 L4 54 M86 62 L96 54" stroke="#22223b" stroke-width="4" stroke-linecap="round"/>';
+    s += '<rect x="14" y="26" width="72" height="70" rx="16" fill="' + col + '" stroke="#22223b" stroke-width="3"/>';
+    s += '<path d="M38 28 V94 M62 28 V94 M16 50 H84 M16 72 H84" stroke="#fff" stroke-width="1.6" opacity=".35"/><path d="M24 28 V94" stroke="#ff8a95" stroke-width="2" opacity=".7"/>';
+    s += '<circle cx="38" cy="52" r="10" fill="#fff"/><circle cx="62" cy="52" r="10" fill="#fff"/><circle cx="40" cy="54" r="5" fill="#22223b"/><circle cx="60" cy="54" r="5" fill="#22223b"/><circle cx="42" cy="51" r="1.6" fill="#fff"/><circle cx="62" cy="51" r="1.6" fill="#fff"/>';
+    s += humeur === 'triste' ? '<path d="M40 80 q10 -8 20 0" fill="none" stroke="#22223b" stroke-width="3.5" stroke-linecap="round"/>' : '<path d="M38 74 q12 12 24 0" fill="' + (humeur === 'joie' ? '#22223b' : 'none') + '" stroke="#22223b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
+    s += '<circle cx="28" cy="70" r="4" fill="#ff8a95" opacity=".6"/><circle cx="72" cy="70" r="4" fill="#ff8a95" opacity=".6"/>';
+    if (a.n >= 3) s += '<circle cx="38" cy="52" r="13" fill="none" stroke="#22223b" stroke-width="3"/><circle cx="62" cy="52" r="13" fill="none" stroke="#22223b" stroke-width="3"/><path d="M51 52 h-2" stroke="#22223b" stroke-width="3"/>';
+    if (a.n >= 2) s += '<path d="M16 86 Q50 96 84 86 L84 92 Q50 102 16 92 Z" fill="#e5484d" stroke="#22223b" stroke-width="2"/><path d="M70 92 l6 14 l8 -3 l-6 -12" fill="#e5484d" stroke="#22223b" stroke-width="2" stroke-linejoin="round"/>';
+    if (a.n >= 1 && !a.couronne) s += '<ellipse cx="50" cy="27" rx="40" ry="6" fill="#a0522d" stroke="#22223b" stroke-width="2.5"/><path d="M28 27 Q30 6 50 6 Q70 6 72 27 Z" fill="#c8823c" stroke="#22223b" stroke-width="2.5"/><path d="M29 20 H71" stroke="#22223b" stroke-width="4"/>';
+    if (a.couronne) s += '<path d="M28 28 L30 8 L40 18 L50 4 L60 18 L70 8 L72 28 Z" fill="#ffb703" stroke="#22223b" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="16" r="3" fill="#e5484d"/>';
+    return s + '</svg>';
+  }
+  // une bulle de dialogue du compagnon (rien si l'élève de 4e ou 3e a choisi de jouer seul)
+  function bulleComp(niv, texte, humeur) {
+    if (!compActif(niv)) return '';
+    return '<div class="comp-bulle">' + svgComp(compDe().c, accComp(niv), 52, humeur) + '<p><b>' + esc(nomComp()) + '</b> ' + texte + '</p></div>';
+  }
+  const auHasard = (a) => a[Math.floor(Math.random() * a.length)];
+  const ENCOURAGE = ['Pas grave, on apprend en se trompant !', 'Lis bien la correction : la prochaine sera la bonne.', 'Courage, je suis avec toi !', 'Respire, prends ton brouillon, et on continue.'];
+  // présentation du compagnon (première visite de l'expédition)
+  function vueCompIntro(niv, apres) {
+    const moi = getMoi(), choix = Object.assign({ n: 0, c: 0 }, vueCompIntro.choix || {});
+    vueCompIntro.choix = choix;
+    const R = reglesDe(niv);
+    app.innerHTML = '<div class="exp-page exp-cahier comp-intro">' + enteteExp('#', 'Expédition · ' + niv, 'Ton compagnon') +
+      '<section class="comp-scene"><div class="comp-grand">' + svgComp(choix.c, { n: 0 }, 150, 'joie') + '</div>' +
+      '<div class="comp-dit"><b>Salut, ' + esc(moi.prenom) + ' !</b> Je suis ton compagnon d’expédition. Je t’expliquerai les règles' + (R.pouce ? ', je te donnerai des coups de pouce' : '') + ' et je t’encouragerai. En battant des boss, tu me feras gagner des accessoires !<br><b>Comment veux-tu m’appeler ?</b></div></section>' +
+      '<div class="comp-noms">' + COMP_NOMS.map((nm, i) => '<button class="comp-nom" data-cn="' + i + '" aria-pressed="' + (i === choix.n) + '">' + esc(nm) + '</button>').join('') + '</div>' +
+      '<p class="comp-lab">Et ma couleur ?</p><div class="comp-coul">' + COMP_COUL.map((c, i) => '<button class="pastille-c' + (i === choix.c ? ' sel' : '') + '" data-cc="' + i + '" style="--c:' + c + '" aria-label="Couleur ' + (i + 1) + '" aria-pressed="' + (i === choix.c) + '"></button>').join('') + '</div>' +
+      '<div class="btn-row comp-actions"><button class="btn btn-primary" id="comp-ok">C’est parti avec ' + esc(COMP_NOMS[choix.n]) + ' !</button>' +
+      (R.refus ? '<button class="btn btn-ghost" id="comp-non">Non merci, je préfère explorer seul</button>' : '') + '</div>' +
+      '<p class="aide-r comp-note">Tu pourras changer son nom et sa couleur dans ton profil' + (R.refus ? ', ou le rappeler si tu changes d’avis' : '') + '.</p></div>';
+    app.querySelectorAll('[data-cn]').forEach((b) => b.onclick = () => { choix.n = +b.dataset.cn; vueCompIntro(niv, apres); });
+    app.querySelectorAll('[data-cc]').forEach((b) => b.onclick = () => { choix.c = +b.dataset.cc; vueCompIntro(niv, apres); });
+    const enreg = (off) => { const comp = { n: choix.n, c: choix.c, off: !!off }, pr = getPrefs(moi); pr.comp = comp; store.set('prefs:' + cleMoi(moi), pr); envoyerEtat({ comp }); vueCompIntro.choix = null; apres(); };
+    app.querySelector('#comp-ok').onclick = () => enreg(false);
+    const non = app.querySelector('#comp-non'); if (non) non.onclick = () => enreg(true);
+    window.scrollTo(0, 0);
+  }
+  // section « Mon compagnon » du profil
+  function htmlCompProfil() {
+    const niv = nivExp(); if (!regionsExp(niv) || !getMoi()) return '';
+    const c = compDe(), R = reglesDe(niv), a = accComp(niv);
+    if (!c) return '<section class="card reglage"><h2>Mon compagnon d’expédition</h2><p class="aide-r">Ouvre l’Expédition pour rencontrer ton compagnon et lui choisir un nom.</p><a class="btn" href="#exp">Aller à l’Expédition</a></section>';
+    const seul = c.off && R.refus;
+    return '<section class="card reglage comp-profil"><h2>Mon compagnon d’expédition</h2>' +
+      (seul ? '<p class="aide-r">Tu explores seul. Tu peux rappeler ton compagnon quand tu veux.</p><button class="btn" id="comp-on">Rappeler ' + esc(nomComp()) + '</button>'
+        : '<div class="comp-ligne">' + svgComp(c.c, a, 96, 'joie') + '<div><label class="field">Son nom<select id="comp-n">' + COMP_NOMS.map((nm, i) => '<option value="' + i + '"' + (i === c.n ? ' selected' : '') + '>' + esc(nm) + '</option>').join('') + '</select></label>' +
+          '<div class="choix-ligne">' + COMP_COUL.map((col, i) => '<button class="pastille-c' + (i === c.c ? ' sel' : '') + '" data-pc="' + i + '" style="--c:' + col + '" aria-label="Couleur ' + (i + 1) + '" aria-pressed="' + (i === c.c) + '"></button>').join('') + '</div></div></div>' +
+          '<ul class="comp-acc">' + ACCESSOIRES.map((nm, i) => '<li class="' + (i < a.n ? 'ok' : '') + '">' + (i < a.n ? '✓ ' : '🔒 ') + nm.replace(/^(un|une|des) /, '') + ' <small>(' + R.acc[i] + ' boss battu' + (R.acc[i] > 1 ? 's' : '') + ')</small></li>').join('') +
+          '<li class="' + (a.couronne ? 'ok' : '') + '">' + (a.couronne ? '✓ ' : '🔒 ') + 'couronne <small>(vaincre le Gardien)</small></li></ul>' +
+          (R.refus ? '<button class="btn btn-ghost" id="comp-off">Explorer seul (sans compagnon)</button>' : '')) + '</section>';
+  }
+  function brancherCompProfil(rafraichir) {
+    const moi = getMoi(); if (!moi) return;
+    const maj = (chg) => { const pr = getPrefs(moi); pr.comp = Object.assign({ n: 0, c: 0, off: false }, pr.comp, chg); store.set('prefs:' + cleMoi(moi), pr); envoyerEtat({ comp: pr.comp }); rafraichir(); };
+    const sel = app.querySelector('#comp-n'); if (sel) sel.onchange = () => maj({ n: +sel.value });
+    app.querySelectorAll('[data-pc]').forEach((b) => b.onclick = () => maj({ c: +b.dataset.pc }));
+    const off = app.querySelector('#comp-off'); if (off) off.onclick = () => maj({ off: true });
+    const on = app.querySelector('#comp-on'); if (on) on.onclick = () => maj({ off: false });
+  }
+  // 6e : la carte est un chemin d'îles, une par chapitre (toutes ouvertes)
+  const ILE6 = 'M16 54 c -8 -30 34 -50 66 -40 c 32 -12 64 8 58 36 c 16 22 -6 50 -38 44 c -24 18 -76 12 -80 -14 c -16 -8 -14 -22 -6 -26z';
+  function vueCheminExp(niv, R) {
+    const tot = totauxExp(niv), cl = texteClasseExp(), dern = store.get('expDerniere:' + idEleve(), null);
+    const finie = (r) => { const e = etatRegion(r); return r.missions.length && e.cles === r.missions.length && (!r.boss || e.boss); };
+    const cur = R.find((r) => r.id === dern && r.missions.length && !finie(r)) || R.find((r) => r.missions.length && !finie(r)) || R[0];
+    const H = 150, X = (i) => (i % 2 ? 262 : 128), Y = (i) => 74 + i * H, n = R.length;
+    let chemin = 'M' + X(0) + ' ' + Y(0);
+    for (let i = 1; i <= n; i++) chemin += ' C ' + X(i - 1) + ' ' + (Y(i - 1) + H / 2) + ', ' + (i === n ? 195 : X(i)) + ' ' + (Y(i) - H / 2) + ', ' + (i === n ? 195 : X(i)) + ' ' + Y(i);
+    const iles = R.map((r, i) => {
+      const e = etatRegion(r), jouable = r.missions.length > 0;
+      const etat = !jouable ? '<span class="exp-pastille vide">Bientôt</span>' : finie(r) ? '<span class="exp-pastille" style="background:' + r.c + '">' + e.etoiles + ' ★ · terminée' + (r.boss ? ' ✓' : '') + '</span>'
+        : '<span class="exp-pastille' + (e.cles ? '" style="background:' + r.c : ' contour" style="color:' + r.c + ';border-color:' + r.c) + '">' + (e.cles ? e.cles + '/' + r.missions.length + ' · ' + e.etoiles + ' ★' : 'à explorer') + (e.boss ? ' · boss ✓' : '') + '</span>';
+      const inner = '<svg class="ch-blob" viewBox="0 0 160 110" aria-hidden="true"><path d="' + ILE6 + '" fill="' + r.fond + '" stroke="' + r.c + '" stroke-width="3"/></svg>' +
+        '<span class="ch-num" style="background:' + r.c + '">' + (r.num || '★') + '</span><strong>' + esc(r.nom) + '</strong><small style="color:' + r.c + '">' + esc(r.sous) + '</small>' + etat;
+      const style = 'left:' + (X(i) - 80) + 'px;top:' + (Y(i) - 55) + 'px';
+      return jouable ? '<a class="ch-ile' + (r === cur ? ' actuelle' : '') + '" id="ile-' + r.id + '" href="#exp-' + r.id + '" style="' + style + '">' + inner + '</a>' : '<div class="ch-ile bientot" style="' + style + '">' + inner + '</div>';
+    }).join('');
+    const ic = R.indexOf(cur), comp = compDe();
+    const ici = comp ? '<div class="ch-ici" style="left:' + (ic % 2 ? X(ic) - 150 : X(ic) + 78) + 'px;top:' + (Y(ic) - 40) + 'px">' + svgComp(comp.c, accComp(niv), 56, 'joie') + '<small>Tu es ici</small></div>' : '';
+    const tour = '<div class="ch-tour" style="top:' + (Y(n) - 20) + 'px"><svg width="70" height="64" viewBox="0 0 88 80" aria-hidden="true"><path d="M4 76 l 40 -42 l 40 42z M14 76 V54 M74 76 V54" fill="#22223b" stroke="#22223b" stroke-width="3" stroke-linejoin="round"/><path d="M32 76 v -20 a 12 12 0 0 1 24 0 v 20" fill="#4a4a6a"/></svg><strong>Tour du Gardien</strong><small>Boss final · bientôt</small></div>';
+    const msg = !tot.cles ? 'Commence par l’île du Départ, ou va directement à l’île du chapitre que tu étudies en classe. Toutes les îles sont ouvertes !'
+      : 'Ton île du moment : <b>' + esc(courtRegion(cur)) + (cur.num ? ' · ' + esc(cur.nom) : '') + '</b>. On y va ?';
+    app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#', 'Expédition · ' + niv, 'Le chemin des îles',
+      '<div class="exp-compteurs"><span class="exp-c sombre">' + icoEtoile(true, 16) + tot.etoiles + '</span><span class="exp-c">' + icoCle + tot.cles + '</span></div>') +
+      (cl ? '<p class="exp-classe-ligne">' + cl + '</p>' : '') +
+      '<section class="exp-proch ch-proch">' + (bulleComp(niv, msg, 'joie') || '<div><strong>' + msg + '</strong></div>') +
+      '<div class="btn-row"><button class="btn" id="ch-aller">Aller à mon île</button><a class="btn btn-primary" href="#exp-' + cur.id + '">Go</a></div></section>' +
+      '<div class="ch-zone" style="height:' + (Y(n) + 90) + 'px"><svg class="exp-svg" viewBox="0 0 390 ' + (Y(n) + 90) + '" style="height:' + (Y(n) + 90) + 'px" aria-hidden="true"><path d="' + chemin + '" fill="none" stroke="#22223b" stroke-width="2.6" stroke-dasharray="2 10" stroke-linecap="round"/></svg>' +
+      iles + ici + tour + '</div></div>';
+    app.querySelector('#ch-aller').onclick = () => { const el = document.getElementById('ile-' + cur.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    window.scrollTo(0, 0);
+    chargerAccueil(() => { if (app.querySelector('.ch-zone') && location.hash === '#exp') vueCarteExp(); });
+  }
   function vueCarteExp() {
     const moi = getMoi(), niv = nivExp(), R = regionsExp(niv);
     if (!moi || !R) { location.hash = ''; return; }
+    if (!compDe()) return vueCompIntro(niv, vueCarteExp); // première visite : le compagnon se présente
+    if (EXPE.cartes[niv] === 'chemin') return vueCheminExp(niv, R);
     const tot = totauxExp(niv), cl = texteClasseExp();
     const svg = '<svg class="exp-svg" viewBox="0 0 390 560" aria-hidden="true"><path d="M110 92 C 190 110, 250 120, 282 178 S 250 300, 160 296 S 70 380, 118 440 S 260 470, 292 500" fill="none" stroke="#22223b" stroke-width="2.4" stroke-dasharray="2 9" stroke-linecap="round"/>' +
-      EXPE.regions.map((g) => '<path d="' + g.ile + '" fill="' + g.fond + '" stroke="' + g.c + '" stroke-width="2.2" transform="translate(' + (g.x + 75) + ' ' + (g.y + 46) + ') scale(1.22) translate(' + (-g.x - 75) + ' ' + (-g.y - 46) + ')"/>').join('') +
+      R.map((g) => '<path d="' + g.ile + '" fill="' + g.fond + '" stroke="' + g.c + '" stroke-width="2.2" transform="translate(' + (g.x + 75) + ' ' + (g.y + 46) + ') scale(1.22) translate(' + (-g.x - 75) + ' ' + (-g.y - 46) + ')"/>').join('') +
       '<path d="M248 468 l 44 -46 l 44 46 v 52 h -88z" fill="#22223b" stroke="#22223b" stroke-width="2.6" stroke-linejoin="round"/><path d="M276 520 v -26 a 16 16 0 0 1 32 0 v 26" fill="' + (tot.finalOuvert ? '#ffb703' : '#4a4a6a') + '" stroke="#22223b" stroke-width="2.4"/>' +
       '<g transform="translate(330 46)" stroke="#22223b" stroke-width="2" fill="none"><circle r="20" fill="#ffffff"/><path d="M0 -15 L5 0 L0 15 L-5 0Z" fill="#d64a5c" stroke-linejoin="round"/></g></svg>';
-    const labels = EXPE.regions.map((g, k) => {
+    const labels = R.map((g, k) => {
       const reg = R[k], e = etatRegion(reg), jouable = reg.missions.length > 0;
       const pastille = !jouable ? '<span class="exp-pastille vide">Bientôt</span>' : e.boss ? '<span class="exp-pastille" style="background:' + g.c + '">' + e.etoiles + ' ★ · boss battu</span>'
         : '<span class="exp-pastille' + (e.cles ? '" style="background:' + g.c : ' contour" style="color:' + g.c + ';border-color:' + g.c) + '">' + e.cles + '/' + reg.missions.length + (e.cles ? ' · en cours' : ' · à explorer') + '</span>';
@@ -1833,14 +1955,15 @@
         (proch.final ? '<button class="btn btn-primary" id="exp-final2">Go</button>' : '<a class="btn btn-primary" href="#exp-' + proch.reg.id + '">Go</a>') + '</section>' : (tot.finalBattu ? '<section class="exp-proch"><div><strong>Bravo, tu as terminé l’expédition !</strong><small>Tu peux rejouer les missions pour gagner toutes les étoiles.</small></div></section>'
         : '<section class="exp-proch"><div><strong>Continue sur la carte</strong><small>Choisis une autre région à explorer.</small></div></section>')) + '</div>';
     ['#exp-final', '#exp-final2'].forEach((sel) => { const bt = app.querySelector(sel); if (bt) bt.onclick = () => lancerExp(tot.final, 2); });
+    const pc = app.querySelector('.exp-proch'); if (pc && compActif(niv)) pc.insertAdjacentHTML('afterbegin', svgComp(compDe().c, accComp(niv), 46, 'joie'));
     window.scrollTo(0, 0);
     chargerAccueil(() => { if (app.querySelector('.exp-page') && location.hash === '#exp') vueCarteExp(); });
   }
   function vueRegionExp(rid) {
     const moi = getMoi(), niv = nivExp(), R = regionsExp(niv);
-    const k = EXPE ? EXPE.regions.findIndex((g) => g.id === rid) : -1;
+    const k = R ? R.findIndex((g) => g.id === rid) : -1;
     if (!moi || !R || k < 0 || !R[k].missions.length) { location.hash = 'exp'; return; }
-    const g = EXPE.regions[k], reg = R[k], e = etatRegion(reg), nb = reg.missions.length;
+    const g = R[k], reg = R[k], e = etatRegion(reg), nb = reg.missions.length;
     const pos = reg.missions.map((t, i) => ({ x: i % 2 ? 300 : 90, y: 50 + i * 104 }));
     const yBoss = 50 + nb * 104 + 20;
     const chemin = 'M' + pos.map((p) => p.x + ' ' + p.y).join(' L') + ' L195 ' + yBoss;
@@ -1850,14 +1973,14 @@
       if (!ouvert) return '<div class="exp-noeud verrou' + cote + '" style="top:' + (pos[i].y - 30) + 'px"><span class="exp-rond verrou">' + icoCadenas + '</span><span class="exp-n-txt"><b>' + (i + 1) + ' · ' + esc(t.nomCourt) + '</b><small>après la mission ' + i + '</small></span></div>';
       const actuel = !et;
       return '<button class="exp-noeud' + cote + (actuel ? ' actuel' : '') + '" data-mission="' + i + '" style="top:' + (pos[i].y - 30) + 'px"><span class="exp-rond' + (actuel ? ' jaune' : '') + '" style="' + (et ? 'background:' + g.c : '') + '">' + (et ? icoOk : (i + 1)) + '</span>' +
-        '<span class="exp-n-txt"><b>' + (et ? (i + 1) + ' · ' : '') + esc(t.nomCourt) + '</b><small>' + (et ? '<span class="exp-etoiles">' + etoiles + '</span>' + (et < 3 ? ' · rejouer' : '') : MISSION_N + ' questions · 3 cœurs') + '</small></span></button>';
+        '<span class="exp-n-txt"><b>' + (et ? (i + 1) + ' · ' : '') + esc(t.nomCourt) + '</b><small>' + (et ? '<span class="exp-etoiles">' + etoiles + '</span>' + (et < 3 ? ' · rejouer' : '') : t.n + ' questions · ' + reglesDe(niv).coeurs + ' cœurs') + '</small></span></button>';
     }).join('');
     const b = reg.boss, porte = '<svg width="86" height="70" viewBox="0 0 86 70" aria-hidden="true"><path d="M8 68 V34 a35 30 0 0 1 70 0 V68z" fill="#22223b"/><path d="M26 68 V40 a17 15 0 0 1 34 0 V68z" fill="' + (e.bossOuvert ? '#ffb703' : '#4a4a6a') + '"/></svg>';
-    const manque = Math.min(EXPE.cleMission, nb) - e.cles;
+    const manque = Math.min(reglesDe(niv).cles, nb) - e.cles;
     const bossBloc = b ? (e.bossOuvert ? '<button class="exp-boss-porte" data-boss="1" style="top:' + (yBoss - 20) + 'px">' + porte + '<b>' + (e.boss ? 'Revoir le boss : ' + esc(b.nomCourt) : 'Affronter ' + esc(leBoss(b))) + '</b></button>'
       : '<div class="exp-boss-porte ferme" style="top:' + (yBoss - 20) + 'px">' + porte + '<b>Porte du boss · ' + manque + ' clé' + (manque > 1 ? 's' : '') + ' à trouver</b></div>') : '';
-    app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#exp', 'Région · ' + esc(reg.sous), esc(g.nom), '', 'background:' + g.c + ';color:#fff') +
-      '<div class="exp-pills" style="background:' + g.c + '"><span>★ ' + e.etoiles + ' / ' + e.max + '</span><span>Clés ' + e.cles + ' / ' + nb + '</span><span>Boss : ' + (e.boss ? 'battu' : e.bossOuvert ? 'ouvert' : Math.min(EXPE.cleMission, nb) + ' clés pour l’ouvrir') + '</span></div>' +
+    app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#exp', (reg.num ? 'Île ' + reg.num : /^Île/.test(reg.nom) ? 'Île' : 'Région') + ' · ' + esc(reg.sous), esc(g.nom), '', 'background:' + g.c + ';color:#fff') +
+      '<div class="exp-pills" style="background:' + g.c + '"><span>★ ' + e.etoiles + ' / ' + e.max + '</span><span>Clés ' + e.cles + ' / ' + nb + '</span><span>Boss : ' + (e.boss ? 'battu' : e.bossOuvert ? 'ouvert' : Math.min(reglesDe(niv).cles, nb) + ' clés pour l’ouvrir') + '</span></div>' +
       '<div class="exp-region-zone" style="height:' + (yBoss + 110) + 'px"><svg class="exp-svg" viewBox="0 0 390 ' + (yBoss + 110) + '" style="height:' + (yBoss + 110) + 'px" aria-hidden="true"><path d="' + chemin + '" fill="none" stroke="#22223b" stroke-width="2.4" stroke-dasharray="2 9" stroke-linecap="round"/></svg>' +
       noeuds + bossBloc + '</div></div>';
     app.querySelectorAll('[data-mission]').forEach((bt) => bt.onclick = () => lancerExp(reg.missions[+bt.dataset.mission], 2));
@@ -1869,14 +1992,15 @@
   function lancerExp(t, porte, evt) { expProchain = { evt: evt || null }; if (t.exp.region !== 'tour') store.set('expDerniere:' + idEleve(), t.exp.region); demarrer(t, porte); }
   function debutExp() { // appelé par demarrer, avant la première question
     const t = S.t, evt = expProchain && expProchain.evt; expProchain = null;
-    S.coeurs = 3; S.erreurs = 0;
+    S.coeurs = reglesDe(t.exp.niv).coeurs || 3; S.erreurs = 0; S.pouceUtilise = false;
     if (t.exp.type === 'boss') { S.pv = t.exp.pv; S.evtTxt = t.exp.replique; return; }
-    if (evt === 'coffre') { S.coeurs = 4; S.evtTxt = 'Coffre ! Derrière la porte mystère, un cœur en plus : tu commences avec 4 cœurs.'; }
+    if (evt === 'coffre') { S.coeurs++; S.evtTxt = 'Coffre ! Derrière la porte mystère, un cœur en plus : tu commences avec ' + S.coeurs + ' cœurs.'; }
     else if (evt === 'piege') { S.piege = true; S.evtTxt = 'Piège ! La première question vient de la porte risquée.'; }
     else if (S.lvl === 1) S.evtTxt = 'Porte calme : des questions plus simples, 2 étoiles au maximum.';
     else if (S.lvl === 3) S.evtTxt = 'Porte risquée : des questions plus difficiles, jusqu’à 3 étoiles.';
+    else if (t.exp.intro) S.evtTxt = t.exp.intro;
   }
-  const coeursHTML = () => '<span class="exp-coeurs" id="exp-coeurs" aria-label="' + S.coeurs + ' cœurs">' + Array.from({ length: Math.max(3, S.coeurs) }, (_, i) => icoCoeur(i < S.coeurs)).join('') + '</span>';
+  const coeursHTML = () => '<span class="exp-coeurs" id="exp-coeurs" aria-label="' + S.coeurs + ' cœurs">' + Array.from({ length: Math.max(reglesDe(S.t.exp.niv).coeurs || 3, S.coeurs) }, (_, i) => icoCoeur(i < S.coeurs)).join('') + '</span>';
   const bossHTML = () => { const t = S.t; if (!t.exp || t.exp.type !== 'boss') return '';
     return '<div class="exp-boss-bandeau">' + EXPE.bossSvg[t.exp.svg] + '<div class="exp-boss-info"><strong>' + esc(t.nomCourt) + '</strong><div class="exp-pv-l"><span>Vie du boss</span><span id="exp-pv-n">' + Math.max(0, S.pv) + ' / ' + t.exp.pv + '</span></div>' +
       '<div class="exp-pv"><i id="exp-pv" style="width:' + Math.max(0, S.pv) / t.exp.pv * 100 + '%"></i></div>' + (S.i === 0 ? '<p>' + esc(S.evtTxt) + '</p>' : S.serie >= 3 ? '<p class="combo">Série de ' + S.serie + ' : chaque bonne réponse frappe deux fois plus fort !</p>' : '') + '</div></div>'; };
@@ -1890,9 +2014,10 @@
   }
   // Fin d'une mission ou d'un combat : XP, meilleur score, envoi au tableur, puis portes ou retour
   function bilanExp() {
-    const t = S.t, score = S.score, n = S.n, boss = t.exp.type === 'boss', victoire = boss && S.pv <= 0, reussie = !boss && S.coeurs > 0 && n === MISSION_N;
+    const t = S.t, score = S.score, n = S.n, boss = t.exp.type === 'boss', victoire = boss && S.pv <= 0, reussie = !boss && S.coeurs > 0 && n === t.n;
     effacer(t);
     if (boss) S.lvl = victoire ? 3 : 1;
+    const accAvant = accComp(t.exp.niv);
     const avant = boss ? false : etoilesMission(t) > 0;
     const best = getBest(t.id, S.lvl); if (!best || score / n > best.s / best.t || (score / n === best.s / best.t && n > best.t)) setBest(t.id, S.lvl, { s: score, t: n });
     const moi = getMoi(), gain = xpSerie(score, n);
@@ -1913,7 +2038,7 @@
     }
     if (envoi) store.set('file', file);
     const niv = t.exp.niv, R = regionsExp(niv), tour = t.exp.region === 'tour';
-    const reg = tour ? { id: 'tour', nom: 'Tour du Gardien', missions: [] } : R.find((r) => r.id === t.exp.region), g = tour ? { nom: 'Tour du Gardien' } : EXPE.regions.find((x) => x.id === reg.id);
+    const reg = tour ? { id: 'tour', nom: 'Tour du Gardien', missions: [] } : R.find((r) => r.id === t.exp.region), g = tour ? { nom: 'Tour du Gardien' } : reg;
     const retour = tour ? '#exp' : '#exp-' + reg.id;
     const recap = '<details class="card recap"><summary>Revoir mes réponses</summary><ol>' + S.hist.map((h, i) => '<li><span class="n">' + (i + 1) + '.</span><span>' + h.enonce + '</span><span class="' + (h.juste ? 'ok">✓' : 'ko">✗ ' + h.att) + '</span></li>').join('') + '</ol></details>';
     const xpLigne = '<p class="exp-xp">+' + gain + ' XP' + (bonus ? ' · <b>+100 XP de bonus</b>' : '') + (semV ? ' · 📅 semaine validée !' : '') + '</p>';
@@ -1924,8 +2049,8 @@
         '<p>' + (victoire ? (tour ? 'Tu as vaincu le Gardien du Grand Carreau : l’expédition de ' + niv + ' est terminée. Bravo, explorateur !' : 'Tu as battu ' + esc(leBoss(t)) + ' avec ' + score + ' bonnes réponses.') + (bonus ? ' Un nouveau trophée rejoint ton profil.' : '') : 'Il lui restait ' + S.pv + ' point' + (S.pv > 1 ? 's' : '') + ' de vie. ' + (tour ? 'Rejoue des missions de toutes les régions' : 'Revois les missions de la région') + ' et retente ta chance !') + '</p>' + xpLigne + '</section>' +
         '<div class="btn-row">' + (victoire ? '<a class="btn btn-primary" href="#profil">Voir mes trophées</a><a class="btn" href="#exp">Retour à la carte</a>' : '<button class="btn btn-primary" id="exp-encore">Retenter le combat</button><a class="btn" href="' + retour + '">' + (tour ? 'Retour à la carte' : 'Retour à la région') + '</a>') + '</div>';
     } else if (reussie) {
-      const et = Math.min(MISSION_N - S.erreurs - 3, S.lvl === 1 ? 2 : 3), i = t.exp.i, suiv = reg.missions[i + 1], e = etatRegion(reg);
-      corps = '<section class="exp-fin"><span class="exp-sur">' + esc(g.nom.split(' ')[0]) + ' · Mission ' + (i + 1) + '</span><h1>Mission réussie !</h1><div class="exp-etoiles grande" aria-label="' + et + ' étoiles sur 3">' + [1, 2, 3].map((s) => icoEtoile(s <= et, 36)).join('') + '</div>' +
+      const et = Math.min(reglesDe(niv).etoiles(S.erreurs), S.lvl === 1 ? 2 : 3), i = t.exp.i, suiv = reg.missions[i + 1], e = etatRegion(reg);
+      corps = '<section class="exp-fin"><span class="exp-sur">' + esc(courtRegion(reg)) + ' · Mission ' + (i + 1) + '</span><h1>Mission réussie !</h1><div class="exp-etoiles grande" aria-label="' + et + ' étoiles sur 3">' + [1, 2, 3].map((s) => icoEtoile(s <= et, 36)).join('') + '</div>' +
         '<p>' + score + ' bonnes réponses sur ' + n + (avant ? '' : ' · une nouvelle clé') + '</p>' + xpLigne + '</section>';
       if (suiv) corps += '<h2 class="exp-h2">Choisis ta porte pour la mission ' + (i + 2) + ' : ' + esc(suiv.nomCourt) + '</h2><div class="exp-portes">' +
         '<button class="exp-porte calme" data-porte="1">' + svgPorte('#14866d', '#e2f3e9', '') + '<span><b>La porte calme</b><span>Questions plus simples. 2 étoiles au maximum.</span></span></button>' +
@@ -1934,10 +2059,14 @@
       else corps += e.bossOuvert && !e.boss ? '<div class="btn-row"><button class="btn btn-primary" id="exp-boss">Affronter ' + esc(leBoss(reg.boss)) + '</button></div>' : '';
       corps += '<div class="btn-row"><a class="btn" href="#exp-' + reg.id + '">Retour à la région</a></div>';
     } else {
-      corps = '<section class="exp-fin rate"><span class="exp-sur">' + esc(g.nom.split(' ')[0]) + ' · Mission ' + (t.exp.i + 1) + '</span><h1>Mission échouée</h1><p>Tu as perdu tes cœurs après ' + n + ' question' + (n > 1 ? 's' : '') + '. Ce n’est pas grave : entraîne-toi un peu, puis retente.</p>' + xpLigne + '</section>' +
+      corps = '<section class="exp-fin rate"><span class="exp-sur">' + esc(courtRegion(reg)) + ' · Mission ' + (t.exp.i + 1) + '</span><h1>Mission échouée</h1><p>Tu as perdu tes cœurs après ' + n + ' question' + (n > 1 ? 's' : '') + '. Ce n’est pas grave : entraîne-toi un peu, puis retente.</p>' + xpLigne + '</section>' +
         '<div class="btn-row"><button class="btn btn-primary" id="exp-encore">Réessayer</button>' + (t.lien ? '<a class="btn" href="#ex-' + esc(t.lien) + '">S’entraîner sur l’exerciseur</a>' : '') + '<a class="btn" href="#exp-' + reg.id + '">Retour à la région</a></div>';
     }
-    app.innerHTML = '<div class="wrap exp-bilan">' + corps + envoiLigne + recap + '</div>';
+    const accApres = accComp(niv), nouvelAcc = accApres.n > accAvant.n ? ACCESSOIRES[accApres.n - 1] : accApres.couronne && !accAvant.couronne ? 'une couronne' : '';
+    const mot = boss ? (victoire ? (nouvelAcc ? 'Grâce à toi, je gagne ' + nouvelAcc + ' ! Merci !' : 'Quelle victoire ! Tu as été génial.') : 'Ce boss est coriace… On s’entraîne et on revient plus forts !')
+      : reussie ? auHasard(['Bravo, mission accomplie !', 'Super travail !', 'Tu progresses vite !']) : 'On réessaie ensemble ? Tu peux aussi t’entraîner un peu avant.';
+    const bulle = bulleComp(niv, esc(mot), boss && !victoire || (!boss && !reussie) ? 'triste' : 'joie');
+    app.innerHTML = '<div class="wrap exp-bilan">' + corps.replace('</section>', '</section>' + bulle) + envoiLigne + recap + '</div>';
     const enc = app.querySelector('#exp-encore'); if (enc) enc.onclick = () => lancerExp(t, boss ? 2 : S.lvl);
     const eb = app.querySelector('#exp-boss'); if (eb) eb.onclick = () => lancerExp(reg.boss, 2);
     app.querySelectorAll('[data-porte]').forEach((bt) => bt.onclick = () => { const p = bt.dataset.porte, suiv = reg.missions[t.exp.i + 1];
@@ -1966,11 +2095,12 @@
   // Conseils du prof : l'Expédition (en entier ou une région) et les révisions du brevet blanc peuvent être conseillées
   function consSpeciaux() {
     const L = [];
-    if (EXPE) L.push({ id: 'expedition', titre: 'L’Expédition des Grands Carreaux', classes: ['4e', '3e'], parties: true, c: '#3a5bd9',
-      niveaux: [{ nom: 'La carte (région au choix)', court: 'au choix' }].concat(EXPE.regions.map((g) => ({ nom: g.nom, court: g.nom }))),
-      lien: (l) => (l === 1 ? '#exp' : '#exp-' + EXPE.regions[l - 2].id),
-      fait: (niv, l) => { const R = regionsExp(niv); if (!R) return false; return l === 1 ? bossBattu(EXPE.finals[niv]) : bossBattu(R[l - 2].boss); },
-      txtFait: (l) => (l === 1 ? '✓ Gardien vaincu' : '✓ boss battu') });
+    if (EXPE) Object.keys(EXPE.niveaux).forEach((nv) => { const R = EXPE.niveaux[nv].filter((r) => r.missions.length);
+      L.push({ id: 'expedition', titre: 'L’Expédition des Grands Carreaux', classes: [nv], parties: true, c: '#3a5bd9',
+        niveaux: [{ nom: 'La carte (au choix)', court: 'au choix' }].concat(R.map((g) => ({ nom: (g.num ? 'Île ' + g.num + ' · ' : '') + g.nom, court: (g.num ? 'Île ' + g.num + ' · ' : '') + g.nom }))),
+        lien: (l) => (l === 1 ? '#exp' : '#exp-' + R[l - 2].id),
+        fait: (niv, l) => { if (l === 1) return EXPE.finals[nv] ? bossBattu(EXPE.finals[nv]) : false; const g = R[l - 2]; return g.boss ? bossBattu(g.boss) : etatRegion(g).cles === g.missions.length; },
+        txtFait: (l) => (l === 1 ? '✓ Gardien vaincu' : '✓ terminé') }); });
     if (BB) L.push({ id: 'brevet-blanc', titre: 'Révisions du brevet blanc', classes: ['3e'], parties: true, c: '#8338ec', fin: finBB(),
       niveaux: [{ nom: 'Le planning (6 étapes)', court: 'planning' }, { nom: 'Partie 1 · Automatismes', court: 'Partie 1' }, { nom: 'Partie 2 · Sujet d’entraînement', court: 'Partie 2' }],
       lien: () => '#brevet-blanc',
@@ -1990,7 +2120,7 @@
       const e = E.get(l.cleEleve) || { cle: l.cleEleve, prenom: l.prenom, classe: l.classe, niv: t.exp.niv, et: {}, boss: {}, echecs: {}, n: 0, der: 0, derT: null };
       E.set(l.cleEleve, e); e.n++; if (l.t > e.der) { e.der = l.t; e.derT = t; }
       if (t.exp.type === 'boss') { if (+l.niveau === 3) e.boss[t.exp.region] = true; return; }
-      const ok = l.total === MISSION_N && l.score >= MISSION_N - 2, et = ok ? Math.min(l.score - (MISSION_N - 3), +l.niveau === 1 ? 2 : 3) : 0;
+      const et = etoilesScore(t, l.score, l.total, +l.niveau), ok = et > 0;
       e.et[t.id] = Math.max(e.et[t.id] || 0, et);
       if (!ok) e.echecs[t.id] = (e.echecs[t.id] || 0) + 1;
     });
@@ -1998,15 +2128,17 @@
     const total = (e) => Object.values(e.et).reduce((a, b) => a + b, 0);
     const parRegion = (e, rid) => { const reg = (EXPE.niveaux[e.niv] || []).find((r) => r.id === rid); if (!reg) return { et: 0, cles: 0 };
       const ets = reg.missions.map((m) => e.et[m.id] || 0); return { et: ets.reduce((a, b) => a + b, 0), cles: ets.filter((x) => x > 0).length, n: reg.missions.length }; };
+    const progression = (e) => (EXPE.niveaux[e.niv] || []).map((reg) => { const r = parRegion(e, reg.id); if (!r.cles && !e.boss[reg.id]) return '';
+      return '<span class="exp-chip" style="--c:' + reg.c + '">' + esc(courtRegion(reg)) + ' · ' + r.et + ' ★ · ' + r.cles + '/' + r.n + (e.boss[reg.id] ? ' ✓' : '') + '</span>'; }).join(' ') || '·';
     // missions où l'élève bloque : au moins 2 échecs et pas encore réussie
     const bloque = (e) => Object.keys(e.echecs).filter((id) => e.echecs[id] >= 2 && !e.et[id]).map((id) => esc(theme(id).nomCourt) + ' <small>(' + e.echecs[id] + ' échecs)</small>').join('<br>');
     const nbBoss = R.reduce((a, e) => a + Object.keys(e.boss).length, 0), finis = R.filter((e) => e.boss.tour).length, aider = R.filter((e) => bloque(e)).length;
-    return '<p class="jeu-note">Expédition des Grands Carreaux, depuis le début (le filtre Période ne s’applique pas). Pour chaque région : étoiles sur 15 et clés (missions réussies) ; ✓ = boss battu. « À aider » : missions ratées au moins 2 fois et pas encore réussies.</p>' +
+    return '<p class="jeu-note">Expédition des Grands Carreaux, depuis le début (le filtre Période ne s’applique pas). Progression : pour chaque région (4e, 3e) ou île (6e), les étoiles, les missions réussies et ✓ si le boss est battu. « À aider » : missions ratées au moins 2 fois et pas encore réussies.</p>' +
       '<div class="kpis"><div class="card kpi"><b>' + R.length + '</b><span>' + (R.length > 1 ? 'élèves ont commencé' : 'élève a commencé') + '</span></div><div class="card kpi"><b>' + nbBoss + '</b><span>boss battu' + (nbBoss > 1 ? 's' : '') + '</span></div><div class="card kpi"><b>' + finis + '</b><span>' + (finis > 1 ? 'ont vaincu' : 'a vaincu') + ' le Gardien</span></div><div class="card kpi"><b>' + aider + '</b><span>élève' + (aider > 1 ? 's' : '') + ' à aider</span></div></div>' +
-      (R.length ? '<div class="card tablewrap"><table class="bb-prof exp-prof"><thead><tr><th>Élève</th><th>Classe</th><th>★</th><th>À aider</th>' + EXPE.regions.map((g) => '<th style="color:' + g.c + '">' + esc(g.nom.split(' ').pop()) + '</th>').join('') +
+      (R.length ? '<div class="card tablewrap"><table class="bb-prof exp-prof"><thead><tr><th>Élève</th><th>Classe</th><th>★</th><th>À aider</th><th>Progression (étoiles · missions réussies · ✓ boss battu)</th>' +
         '<th>Tour</th><th>Jouées</th><th>Dernière</th></tr></thead><tbody>' +
         R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td><td class="num"><b>' + total(e) + '</b></td><td class="exp-aider">' + (bloque(e) || '') + '</td>' +
-          EXPE.regions.map((g) => { const r = parRegion(e, g.id); return '<td class="num">' + (r.cles ? r.et + ' ★ <small>· ' + r.cles + '/' + r.n + '</small>' : '·') + (e.boss[g.id] ? ' <span class="pill ok">✓</span>' : '') + '</td>'; }).join('') +
+          '<td class="exp-prog-cel">' + progression(e) + '</td>' +
           '<td class="num">' + (e.boss.tour ? '<span class="pill ok">✓</span>' : '·') + '</td><td class="num">' + e.n + '</td><td>' + (e.derT ? esc(e.derT.nomCourt) + ' <small>(' + dt(e.der) + ')</small>' : '') + '</td></tr>').join('') + '</tbody></table></div>'
         : '<div class="card empty">Aucun élève n’a encore commencé l’Expédition pour ces filtres.</div>');
   }
