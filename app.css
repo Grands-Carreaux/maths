@@ -1165,3 +1165,12 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
 .tab13 th, .tab13 td { border: 1.5px solid var(--ink); padding: 5px 9px; text-align: center; }
 .tab13 th { font-weight: 700; text-align: left; background: color-mix(in srgb, #8338ec 10%, transparent); font-size: 12px; text-transform: none; letter-spacing: 0; white-space: normal; max-width: 92px; line-height: 1.2; }
 .tab13 td { font-size: 14px; padding: 5px 6px; white-space: nowrap; }
+
+/* ---------- 6e · périmètres et aires ---------- */
+.geo6 .c14-g { stroke: #a5b4d6; stroke-width: 1; }
+.geo6 .c14-on { stroke: var(--ink); stroke-width: 1.2; }
+.geo6 .c14-nom { font: 900 13px var(--f-body); fill: #22223b; }
+.geo6 .c14-u { stroke: var(--ink); stroke-width: 3; }
+.geo6 .c14-ua { fill: var(--ink); }
+.geo6 .c14-ut { font: 700 11px var(--f-body); fill: var(--ink); }
+.enonce .fig.c14 { max-height: 34vh; }

@@ -632,6 +632,11 @@ Cette mise à jour touche le **site** et le **script Google**.
   l'unité : huile, cookies, gazon, raisin, œufs en chocolat, « au maximum »), pourcentages (t % d'une quantité, réduction,
   augmentation, deux réductions, cahiers, calculer un pourcentage, retrouver le total), échelles (plan, maquette, calculer
   l'échelle). Boss : le Marchand des Soldes. Exerciseur « Proportionnalité et pourcentages » (6e, Données et fonctions).
+- **Île 14 · Périmètres et aires** (chapitre 14) : d'abord par comptage sur quadrillage (aire en u.a., périmètre en u.l.,
+  « même aire ? même périmètre ? »), puis les formules : périmètres (carré, rectangle, polygone, cercle avec π arrondi au
+  centième, valeur exacte, changement d'unité, la corde autour de la Terre) et aires (carré, rectangle, triangle rectangle,
+  triangle, disque, figure découpée). Boss : le Géant du Quadrillage. Exerciseur « Périmètres et aires » (6e, Grandeurs et
+  mesures).
 - **Exerciseurs « Addition, soustraction, multiplication » et « Division euclidienne »** (6e, tuile Nombres et calculs,
   nouvelle rubrique « Opérations »).
 - **Exerciseur « Les angles »** (6e, tuile Espace et géométrie) : ★ nommer et reconnaître ; ★★ mesurer avec le rapporteur ;

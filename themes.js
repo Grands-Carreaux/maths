@@ -5141,6 +5141,112 @@
     niv: { 2: p('Retour à l’unité : 4 kg coûtent 14 € → 1 kg coûte 14 ÷ 4 = 3,50 €. t % de Q = ' + F('t', 100) + ' × Q. Pourcentage = observé ÷ total × 100.'),
       3: p('Réduction : on calcule la réduction puis on l’enlève. Échelle = distance sur le plan ÷ distance réelle (même unité), écrite ' + F(1, '…') + '.') } };
 
+  /* =====================================================================
+     6e · CHAPITRE 14 « PÉRIMÈTRES ET AIRES » (île 14)
+     ===================================================================== */
+  // polyomino sans trou de n carreaux dans une grille W × H
+  function poly14(n, W, H) {
+    for (let essai = 0; essai < 200; essai++) {
+      const S = new Set(), k = (x, y) => x + ',' + y; S.add(k(rnd(1, W - 2), rnd(1, H - 2)));
+      while (S.size < n) { const [x, y] = pick([...S]).split(',').map(Number), [dx, dy] = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]), nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H) S.add(k(nx, ny)); }
+      // pas de trou : toutes les cases vides atteignables depuis le bord
+      const vu = new Set(), pile = []; for (let x = -1; x <= W; x++) for (let y = -1; y <= H; y++) if (x < 0 || y < 0 || x >= W || y >= H) { vu.add(k(x, y)); pile.push([x, y]); }
+      while (pile.length) { const [x, y] = pile.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < -1 || ny < -1 || nx > W || ny > H) return; const kk = k(nx, ny); if (!vu.has(kk) && !S.has(kk)) { vu.add(kk); pile.push([nx, ny]); } }); }
+      if (vu.size + S.size === (W + 2) * (H + 2)) return [...S].map((s) => s.split(',').map(Number));
+    }
+    return null;
+  }
+  const perim14 = (C) => { const S = new Set(C.map(([x, y]) => x + ',' + y)); let p = 0; C.forEach(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (!S.has((x + dx) + ',' + (y + dy))) p++; })); return p; };
+  const COUL14 = ['#74c0fc', '#ffa94d', '#8ce99a', '#f783ac', '#ffd43b', '#b197fc'];
+  function grille14(figs, W, H, unite) { // figs : [{C, dx, nom, coul}]
+    const c = 22, X0 = 8, Y0 = 8; let s = '';
+    for (let x = 0; x <= W; x++) s += '<line x1="' + (X0 + x * c) + '" y1="' + Y0 + '" x2="' + (X0 + x * c) + '" y2="' + (Y0 + H * c) + '" class="c14-g"/>';
+    for (let y = 0; y <= H; y++) s += '<line x1="' + X0 + '" y1="' + (Y0 + y * c) + '" x2="' + (X0 + W * c) + '" y2="' + (Y0 + y * c) + '" class="c14-g"/>';
+    figs.forEach((f) => { f.C.forEach(([x, y]) => { s += '<rect x="' + (X0 + (x + f.dx) * c) + '" y="' + (Y0 + y * c) + '" width="' + c + '" height="' + c + '" class="c14-on" data-f="' + f.nom + '" style="fill:' + f.coul + '"/>'; });
+      if (f.nom !== '-') { const [x, y] = f.C.reduce((a, b) => (b[1] < a[1] || (b[1] === a[1] && b[0] < a[0]) ? b : a)); s += '<text x="' + (X0 + (x + f.dx) * c + c / 2) + '" y="' + (Y0 + y * c + 15) + '" text-anchor="middle" class="c14-nom">' + f.nom + '</text>'; } });
+    if (unite) s += '<line x1="' + (X0 + (W - 3) * c) + '" y1="' + (Y0 + H * c + 12) + '" x2="' + (X0 + (W - 2) * c) + '" y2="' + (Y0 + H * c + 12) + '" class="c14-u"/><text x="' + (X0 + (W - 1.7) * c) + '" y="' + (Y0 + H * c + 16) + '" class="c14-ut">1 u.l.</text>' +
+      '<rect x="' + (X0 + 0 * c) + '" y="' + (Y0 + H * c + 4) + '" width="' + c + '" height="' + c + '" class="c14-ua"/><text x="' + (X0 + c + 5) + '" y="' + (Y0 + H * c + 20) + '" class="c14-ut">1 u.a.</text>';
+    return '<svg class="fig geo6 c14" viewBox="0 0 ' + (W * c + 16) + ' ' + (H * c + 16 + (unite ? 26 : 0)) + '" role="img" aria-label="Figures sur un quadrillage">' + s + '</svg>';
+  }
+  function a14Comptage(quoi, niv) {
+    const n = niv === 1 ? rnd(4, 8) : rnd(7, 13), C = poly14(n, 8, 6); if (!C) return a14Comptage(quoi, niv);
+    const v = quoi === 'aire' ? C.length : perim14(C);
+    return fnQ('Quel est ' + (quoi === 'aire' ? 'l’<strong>aire</strong> de la figure (en unités d’aire, u.a.)' : 'le <strong>périmètre</strong> de la figure (en unités de longueur, u.l.)') + ' ?</p>' + grille14([{ C, dx: 0, nom: '-', coul: pick(COUL14) }], 8, 6, true) + '<p class="txt">', Q(v),
+      quoi === 'aire' ? 'L’aire : on compte les carreaux à l’intérieur de la figure.' : 'Le périmètre : on fait le tour de la figure et on compte les côtés de carreaux sur le bord.',
+      [{ m: quoi === 'aire' ? 'La figure contient ' + v + ' carreaux : aire = ' + v + ' u.a.' : 'En faisant le tour, on compte ' + v + ' côtés de carreau : P = ' + v + ' u.l.' }], 'a14-' + quoi, { prefixe: quoi === 'aire' ? 'A = ' : 'P = ', suffixe: quoi === 'aire' ? 'u.a.' : 'u.l.' });
+  }
+  const a14Aire1 = () => a14Comptage('aire', 1), a14Aire2 = () => a14Comptage('aire', 2), a14Per1 = () => a14Comptage('perim', 1), a14Per2 = () => a14Comptage('perim', 2);
+  function a14Comparer() {
+    let C1, C2, essais = 0; const cible = pick(['aire', 'perim', 'les2', 'aucun']);
+    do { C1 = poly14(rnd(5, 9), 6, 5); C2 = poly14(rnd(5, 9), 6, 5); essais++;
+      if (!C1 || !C2) continue; const a = C1.length === C2.length, p = perim14(C1) === perim14(C2), cat = a && p ? 'les2' : a ? 'aire' : p ? 'perim' : 'aucun';
+      if (cat === cible && JSON.stringify(C1.slice().sort()) !== JSON.stringify(C2.slice().sort())) break; } while (essais < 3000);
+    const a = C1.length === C2.length, p = perim14(C1) === perim14(C2), cat = a && p ? 'les2' : a ? 'aire' : p ? 'perim' : 'aucun';
+    const T = { les2: 'La même aire et le même périmètre', aire: 'La même aire seulement', perim: 'Le même périmètre seulement', aucun: 'Ni la même aire, ni le même périmètre' };
+    return qcmUniq('a14-comparer', 'Compare les figures A et B.</p>' + grille14([{ C: C1, dx: 0, nom: 'A', coul: COUL14[0] }, { C: C2, dx: 7, nom: 'B', coul: COUL14[1] }], 13, 5, false) + '<p class="txt">', T[cat], Object.keys(T).filter((x) => x !== cat).map((x) => T[x]),
+      'On compte les carreaux (aire) et les côtés du bord (périmètre) de chaque figure.', [{ m: 'A : aire ' + C1.length + ' u.a., périmètre ' + perim14(C1) + ' u.l.' }, { m: 'B : aire ' + C2.length + ' u.a., périmètre ' + perim14(C2) + ' u.l.' }], 'Choisis :');
+  }
+  // --- formules : périmètres ---
+  const arr2 = (x) => Math.round(x * 100), pi14 = (x) => [arr2(x), 2];
+  function a14PerForm(niv) {
+    const cas = niv === 1 ? rnd(1, 3) : niv === 2 ? rnd(2, 5) : rnd(4, 7);
+    if (cas === 1) { const c = nb8(1, 12, rnd(0, 1)), r = mul8(ent8(4), c);
+      return nbQ8('Quel est le périmètre d’un <strong>carré</strong> de côté ' + dS(c) + ' cm ?', r, 'Carré : P = 4 × côté.', [{ m: 'P = 4 × ' + dS(c) + ' = ' + dS(r) + ' cm' }], 'a14-pf', { prefixe: 'P = ', suffixe: 'cm' }); }
+    if (cas === 2) { const L = nb8(2, 15, rnd(0, 1)), l = nb8(1, 8, rnd(0, 1)); if (l[0] / P10(l[1]) >= L[0] / P10(L[1])) return a14PerForm(niv); const r = mul8(ent8(2), add8(L, l));
+      return nbQ8('Quel est le périmètre d’un <strong>rectangle</strong> de longueur ' + dS(L) + ' cm et de largeur ' + dS(l) + ' cm ?', r, 'Rectangle : P = 2 × (L + l).', [{ m: 'P = 2 × (' + dS(L) + ' + ' + dS(l) + ') = ' + dS(r) + ' cm' }], 'a14-pf', { prefixe: 'P = ', suffixe: 'cm' }); }
+    if (cas === 3) { const k = rnd(3, 5), cs = Array.from({ length: k }, () => nb8(1, 6, rnd(0, 1))), r = cs.reduce(add8);
+      return nbQ8('Les côtés d’un polygone mesurent ' + cs.map(dS).join(' cm, ') + ' cm. Quel est son périmètre ?', r, 'Le périmètre est la longueur du tour : on additionne tous les côtés.', [{ m: 'P = ' + cs.map(dS).join(' + ') + ' = ' + dS(r) + ' cm' }], 'a14-pf', { prefixe: 'P = ', suffixe: 'cm' }); }
+    if (cas === 4 || cas === 5) { const rayon = cas === 4, v = nb8(1, 9, rnd(0, 1)), d = rayon ? mul8(ent8(2), v) : v, P = pi14(Math.PI * d[0] / P10(d[1]));
+      return nbQ8('Un cercle a pour ' + (rayon ? 'rayon ' : 'diamètre ') + dS(v) + ' cm. Donne son périmètre <strong>arrondi au centième</strong> (utilise la touche π de la calculatrice).', P,
+        'Périmètre d’un cercle : P = π × diamètre = π × 2 × rayon.', [{ m: 'P = π × ' + (rayon ? '2 × ' + dS(v) : dS(v)) + ' = ' + dS(d) + 'π ≈ ' + dS(P) + ' cm' }], 'a14-pcercle', { prefixe: 'P ≈ ', suffixe: 'cm' }); }
+    if (cas === 6) { const rr = rnd(2, 9), D = 2 * rr; const bon = D + 'π cm', autres = [rr + 'π cm', (rr * rr) + 'π cm', (D + 3.14).toFixed(2).replace('.', ',') + ' cm'];
+      return qcmUniq('a14-exact', 'Quelle est la <strong>valeur exacte</strong> du périmètre d’un cercle de rayon ' + rr + ' cm ?', bon, autres, 'P = π × 2 × rayon : la valeur exacte s’écrit avec π.', [{ m: 'P = π × 2 × ' + rr + ' = ' + D + 'π cm (≈ ' + dS(pi14(Math.PI * D)) + ' cm)' }], 'Choisis :'); }
+    const L = ent8(rnd(3, 9)), lmm = rnd(15, 29); const r = mul8(ent8(2), add8(L, [lmm, 1]));
+    return nbQ8('Un rectangle a pour longueur ' + dS(L) + ' cm et pour largeur ' + lmm + ' mm. Quel est son périmètre <strong>en cm</strong> ?', r, 'On met d’abord les longueurs dans la même unité.', [{ m: lmm + ' mm = ' + dS([lmm, 1]) + ' cm' }, { m: 'P = 2 × (' + dS(L) + ' + ' + dS([lmm, 1]) + ') = ' + dS(r) + ' cm' }], 'a14-pf', { prefixe: 'P = ', suffixe: 'cm' });
+  }
+  const a14PF1 = () => a14PerForm(1), a14PF2 = () => a14PerForm(2), a14PF3 = () => a14PerForm(3);
+  function a14Corde() {
+    const [obj, D, u] = pick([['un ballon de basket', [248, 1], 'cm'], ['la tour Crayon de la Part-Dieu', [44, 0], 'm'], ['la Terre', [12472, 0], 'km']]);
+    return nbQ8('On enroule une corde autour de ' + obj + ' (diamètre ' + dS(D) + ' ' + u + '). Puis on veut une corde suspendue <strong>1 m au-dessus</strong>, tout autour. De combien de mètres faut-il allonger la corde (arrondi au centième) ?', [arr2(2 * Math.PI), 2],
+      'Le diamètre augmente de 2 m (1 m de chaque côté) : la corde augmente de π × 2 m… quelle que soit la taille de l’objet !', [{ m: 'Nouveau diamètre = D + 2 m, donc nouvelle corde = π × (D + 2) = π × D + 2π.' }, { m: 'On allonge de 2π ≈ 6,28 m (même pour la Terre !).' }], 'a14-corde', { suffixe: 'm' });
+  }
+  // --- formules : aires ---
+  function a14AireForm(niv) {
+    const cas = niv === 1 ? rnd(1, 2) : niv === 2 ? rnd(2, 4) : rnd(3, 6);
+    if (cas === 1) { const c = nb8(1, 12, rnd(0, 1)), r = mul8(c, c);
+      return nbQ8('Quelle est l’aire d’un <strong>carré</strong> de côté ' + dS(c) + ' cm ?', r, 'Carré : A = côté × côté.', [{ m: 'A = ' + dS(c) + ' × ' + dS(c) + ' = ' + dS(r) + ' cm²' }], 'a14-af', { prefixe: 'A = ', suffixe: 'cm²' }); }
+    if (cas === 2) { const L = nb8(2, 15, rnd(0, 1)), l = nb8(1, 8, rnd(0, 1)), r = mul8(L, l);
+      return nbQ8('Quelle est l’aire d’un <strong>rectangle</strong> de longueur ' + dS(L) + ' cm et de largeur ' + dS(l) + ' cm ?', r, 'Rectangle : A = L × l.', [{ m: 'A = ' + dS(L) + ' × ' + dS(l) + ' = ' + dS(r) + ' cm²' }], 'a14-af', { prefixe: 'A = ', suffixe: 'cm²' }); }
+    if (cas === 3) { const a = ent8(rnd(2, 12)), b = ent8(rnd(2, 12)), r = div12(mul8(a, b), 2);
+      return nbQ8('Un <strong>triangle rectangle</strong> a ses côtés de l’angle droit qui mesurent ' + dS(a) + ' cm et ' + dS(b) + ' cm. Quelle est son aire ?', r, 'Triangle rectangle : A = (a × b) : 2 (c’est la moitié d’un rectangle).', [{ m: 'A = (' + dS(a) + ' × ' + dS(b) + ') : 2 = ' + dS(r) + ' cm²' }], 'a14-af', { prefixe: 'A = ', suffixe: 'cm²' }); }
+    if (cas === 4) { const c = nb8(2, 12, rnd(0, 1)), h = ent8(rnd(2, 10)), r = div12(mul8(c, h), 2);
+      return nbQ8('Un <strong>triangle</strong> a un côté de ' + dS(c) + ' cm et la hauteur relative à ce côté mesure ' + dS(h) + ' cm. Quelle est son aire ?', r, 'Triangle : A = (côté × hauteur) : 2.', [{ m: 'A = (' + dS(c) + ' × ' + dS(h) + ') : 2 = ' + dS(r) + ' cm²' }], 'a14-af', { prefixe: 'A = ', suffixe: 'cm²' }); }
+    if (cas === 5) { const R = nb8(1, 9, rnd(0, 1)), A = pi14(Math.PI * Math.pow(R[0] / P10(R[1]), 2));
+      return nbQ8('Quelle est l’aire d’un <strong>disque</strong> de rayon ' + dS(R) + ' cm, <strong>arrondie au centième</strong> ?', A, 'Disque : A = π × R × R.', [{ m: 'A = π × ' + dS(R) + ' × ' + dS(R) + ' ≈ ' + dS(A) + ' cm²' }], 'a14-disque', { prefixe: 'A ≈ ', suffixe: 'cm²' }); }
+    const L = ent8(rnd(4, 12)), l = ent8(rnd(2, 8)), c = ent8(rnd(1, Math.min(L[0], l[0]) - 1 || 1)), r = sub8(mul8(L, l), mul8(c, c));
+    if (c[0] < 1 || c[0] >= l[0]) return a14AireForm(niv);
+    return nbQ8('Dans un rectangle de ' + dS(L) + ' cm sur ' + dS(l) + ' cm, on découpe un carré de ' + dS(c) + ' cm de côté dans un coin. Quelle est l’aire de la figure restante ?', r, 'On calcule l’aire du rectangle, puis on enlève l’aire du carré.', [{ m: dS(L) + ' × ' + dS(l) + ' − ' + dS(c) + ' × ' + dS(c) + ' = ' + dS(r) + ' cm²' }], 'a14-af', { prefixe: 'A = ', suffixe: 'cm²' });
+  }
+  const a14AF1 = () => a14AireForm(1), a14AF2 = () => a14AireForm(2), a14AF3 = () => a14AireForm(3);
+  const BOSS_6E_11 = {
+    arpenteur: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Géant du Quadrillage">' +
+      '<rect x="22" y="22" width="88" height="88" rx="10" fill="#d6336c" stroke="#fff" stroke-width="3"/><path d="M44 22 V110 M66 22 V110 M88 22 V110 M22 44 H110 M22 66 H110 M22 88 H110" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>' +
+      '<circle cx="50" cy="56" r="9" fill="#fff"/><circle cx="82" cy="56" r="9" fill="#fff"/><circle cx="51" cy="57" r="4" fill="#22223b"/><circle cx="81" cy="57" r="4" fill="#22223b"/>' +
+      '<path d="M48 84 q18 12 36 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="116" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#ffb703">π</text><text x="14" y="126" font-size="12" font-weight="900" fill="#ffb703">cm²</text></svg>'
+  };
+  const A14 = { aire1: a14Aire1, aire2: a14Aire2, per1: a14Per1, per2: a14Per2, comparer: a14Comparer, pf1: a14PF1, pf2: a14PF2, pf3: a14PF3, corde: a14Corde, af1: a14AF1, af2: a14AF2, af3: a14AF3 };
+  THEMES.push({
+    id: 'perimetres-aires-6e', classes: ['6e'], domaine: 'Grandeurs et mesures', titre: 'Périmètres et aires',
+    resume: 'Périmètre et aire par comptage sur quadrillage ; formules du carré, du rectangle, du triangle, du cercle et du disque.', consigne: 'Périmètres et aires',
+    niveaux: [
+      { nom: 'Par comptage', gen: () => pick([A14.aire1, A14.aire2, A14.per1, A14.per2, A14.comparer])() },
+      { nom: 'Formules des périmètres', gen: () => pick([A14.pf1, A14.pf2, A14.pf2, A14.pf3])() },
+      { nom: 'Formules des aires', gen: () => pick([A14.af1, A14.af2, A14.af3, A14.af3, A14.corde])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'perimetres-aires-6e').cours = { base: p('Périmètre : la longueur du tour de la figure. Aire : la mesure de la surface intérieure (on compte les carreaux).'),
+    niv: { 2: p('Carré : P = 4 × c. Rectangle : P = 2 × (L + l). Cercle : P = π × diamètre = π × 2 × rayon.'), 3: p('Carré : A = c × c. Rectangle : A = L × l. Triangle : A = (côté × hauteur) : 2. Disque : A = π × R × R.') } };
+
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -5290,12 +5396,17 @@
       { nom: 'Les pourcentages', tiers: [[F12.p1], [F12.p2, P13.pct1], [F12.p3, P13.pct2]] },
       { nom: 'Les échelles', tiers: [[P13.ech1], [P13.ech1, P13.ech3], [P13.ech2, P13.ech3]] }],
       boss: { nom: 'Le Marchand des Soldes', svg: 'soldes', replique: '« −20 %, puis −10 %… Mes prix fondent ! Sauras-tu calculer ce que tu paies vraiment ? »' } },
-    { id: 'c13', num: 14, dom: 'donnees', nom: 'Périmètres et aires', sous: 'Formules, figures usuelles' }] };
+    { id: 'c13', num: 14, dom: 'donnees', nom: 'Périmètres et aires', sous: 'Quadrillage, formules, π', lien: 'perimetres-aires-6e', missions: [
+      { nom: 'Compter sur le quadrillage', intro: 'Le périmètre, c’est le tour de la figure ; l’aire, c’est la surface à l’intérieur.', tiers: [[A14.aire1, A14.per1], [A14.aire2, A14.per2], [A14.per2, A14.comparer]] },
+      { nom: 'Même aire ? Même périmètre ?', tiers: [[A14.aire1, A14.per1], [A14.comparer, A14.per2], [A14.comparer]] },
+      { nom: 'Formules des périmètres', intro: 'Pour le cercle : P = π × diamètre. Utilise la touche π de la calculatrice.', tiers: [[A14.pf1], [A14.pf1, A14.pf2], [A14.pf2, A14.pf3, A14.corde]] },
+      { nom: 'Formules des aires', tiers: [[A14.af1], [A14.af1, A14.af2], [A14.af2, A14.af3]] }],
+      boss: { nom: 'Le Géant du Quadrillage', svg: 'arpenteur', replique: '« Je mesure tout : mon tour, ma surface… et même π ! Sauras-tu me mesurer ? »' } }] };
   // Règles de chaque niveau : plus douces en 6e (et 5e) pour entrer dans le jeu
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7, BOSS_6E_8, BOSS_6E_9, BOSS_6E_10), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7, BOSS_6E_8, BOSS_6E_9, BOSS_6E_10, BOSS_6E_11), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });
