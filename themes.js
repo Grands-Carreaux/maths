@@ -3729,6 +3729,206 @@
       '<circle cx="48" cy="48" r="12" fill="#fff"/><circle cx="84" cy="48" r="12" fill="#fff"/><circle cx="51" cy="50" r="5.5" fill="#22223b"/><circle cx="81" cy="50" r="5.5" fill="#22223b"/>' +
       '<path d="M36 30 l10 6 M96 30 l-10 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M14 74 L2 62 M118 74 L130 62" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'
   };
+  /* =====================================================================
+     6e · CHAPITRE 2 : OBJETS GÉOMÉTRIQUES (île 2) ; PERPENDICULAIRES ET PARALLÈLES (île 4)
+     ===================================================================== */
+  const LETTRES_G = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'U'];
+  const nomsG = (n) => shuffle(LETTRES_G.slice()).slice(0, n);
+  const svgG = (w, h, corps, label) => '<svg class="fig geo6" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + (label || 'Figure') + '">' + corps + '</svg>';
+  const croix6 = (x, y) => '<path d="M' + (x - 4) + ' ' + (y - 4) + ' l8 8 m0 -8 l-8 8" class="g6-croix"/>';
+  const etiq = (x, y, t, dx, dy) => '<text x="' + (x + (dx || 0)) + '" y="' + (y + (dy == null ? -9 : dy)) + '" text-anchor="middle" class="g6-nom">' + t + '</text>';
+  // droite passant par P de direction u, coupée au cadre
+  function coupe6(P, u, x0, y0, x1, y1) {
+    let tmin = -1e9, tmax = 1e9;
+    [[u[0], P[0], x0, x1], [u[1], P[1], y0, y1]].forEach(([d, p, a, b]) => { if (Math.abs(d) < 1e-9) return; const t1 = (a - p) / d, t2 = (b - p) / d; tmin = Math.max(tmin, Math.min(t1, t2)); tmax = Math.min(tmax, Math.max(t1, t2)); });
+    return [[P[0] + tmin * u[0], P[1] + tmin * u[1]], [P[0] + tmax * u[0], P[1] + tmax * u[1]]];
+  }
+  const ligne6 = (A, B, cls) => '<line x1="' + A[0].toFixed(1) + '" y1="' + A[1].toFixed(1) + '" x2="' + B[0].toFixed(1) + '" y2="' + B[1].toFixed(1) + '" class="' + cls + '"/>';
+  const angleDroit = (I, u, v, s) => { s = s || 10; const a = [I[0] + u[0] * s, I[1] + u[1] * s], b = [I[0] + (u[0] + v[0]) * s, I[1] + (u[1] + v[1]) * s], c = [I[0] + v[0] * s, I[1] + v[1] * s];
+    return '<path d="M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' L' + b[0].toFixed(1) + ' ' + b[1].toFixed(1) + ' L' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + '" class="g6-code"/>'; };
+  const unit6 = (deg) => [Math.cos(deg * Math.PI / 180), -Math.sin(deg * Math.PI / 180)];
+  // Une droite avec des points (abscisses t sur la droite) : ensembles désignés par [XY], [XY), (XY)
+  const ensemble6 = (type, a, b) => (type === 'seg' ? [Math.min(a, b), Math.max(a, b)] : type === 'dd' ? (b > a ? [a, Infinity] : [-Infinity, a]) : [-Infinity, Infinity]);
+  const memeEns = (e, f) => e[0] === f[0] && e[1] === f[1];
+  const notation = (type, X, Y) => (type === 'seg' ? '[' + X + Y + ']' : type === 'dd' ? '[' + X + Y + ')' : '(' + X + Y + ')');
+  function figureLigne(noms, ts, gras, deg) {
+    const W = 320, H = 90, u = unit6(deg), C = [160, 50], P = (t) => [C[0] + t * u[0], C[1] + t * u[1]];
+    const [E0, E1] = coupe6(C, u, 12, 12, W - 12, H - 6);
+    let s = ligne6(E0, E1, 'g6-fin');
+    if (gras) { const [a, b] = gras; const A = a === -Infinity ? (u[0] > 0 ? E0 : E1) : P(a), B = b === Infinity ? (u[0] > 0 ? E1 : E0) : P(b); s += ligne6(A, B, 'g6-gras'); }
+    noms.forEach((n, i) => { const p = P(ts[i]); s += '<line x1="' + p[0] + '" y1="' + (p[1] - 6) + '" x2="' + p[0] + '" y2="' + (p[1] + 6) + '" class="g6-trait"/>' + etiq(p[0], p[1], n, 0, -11); });
+    return svgG(W, H, s, 'Une droite et des points');
+  }
+  function geoNommer() { // la partie en gras : segment, demi-droite ou droite ?
+    const n = rnd(3, 4), noms = nomsG(n), ts = [-110, -40, 30, 100].slice(0, n).map((t, i) => t + (n === 3 ? 20 * i : 0));
+    const type = pick(['seg', 'seg', 'dd', 'dd', 'dr']); let i, j; do { i = rnd(0, n - 1); j = rnd(0, n - 1); } while (i === j);
+    const vrai = ensemble6(type, ts[i], ts[j]);
+    const tous = []; ['seg', 'dd', 'dr'].forEach((ty) => { for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (a !== b) tous.push({ nom: notation(ty, noms[a], noms[b]), e: ensemble6(ty, ts[a], ts[b]) }); });
+    const bons = tous.filter((x) => memeEns(x.e, vrai)), faux = shuffle(tous.filter((x) => !memeEns(x.e, vrai)));
+    const bon = pick(bons).nom, autres = [];
+    faux.forEach((x) => { if (autres.length < 3 && !autres.includes(x.nom) && (autres.length < 2 ? x.nom.slice(1, 3) === bon.slice(1, 3) || x.nom.slice(1, 3) === bon[2] + bon[1] : true)) autres.push(x.nom); });
+    faux.forEach((x) => { if (autres.length < 3 && !autres.includes(x.nom)) autres.push(x.nom); });
+    const def = { seg: 'un segment : il s’arrête aux deux points (crochets des deux côtés).', dd: 'une demi-droite : elle part d’un point (son origine, crochet) et continue sans fin de l’autre côté (parenthèse).', dr: 'une droite : elle continue sans fin des deux côtés (parenthèses).' }[type];
+    return qcmUniq('g6-nommer', 'Comment peut-on nommer la partie tracée en <strong>gras</strong> ?</p>' + figureLigne(noms, ts, vrai, rnd(-12, 12)) + '<p class="txt">', bon, autres,
+      'Segment [AB] : limité par deux points. Demi-droite [AB) : commence en A et passe par B. Droite (AB) : sans fin des deux côtés.', [{ m: 'La partie en gras est ' + def }, { m: 'On peut l’écrire ' + bons.map((x) => x.nom).slice(0, 3).join(' ou ') + '.' }], 'Choisis :');
+  }
+  function geoAppartient() {
+    if (Math.random() < 0.55) { // points sur une même droite
+      const n = 3, noms = nomsG(n), ts = [-100, 0, 100].map((t) => t + rnd(-15, 15));
+      const type = pick(['seg', 'dd', 'dr', 'seg', 'dd']); let x, a, b; do { x = rnd(0, 2); a = rnd(0, 2); b = rnd(0, 2); } while (a === b);
+      const e = ensemble6(type, ts[a], ts[b]), dans = ts[x] >= e[0] && ts[x] <= e[1], obj = notation(type, noms[a], noms[b]);
+      return qcmUniq('g6-appartient', 'Complète avec ∈ ou ∉ : <strong>' + noms[x] + ' … ' + obj + '</strong></p>' + figureLigne(noms, ts, null, rnd(-8, 8)) + '<p class="txt">', dans ? '∈' : '∉', [dans ? '∉' : '∈'],
+        '∈ veut dire « appartient à » : le point est sur l’objet. ∉ veut dire « n’appartient pas à ».', [{ m: obj + ' est ' + { seg: 'le segment', dd: 'la demi-droite', dr: 'la droite' }[type] + ' ; ' + noms[x] + (dans ? ' est dessus : ' + noms[x] + ' ∈ ' + obj : ' n’est pas dessus : ' + noms[x] + ' ∉ ' + obj) }], 'Choisis le bon signe :');
+    }
+    // deux droites qui se coupent en I
+    const [I, A, B, C, D] = nomsG(5), a1 = rnd(10, 35), a2 = a1 + rnd(55, 110), u = unit6(a1), v = unit6(a2), O = [160, 95];
+    const pts = { [I]: [0, 0], [A]: [1, -rnd(70, 110)], [B]: [1, rnd(70, 110)], [C]: [2, -rnd(50, 80)], [D]: [2, rnd(50, 80)] }; // [droite, t]
+    const pos = (k) => { const [l, t] = pts[k]; const w = l === 2 ? v : u; return [O[0] + t * w[0], O[1] + t * w[1]]; };
+    const [E0, E1] = coupe6(O, u, 10, 10, 310, 180), [F0, F1] = coupe6(O, v, 10, 10, 310, 180);
+    let s = ligne6(E0, E1, 'g6-fin') + ligne6(F0, F1, 'g6-fin');
+    Object.keys(pts).forEach((k) => { const p = pos(k); s += croix6(p[0], p[1]) + etiq(p[0], p[1], k, 10, -6); });
+    const sur = (k, l) => k === I || pts[k][0] === l;
+    const objets = [[A, B, 1], [B, A, 1], [A, I, 1], [I, B, 1], [C, D, 2], [D, C, 2], [I, C, 2], [C, I, 2], [A, B, 1]];
+    const [X, Y, l] = pick(objets), type = pick(['seg', 'dd', 'dr']), x = pick([I, A, B, C, D].filter((k) => k !== X && k !== Y));
+    const tX = pts[X][1], tY = pts[Y][1], e = ensemble6(type, tX, tY), dans = sur(x, l) && (x === I ? 0 : pts[x][1]) >= e[0] && (x === I ? 0 : pts[x][1]) <= e[1];
+    const obj = notation(type, X, Y);
+    return qcmUniq('g6-appartient2', 'Complète avec ∈ ou ∉ : <strong>' + x + ' … ' + obj + '</strong></p>' + svgG(320, 190, s, 'Deux droites sécantes') + '<p class="txt">', dans ? '∈' : '∉', [dans ? '∉' : '∈'],
+      'On repère l’objet ' + obj + ' sur la figure, puis on regarde si le point ' + x + ' est dessus.', [{ m: dans ? x + ' est sur ' + obj + ' : ' + x + ' ∈ ' + obj : x + ' n’est pas sur ' + obj + ' : ' + x + ' ∉ ' + obj }], 'Choisis le bon signe :');
+  }
+  function geoIntersection() {
+    const [I, A, B, C, D, E] = nomsG(6), a1 = rnd(5, 30), a2 = a1 + rnd(60, 110), u = unit6(a1), v = unit6(a2), O = [150 + rnd(-20, 20), 95];
+    const sur = (w, t) => [O[0] + t * w[0], O[1] + t * w[1]]; // un seul paramètre t : le point est exactement sur la droite
+    const P = { [I]: O, [A]: sur(u, -rnd(80, 110)), [B]: sur(u, rnd(70, 100)), [C]: sur(v, -rnd(55, 75)), [D]: sur(v, rnd(50, 70)) };
+    // E : hors des deux droites (au moins 18 px de chacune)
+    const dist = (M, w) => Math.abs((M[0] - O[0]) * w[1] - (M[1] - O[1]) * w[0]);
+    let Ep; do { Ep = [rnd(30, 290), rnd(25, 170)]; } while (dist(Ep, u) < 18 || dist(Ep, v) < 18 || Object.values(P).some((M) => Math.hypot(M[0] - Ep[0], M[1] - Ep[1]) < 30));
+    P[E] = Ep;
+    const [E0, E1] = coupe6(O, u, 10, 10, 310, 180), [F0, F1] = coupe6(O, v, 10, 10, 310, 180);
+    let s = ligne6(E0, E1, 'g6-fin') + ligne6(F0, F1, 'g6-fin');
+    Object.keys(P).forEach((k) => { s += croix6(P[k][0], P[k][1]) + etiq(P[k][0], P[k][1], k, 10, -6); });
+    const fig = '</p>' + svgG(320, 190, s, 'Deux droites et des points') + '<p class="txt">';
+    if (Math.random() < 0.5) return qcmUniq('g6-intersection', 'Quel est le <strong>point d’intersection</strong> des droites (' + A + B + ') et (' + C + D + ') ?' + fig, I, [E, A, D],
+      'Le point d’intersection de deux droites est le point commun aux deux droites.', [{ m: I + ' est à la fois sur (' + A + B + ') et sur (' + C + D + ') : c’est leur point d’intersection.' }], 'Choisis :');
+    const cas = rnd(1, 3), trio = cas === 1 ? [A, I, B] : cas === 2 ? [C, D, I] : pick([[A, I, C], [A, E, B], [C, I, B]]), ali = cas <= 2;
+    return qcmUniq('g6-alignes', 'Les points <strong>' + shuffle(trio.slice()).join(', ') + '</strong> sont-ils alignés ?' + fig, ali ? 'Oui' : 'Non', [ali ? 'Non' : 'Oui'],
+      'Des points sont alignés lorsqu’ils appartiennent à la même droite.', [{ m: ali ? 'Ils sont tous sur la même droite : ils sont alignés.' : 'Il n’existe pas de droite qui passe par les trois points : ils ne sont pas alignés.' }], 'Ta réponse :');
+  }
+  const VOCAB_G = [
+    ['Une portion de droite limitée par <strong>deux points</strong> est…', 'un segment', ['une demi-droite', 'une droite', 'un point']],
+    ['Une portion de droite limitée par <strong>un seul point</strong> est…', 'une demi-droite', ['un segment', 'une droite', 'un cercle']],
+    ['Le nom d’une <strong>droite</strong> s’écrit…', 'entre parenthèses : (AB)', ['entre crochets : [AB]', 'avec un crochet et une parenthèse : [AB)', 'sans rien : AB']],
+    ['Le nom d’un <strong>segment</strong> s’écrit…', 'entre crochets : [AB]', ['entre parenthèses : (AB)', 'avec un crochet et une parenthèse : [AB)', 'sans rien : AB']],
+    ['Par deux points distincts, il passe…', 'une seule droite', ['deux droites', 'aucune droite', 'une infinité de droites']],
+    ['Les deux points qui limitent un segment s’appellent…', 'ses extrémités', ['ses origines', 'ses milieux', 'ses sommets']],
+    ['Le point où commence une demi-droite s’appelle…', 'son origine', ['son extrémité', 'son milieu', 'son sommet']],
+    ['Que signifie le symbole <strong>∈</strong> ?', 'appartient à', ['n’appartient pas à', 'est parallèle à', 'est perpendiculaire à']],
+    ['Des points sont <strong>alignés</strong> lorsque…', 'ils appartiennent à une même droite', ['ils sont à la même distance', 'ils ont la même lettre', 'ils forment un triangle']],
+    ['Une droite a-t-elle une longueur ?', 'Non : elle se prolonge sans fin', ['Oui : elle mesure 10 cm', 'Oui : la distance entre ses deux points', 'Seulement si elle est tracée en rouge']],
+    ['Le point commun à deux droites s’appelle…', 'leur point d’intersection', ['leur origine', 'leur milieu', 'leur extrémité']]
+  ];
+  const geoVocab = () => { const [e, b, a] = pick(VOCAB_G); return qcmUniq('g6-vocab', e, b, a, 'Revois le tableau du cours : point, droite, segment, demi-droite.', [{ m: 'Réponse : ' + b + '.' }], 'Choisis :'); };
+
+  // île 4 : droites sécantes, parallèles, perpendiculaires
+  function deuxDroites(nat) { // renvoie le dessin de (d) et (d')
+    const a = rnd(-25, 25), u = unit6(a); let s, b;
+    if (nat === 'para') { const n = unit6(a + 90), O1 = [160 - 45 * n[0], 95 - 45 * n[1]], O2 = [160 + 45 * n[0], 95 + 45 * n[1]];
+      const [A0, A1] = coupe6(O1, u, 20, 15, 300, 175), [B0, B1] = coupe6(O2, u, 20, 15, 300, 175);
+      s = ligne6(A0, A1, 'g6-noir') + ligne6(B0, B1, 'g6-noir') + '<text x="' + (A1[0] - 4) + '" y="' + (A1[1] - 6) + '" text-anchor="end" class="g6-nomd">(d)</text><text x="' + (B1[0] - 4) + '" y="' + (B1[1] - 6) + '" text-anchor="end" class="g6-nomd">(d’)</text>'; }
+    else { b = nat === 'perp' ? a + 90 : a + pick([rnd(30, 60), rnd(120, 150)]); const v = unit6(b), O = [160 + rnd(-30, 30), 95];
+      const [A0, A1] = coupe6(O, u, 20, 15, 300, 175), [B0, B1] = coupe6(O, v, 20, 15, 300, 175);
+      s = ligne6(A0, A1, 'g6-noir') + ligne6(B0, B1, 'g6-noir') + (nat === 'perp' ? angleDroit(O, u, v, 12) : '') +
+        '<text x="' + (A1[0] - 4) + '" y="' + (A1[1] - 6) + '" text-anchor="end" class="g6-nomd">(d)</text><text x="' + (B0[1] < B1[1] ? B0[0] + 6 : B1[0] + 6) + '" y="' + (Math.min(B0[1], B1[1]) + 14) + '" class="g6-nomd">(d’)</text>'; }
+    return svgG(320, 190, s, 'Deux droites');
+  }
+  function perpNature() {
+    const nat = pick(['para', 'perp', 'sec']);
+    const rep = { para: 'parallèles', perp: 'perpendiculaires', sec: 'sécantes (non perpendiculaires)' }[nat];
+    return qcmUniq('p6-nature', 'Les droites (d) et (d’) sont…</p>' + deuxDroites(nat) + '<p class="txt">', rep, ['parallèles', 'perpendiculaires', 'sécantes (non perpendiculaires)'].filter((x) => x !== rep),
+      'Sécantes : elles ont un point d’intersection. Perpendiculaires : sécantes en formant un angle droit (codé par un petit carré). Parallèles : elles ne sont pas sécantes.',
+      [{ m: { para: 'Elles ne se coupent pas : elles sont parallèles, on note (d) // (d’).', perp: 'Elles se coupent en formant un angle droit (le codage) : elles sont perpendiculaires, on note (d) ⊥ (d’).', sec: 'Elles se coupent, mais sans angle droit codé : elles sont sécantes.' }[nat] }], 'Choisis :');
+  }
+  function perpNotation() {
+    const t = rnd(1, 3);
+    if (t === 1) { const nat = pick(['para', 'perp']); return qcmUniq('p6-notation', 'Quelle phrase est vraie pour cette figure ?</p>' + deuxDroites(nat) + '<p class="txt">', nat === 'para' ? '(d) // (d’)' : '(d) ⊥ (d’)', [nat === 'para' ? '(d) ⊥ (d’)' : '(d) // (d’)', '(d) ∈ (d’)', '(d) = (d’)'],
+      '// se lit « est parallèle à » ; ⊥ se lit « est perpendiculaire à ».', [{ m: nat === 'para' ? 'Les droites sont parallèles : (d) // (d’).' : 'Les droites sont perpendiculaires : (d) ⊥ (d’).' }], 'Choisis :'); }
+    const [x, y] = pick([['d', 'd’'], ['AB', 'CD'], ['d₁', 'd₂'], ['EF', 'GH']]), perp = Math.random() < 0.5;
+    if (t === 2) return qcmUniq('p6-notation', 'Écris avec un symbole : « les droites (' + x + ') et (' + y + ') sont ' + (perp ? 'perpendiculaires' : 'parallèles') + ' ».', '(' + x + ') ' + (perp ? '⊥' : '//') + ' (' + y + ')', ['(' + x + ') ' + (perp ? '//' : '⊥') + ' (' + y + ')', '(' + x + ') ∈ (' + y + ')', '[' + x + '] ' + (perp ? '⊥' : '//') + ' [' + y + ']'],
+      '// : « est parallèle à ». ⊥ : « est perpendiculaire à ». Une droite s’écrit entre parenthèses.', [{ m: '(' + x + ') ' + (perp ? '⊥' : '//') + ' (' + y + ')' }], 'Choisis :');
+    return qcmUniq('p6-notation', 'Que signifie <strong>(' + x + ') ' + (perp ? '⊥' : '//') + ' (' + y + ')</strong> ?', 'Les droites (' + x + ') et (' + y + ') sont ' + (perp ? 'perpendiculaires' : 'parallèles') + '.', ['Les droites (' + x + ') et (' + y + ') sont ' + (perp ? 'parallèles' : 'perpendiculaires') + '.', 'Le point ' + x[0] + ' appartient à (' + y + ').', 'Les droites (' + x + ') et (' + y + ') sont sécantes sans angle droit.'],
+      '// : « est parallèle à ». ⊥ : « est perpendiculaire à ».', [{ m: (perp ? '⊥' : '//') + ' se lit « est ' + (perp ? 'perpendiculaire' : 'parallèle') + ' à ».' }], 'Choisis :');
+  }
+  const PROPS = ['Si deux droites sont perpendiculaires à une même droite, alors elles sont parallèles entre elles.',
+    'Si deux droites sont parallèles, alors toute droite perpendiculaire à l’une est perpendiculaire à l’autre.',
+    'Si deux droites sont parallèles à une même droite, alors elles sont parallèles entre elles.'];
+  function perpProprietes() {
+    const cas = rnd(0, 2), [a, b, c] = shuffle(['d₁', 'd₂', 'd₃', 'd₄']).slice(0, 3);
+    // figure : (a) et (b) presque horizontales, (c) qui les coupe
+    const ang = rnd(-6, 6), u = unit6(ang), n = unit6(ang + 90), w = cas === 1 ? n : n;
+    const O1 = [160 - 40 * n[0], 95 - 40 * n[1]], O2 = [160 + 40 * n[0], 95 + 40 * n[1]];
+    let s = '', donnees, concl, vrai;
+    const [A0, A1] = coupe6(O1, u, 15, 15, 305, 178), [B0, B1] = coupe6(O2, u, 15, 15, 305, 178);
+    s += ligne6(A0, A1, 'g6-noir') + ligne6(B0, B1, 'g6-noir') + '<text x="' + (A1[0] - 2) + '" y="' + (A1[1] - 6) + '" text-anchor="end" class="g6-nomd">(' + a + ')</text><text x="' + (B1[0] - 2) + '" y="' + (B1[1] - 6) + '" text-anchor="end" class="g6-nomd">(' + b + ')</text>';
+    if (cas !== 2) { const C = [130, 95], [C0, C1] = coupe6(C, w, 15, 8, 305, 182); s += ligne6(C0, C1, 'g6-noir') + '<text x="' + (C0[0] + 8) + '" y="' + (C0[1] + 12) + '" class="g6-nomd">(' + c + ')</text>';
+      const inter = (O) => { const t = ((C[0] - O[0]) * u[0] + (C[1] - O[1]) * u[1]); return [O[0] + t * u[0], O[1] + t * u[1]]; };
+      s += angleDroit(inter(O2), u, n, 11) + (cas === 0 ? angleDroit(inter(O1), u, n, 11) : ''); }
+    else { const [D0, D1] = coupe6([160 + 80 * n[0], 95 + 80 * n[1]], u, 15, 15, 305, 178); s += ligne6(D0, D1, 'g6-noir') + '<text x="' + (D1[0] - 2) + '" y="' + (D1[1] - 6) + '" text-anchor="end" class="g6-nomd">(' + c + ')</text>'; }
+    if (cas === 0) { donnees = 'On sait que (' + a + ') ⊥ (' + c + ') et (' + b + ') ⊥ (' + c + ').'; concl = '(' + a + ') // (' + b + ')'; }
+    else if (cas === 1) { donnees = 'On sait que (' + a + ') // (' + b + ') et (' + c + ') ⊥ (' + b + ').'; concl = '(' + c + ') ⊥ (' + a + ')'; }
+    else { donnees = 'On sait que (' + a + ') // (' + c + ') et (' + b + ') // (' + c + ').'; concl = '(' + a + ') // (' + b + ')'; }
+    const fig = '</p>' + svgG(320, 190, s, 'Trois droites') + '<p class="txt">';
+    const quest = cas === 1 ? 'Que peut-on dire des droites (' + c + ') et (' + a + ') ?' : 'Que peut-on dire des droites (' + a + ') et (' + b + ') ?';
+    if (Math.random() < 0.6) {
+      const autres = cas === 1 ? ['(' + c + ') // (' + a + ')', 'On ne peut rien dire.', '(' + c + ') ∈ (' + a + ')'] : ['(' + a + ') ⊥ (' + b + ')', 'On ne peut rien dire.', '(' + a + ') ∈ (' + b + ')'];
+      return qcmUniq('p6-propriete', donnees + ' ' + quest + fig, concl, autres, 'Raisonnement en 3 étapes : on sait que… ; or (la propriété du cours) ; donc…',
+        [{ m: 'On sait que : ' + donnees.replace('On sait que ', '') }, { m: 'Or : ' + PROPS[cas] }, { m: 'Donc : ' + concl + '.' }], 'Choisis la conclusion :');
+    }
+    return qcmUniq('p6-quelle-prop', donnees + ' Pour démontrer que ' + concl + ', quelle propriété utilise-t-on ?' + fig, PROPS[cas], PROPS.filter((x, i) => i !== cas).concat(['Si deux droites sont sécantes, alors elles sont perpendiculaires.']),
+      'On regarde ce que l’on sait (les données) et ce que l’on veut montrer.', [{ m: 'Données : ' + donnees.replace('On sait que ', '') }, { m: 'Propriété : ' + PROPS[cas] }], 'Choisis la propriété :');
+  }
+  function perpConstruction() { // quelle figure montre la bonne construction ?
+    const para = Math.random() < 0.5, figs = [];
+    const une = (genre) => { const a = rnd(-15, 20), u = unit6(a), n = unit6(a + 90), O = [55, 66], t0 = rnd(-10, 10), A = [55 + t0 * u[0] - 40 * n[0], 66 + t0 * u[1] - 40 * n[1]];
+      const [D0, D1] = coupe6(O, u, 6, 8, 104, 108); let s = ligne6(D0, D1, 'g6-noir') + '<text x="' + (D1[0] - 2) + '" y="' + (D1[1] + 12 > 106 ? D1[1] - 6 : D1[1] + 12) + '" text-anchor="end" class="g6-petit">(d)</text>';
+      let P = A, dir;
+      if (para) { dir = genre === 'faux2' ? unit6(a + rnd(18, 30) * pick([1, -1])) : u; if (genre === 'faux1') P = [A[0] - 14 * n[0], A[1] - 14 * n[1]]; }
+      else { dir = genre === 'faux2' ? unit6(a + 90 + rnd(20, 30) * pick([1, -1])) : n; if (genre === 'faux1') P = [A[0] + 22 * u[0], A[1] + 22 * u[1]]; }
+      const [E0, E1] = coupe6(P, dir, 6, 8, 104, 108); s += ligne6(E0, E1, 'g6-vert');
+      if (!para && genre !== 'faux2') { const t = (P[0] - O[0]) * u[0] + (P[1] - O[1]) * u[1], I = [O[0] + t * u[0], O[1] + t * u[1]]; s += angleDroit(I, u, [-n[0], -n[1]], 8); }
+      s += croix6(A[0], A[1]) + '<text x="' + (A[0] + 8) + '" y="' + (A[1] - 6) + '" class="g6-petit">A</text>';
+      return '<svg class="g6-mini" viewBox="0 0 110 112" role="img" aria-label="Figure">' + s + '</svg>'; };
+    const ordre = shuffle(['bon', 'faux1', 'faux2']);
+    const html = '<div class="g6-figs">' + ordre.map((g, i) => '<figure>' + une(g) + '<figcaption>Figure ' + (i + 1) + '</figcaption></figure>').join('') + '</div>';
+    const bon = 'Figure ' + (ordre.indexOf('bon') + 1);
+    const raison = { faux1: 'la droite verte ne passe pas par A', faux2: para ? 'la droite verte n’est pas parallèle à (d)' : 'la droite verte ne forme pas un angle droit avec (d)' };
+    return qcmUniq('p6-construction', 'Quelle figure montre la droite ' + (para ? '<strong>parallèle</strong>' : '<strong>perpendiculaire</strong>') + ' à (d) passant par A ?</p>' + html + '<p class="txt">', bon, ['Figure 1', 'Figure 2', 'Figure 3'].filter((x) => x !== bon),
+      para ? 'La parallèle à (d) passant par A : on fait glisser l’équerre le long de la règle jusqu’à A.' : 'La perpendiculaire à (d) passant par A : un côté de l’angle droit de l’équerre sur (d), l’autre passe par A.',
+      ordre.map((g, i) => ({ m: 'Figure ' + (i + 1) + ' : ' + (g === 'bon' ? 'c’est la bonne construction.' : raison[g] + '.') })), 'Choisis :');
+  }
+  const BOSS_6E_2 = {
+    pieuvre: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="La Pieuvre des Droites : une pieuvre aux bras droits comme des segments">' +
+      '<path d="M30 70 L8 118 M46 80 L36 126 M66 84 L66 128 M86 80 L96 126 M102 70 L124 118" stroke="#14866d" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M8 118 l-4 -4 l8 0 z M124 118 l4 -4 l-8 0 z" fill="#fff"/><ellipse cx="66" cy="52" rx="44" ry="40" fill="#14866d" stroke="#fff" stroke-width="3"/>' +
+      '<circle cx="50" cy="48" r="11" fill="#fff"/><circle cx="82" cy="48" r="11" fill="#fff"/><circle cx="52" cy="50" r="5" fill="#22223b"/><circle cx="80" cy="50" r="5" fill="#22223b"/>' +
+      '<path d="M52 70 q14 8 28 0" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><text x="66" y="28" text-anchor="middle" font-weight="900" font-size="13" fill="#ffb703">[AB)</text></svg>',
+    equerre: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="L’Équerre Géante : une équerre avec des yeux">' +
+      '<path d="M18 14 L18 120 L124 120 Z" fill="#14866d" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M36 58 L36 102 L80 102 Z" fill="#22223b" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M18 104 h16 v16" fill="none" stroke="#ffb703" stroke-width="3"/><path d="M24 20 v8 M24 36 v8 M24 52 v8 M24 68 v8 M24 84 v8" stroke="#fff" stroke-width="2"/>' +
+      '<circle cx="54" cy="84" r="7" fill="#fff"/><circle cx="68" cy="94" r="5" fill="#fff"/><circle cx="55" cy="85" r="3" fill="#22223b"/><circle cx="68" cy="95" r="2.5" fill="#22223b"/>' +
+      '<path d="M124 120 L130 104 M18 14 L6 24" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'
+  };
+  const G6 = { nommer: geoNommer, appartient: geoAppartient, inter: geoIntersection, vocab: geoVocab, nature: perpNature, notation: perpNotation, props: perpProprietes, constr: perpConstruction };
+  THEMES.push({
+    id: 'geometrie-6e', classes: ['6e'], domaine: 'Géométrie', titre: 'Droites, segments, parallèles',
+    resume: 'Point, droite, segment, demi-droite ; appartenance et alignement ; droites parallèles et perpendiculaires.', consigne: 'Objets géométriques',
+    niveaux: [
+      { nom: 'Vocabulaire et notations', gen: () => pick([G6.vocab, G6.nommer, G6.nommer, G6.inter])() },
+      { nom: 'Appartenance et droites particulières', gen: () => pick([G6.appartient, G6.appartient, G6.nature, G6.notation, G6.inter])() },
+      { nom: 'Propriétés et constructions', gen: () => pick([G6.props, G6.props, G6.constr, G6.constr, G6.appartient])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'geometrie-6e').cours = { base: p('Droite (AB) : sans fin des deux côtés. Segment [AB] : limité par A et B. Demi-droite [AB) : commence en A (origine) et passe par B.') + p('∈ : appartient à ; ∉ : n’appartient pas à. Des points sont alignés s’ils sont sur une même droite.'),
+    niv: { 2: p('Sécantes : un point d’intersection. Perpendiculaires (⊥) : sécantes avec un angle droit (codé). Parallèles (//) : pas sécantes.'),
+      3: p('Deux droites perpendiculaires à une même droite sont parallèles.') + p('Si deux droites sont parallèles, toute perpendiculaire à l’une est perpendiculaire à l’autre.') + p('Deux droites parallèles à une même droite sont parallèles.') } };
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -3806,9 +4006,19 @@
       { nom: 'Fractions décimales', tiers: [[S6.fracDec], [S6.fracDec, S6.decFrac], [S6.decFrac, S6.somme]] },
       { nom: 'La demi-droite graduée', tiers: [[S6.dd1], [S6.dd1, S6.dd2], [S6.dd2, S6.dd3]] }],
       boss: { nom: 'Le Gobe-Chiffres', svg: 'gobe', replique: '« Miam, des chiffres ! Je les mélange tous… Sauras-tu les remettre à leur rang ? »' } },
-    { id: 'c02', num: 2, dom: 'geometrie', nom: 'Objets géométriques', sous: 'Vocabulaire, alignement' },
+    { id: 'c02', num: 2, dom: 'geometrie', nom: 'Objets géométriques', sous: 'Droites, segments, alignement', lien: 'geometrie-6e', missions: [
+      { nom: 'Le vocabulaire', tiers: [[G6.vocab], [G6.vocab], [G6.vocab, G6.nommer]] },
+      { nom: 'Droite, segment ou demi-droite ?', tiers: [[G6.nommer], [G6.nommer], [G6.nommer]] },
+      { nom: 'Appartient ou pas ?', tiers: [[G6.appartient], [G6.appartient], [G6.appartient]] },
+      { nom: 'Alignés et intersections', tiers: [[G6.inter], [G6.inter], [G6.inter, G6.appartient]] }],
+      boss: { nom: 'La Pieuvre des Droites', svg: 'pieuvre', replique: '« Mes bras sont des segments, des demi-droites… Sauras-tu les nommer sans te tromper ? »' } },
     { id: 'c03', num: 3, dom: 'nombres', nom: 'Nombres décimaux 1', sous: 'Écritures, rang des chiffres' },
-    { id: 'c04', num: 4, dom: 'geometrie', nom: 'Perpendiculaires et parallèles', sous: 'Propriétés' },
+    { id: 'c04', num: 4, dom: 'geometrie', nom: 'Perpendiculaires et parallèles', sous: 'Symboles, tracés, propriétés', lien: 'geometrie-6e', missions: [
+      { nom: 'Sécantes, parallèles, perpendiculaires', tiers: [[G6.nature], [G6.nature], [G6.nature, G6.notation]] },
+      { nom: 'Les symboles // et ⊥', tiers: [[G6.notation], [G6.notation], [G6.notation]] },
+      { nom: 'La bonne construction', tiers: [[G6.constr], [G6.constr], [G6.constr]] },
+      { nom: 'Utiliser les propriétés', tiers: [[G6.props], [G6.props], [G6.props]] }],
+      boss: { nom: 'L’Équerre Géante', svg: 'equerre', replique: '« Angle droit ou pas ? Parallèles ou sécantes ? Je ne pardonne aucune erreur de codage ! »' } },
     { id: 'c05', num: 5, dom: 'nombres', nom: 'Fractions partage', sous: 'Écriture, repérage, égalité' },
     { id: 'c06', num: 6, dom: 'geometrie', nom: 'Les angles', sous: 'Nature, mesure' },
     { id: 'c07', num: 7, dom: 'nombres', nom: 'Nombres décimaux 2', sous: 'Comparer, ranger, encadrer' },
@@ -3822,7 +4032,7 @@
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });

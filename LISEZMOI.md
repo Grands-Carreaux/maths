@@ -577,6 +577,16 @@ Cette mise à jour touche le **site** et le **script Google**.
 - **Règles douces (6e et 5e)** : missions de 5 questions, 4 cœurs, étoiles 3 avec 0 ou 1 erreur, 2 avec deux, 1 avec trois ;
   bouton **« Coup de pouce »** (la règle utile, une fois par mission) ; boss à 6 points de vie, ouvert avec 3 clés.
 - **Île 1 · Entiers et décimaux** : chiffre ou nombre de…, décomposer, fractions décimales, demi-droite graduée ; boss : le Gobe-Chiffres.
+- **Île 2 · Objets géométriques** (chapitre 2, parties I et II) : le vocabulaire ; droite, segment ou demi-droite (nommer la
+  partie tracée en gras) ; appartient ou pas (∈, ∉) sur une droite ou sur deux droites sécantes ; points alignés et point
+  d'intersection. Boss : la Pieuvre des Droites.
+- **Île 4 · Perpendiculaires et parallèles** (chapitre 2, parties III à V et « Utilisation des propriétés ») : sécantes,
+  parallèles ou perpendiculaires (seul un angle droit codé compte) ; les symboles // et ⊥ ; la bonne construction (laquelle
+  des trois figures montre la perpendiculaire ou la parallèle à (d) passant par A) ; utiliser les trois propriétés (conclusion
+  ou propriété à choisir, raisonnement « on sait que / or / donc » dans la correction). Boss : l'Équerre Géante.
+  Les tracés à la règle et à l'équerre restent sur papier : le site travaille la reconnaissance et le raisonnement.
+- **Exerciseur « Droites, segments, parallèles »** (6e, tuile Espace et géométrie) : ★ vocabulaire et notations ;
+  ★★ appartenance et droites particulières ; ★★★ propriétés et constructions.
 - **Le compagnon (tous les niveaux)** : à la première visite de l'Expédition, il se présente ; l'élève choisit son nom dans
   une liste (Carreau, Pixel, Virgule, Compas…) et sa couleur. Il gagne des accessoires en battant des boss (chapeau, écharpe,
   lunettes, cape, puis une couronne avec le Gardien). En 4e et en 3e, l'élève peut refuser le compagnon (et le rappeler
