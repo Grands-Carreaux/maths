@@ -1159,3 +1159,9 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
 .geo6 .c10-c { fill: none; stroke: #d6336c; stroke-width: 2; }
 .geo6 .c10-c2 { fill: none; stroke: #e8590c; stroke-width: 2; }
 .geo6 .c10-pt { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 4; }
+
+/* ---------- 6e · tableaux de proportionnalité ---------- */
+.enonce table.tab13 { margin: 8px auto; border-collapse: collapse; font-size: 15px; }
+.tab13 th, .tab13 td { border: 1.5px solid var(--ink); padding: 5px 9px; text-align: center; }
+.tab13 th { font-weight: 700; text-align: left; background: color-mix(in srgb, #8338ec 10%, transparent); font-size: 12px; text-transform: none; letter-spacing: 0; white-space: normal; max-width: 92px; line-height: 1.2; }
+.tab13 td { font-size: 14px; padding: 5px 6px; white-space: nowrap; }

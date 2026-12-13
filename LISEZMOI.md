@@ -624,6 +624,14 @@ Cette mise à jour touche le **site** et le **script Google**.
   ranger ; fraction quotient (4 × 7/4 = 7 ; 3 × … = 10). Boss : la Pizza Mangeuse de Parts. Exerciseur « Fractions :
   égalité, comparaison, quotient » (6e, tuile Nombres et calculs). L'île 8 reçoit aussi les problèmes d'addition et de
   soustraction (essence, monnaie, pique-nique, marché, hauteurs des sommets).
+- **Île 12 · Fractions (2e partie)** (nouvelle île ; Proportionnalité devient l'île 13 et Périmètres et aires l'île 14) :
+  division décimale (lait, billet partagé), écriture décimale d'une fraction (existe ou pas, = ou ≠), fraction d'une
+  quantité (les trois quarts de 63 kg, dromadaire, billes, animaux, course, trois frères). Boss : le Partageur à Virgule.
+  Exerciseur « Division décimale, fraction d'une quantité » (6e, Nombres et calculs).
+- **Île 13 · Proportionnalité** : reconnaître (situations, tableaux, coefficient), compléter un tableau, problèmes (retour à
+  l'unité : huile, cookies, gazon, raisin, œufs en chocolat, « au maximum »), pourcentages (t % d'une quantité, réduction,
+  augmentation, deux réductions, cahiers, calculer un pourcentage, retrouver le total), échelles (plan, maquette, calculer
+  l'échelle). Boss : le Marchand des Soldes. Exerciseur « Proportionnalité et pourcentages » (6e, Données et fonctions).
 - **Exerciseurs « Addition, soustraction, multiplication » et « Division euclidienne »** (6e, tuile Nombres et calculs,
   nouvelle rubrique « Opérations »).
 - **Exerciseur « Les angles »** (6e, tuile Espace et géométrie) : ★ nommer et reconnaître ; ★★ mesurer avec le rapporteur ;

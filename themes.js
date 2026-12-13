@@ -4919,7 +4919,7 @@
     const noms = shuffle(['M', 'N', 'P', 'R', 'S', 'T', 'U', 'V', 'W', 'Z']), pts = [];
     let essais = 0;
     while (pts.length < 8 && essais++ < 3000) { const p = [rnd(15, 305), rnd(15, 182)], dA = Math.hypot(p[0] - A[0], p[1] - A[1]) / sc, dB = Math.hypot(p[0] - B[0], p[1] - B[1]) / sc;
-      if (Math.abs(dA - rA) < 0.45 || Math.abs(dB - rB) < 0.45 || dA < 1.9 || dB < 1.9 || pts.some((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 40 || Math.hypot(p[0] - A[0], p[1] - A[1]) < 34 || Math.hypot(p[0] - B[0], p[1] - B[1]) < 34)) continue;
+      if (Math.abs(dA - rA) < 0.45 || Math.abs(dB - rB) < 0.45 || dA < 1.9 || dB < 1.9 || Math.hypot(p[0] - A[0], p[1] - A[1]) < 34 || Math.hypot(p[0] - B[0], p[1] - B[1]) < 34 || pts.some((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 40)) continue;
       const cat = (dA < rA ? 'a' : 'A') + (dB < rB ? 'b' : 'B'); if (pts.filter((q) => q.cat === cat).length >= 2) continue; pts.push({ p, cat, n: noms[pts.length] }); }
     const cats = [...new Set(pts.map((q) => q.cat))]; if (cats.length < 4) return c10Zones();
     const cible = pick(cats), bon = pick(pts.filter((q) => q.cat === cible)), autres = shuffle(pts.filter((q) => q.cat !== cible)).slice(0, 3).map((q) => q.n);
@@ -4949,6 +4949,197 @@
   THEMES.find((t) => t.id === 'cercle-6e').cours = { base: p('Un cercle de centre O : tous ses points sont à la même distance de O. Rayon : du centre à un point du cercle. Diamètre : deux points du cercle en passant par le centre. Corde : deux points du cercle.'),
     niv: { 2: p('Diamètre = 2 × rayon. Le milieu I de [AB] : AI = IB = AB ÷ 2. La distance d’un point à une droite se mesure sur la perpendiculaire.'),
       3: p('À moins de r cm de A : à l’intérieur du cercle de centre A et de rayon r. À plus de r cm : à l’extérieur.') } };
+
+  /* =====================================================================
+     6e · CHAPITRE 12 « FRACTIONS (2e partie) : DIVISION DÉCIMALE, ÉCRITURE DÉCIMALE, FRACTION D'UNE QUANTITÉ, POURCENTAGES »
+     ===================================================================== */
+  const div12 = (a, b) => { // a = [m, d] décimal, b entier ; quotient exact (on le sait fini)
+    let m = a[0], d = a[1]; while (m % b !== 0) { m *= 10; d++; if (d > 8) throw new Error('division infinie'); } return red8([m / b, d]); };
+  function f12Division(niv) {
+    if (niv === 1) { const b = rnd(2, 9), q = nb8(1, 9, rnd(1, 2)), a = mul8(q, ent8(b));
+      return nbQ8('Calcule (division décimale) : <strong>' + dS(a) + ' ÷ ' + b + '</strong>', q, 'Quand on abaisse le chiffre des dixièmes, on met la virgule au quotient.', [{ m: dS(a) + ' ÷ ' + b + ' = ' + dS(q) }, { m: 'Vérification : ' + b + ' × ' + dS(q) + ' = ' + dS(a) }], 'f12-div'); }
+    if (niv === 2) { const b = pick([2, 4, 5, 8]), n = rnd(1, 30); if (n % b === 0) return f12Division(niv); const q = div12(ent8(n), b);
+      return nbQ8('Calcule : <strong>' + n + ' ÷ ' + b + '</strong> (en écriture décimale)', q, 'Le reste n’est pas nul : on continue la division en ajoutant des zéros après la virgule.', [{ m: n + ' = ' + n + ',00 ; ' + n + ' ÷ ' + b + ' = ' + dS(q) }], 'f12-div'); }
+    if (Math.random() < 0.5) { const b = rnd(3, 8), q = nb8(0, 3, 2), a = mul8(q, ent8(b)); if (q[0] < 40) return f12Division(niv);
+      return nbQ8(b + ' litres de lait coûtent ' + dS(a) + ' €. Quel est le prix d’un litre ?', q, 'On partage le prix en ' + b + ' parts égales : division décimale.', [{ m: dS(a) + ' ÷ ' + b + ' = ' + dS(q) + ' €' }], 'f12-pbdiv', { suffixe: '€' }); }
+    const k = pick([2, 4, 5, 8]), B = pick([5, 10, 15, 20, 25, 30]); if (B % k === 0) return f12Division(niv); const q = div12(ent8(B), k);
+    return nbQ8('Sabry trouve un billet de ' + B + ' €. Il le partage équitablement entre ' + k + ' personnes (lui compris). Combien reçoit chaque personne ?', q, 'Partage d’une somme d’argent (fractionnable) : division décimale.', [{ m: B + ' ÷ ' + k + ' = ' + dS(q) + ' €' }], 'f12-pbdiv', { suffixe: '€' });
+  }
+  const f12Div1 = () => f12Division(1), f12Div2 = () => f12Division(2), f12Div3 = () => f12Division(3);
+  // écriture décimale d'une fraction
+  const decimale12 = (n, d) => { const g = pgcd11(n, d); let x = d / g; while (x % 2 === 0) x /= 2; while (x % 5 === 0) x /= 5; return x === 1; };
+  function f12Ecriture(niv) {
+    if (niv === 1) { const d = pick([2, 4, 5, 8, 10, 20, 25]), n = rnd(1, 4 * d);
+      return nbQ8('Donne l’écriture décimale de ' + F(n, d) + '.', div12(ent8(n), d), 'On divise le numérateur par le dénominateur.', [{ m: F(n, d) + ' = ' + n + ' ÷ ' + d + ' = ' + dS(div12(ent8(n), d)) }], 'f12-ecr'); }
+    if (niv === 2) { const d = pick([2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 20]), n = rnd(1, 3 * d), ok = decimale12(n, d);
+      return qcmUniq('f12-existe', 'La fraction ' + F(n, d) + ' a-t-elle une écriture décimale ?', ok ? 'Oui' : 'Non', [ok ? 'Non' : 'Oui'],
+        'On fait la division ' + n + ' ÷ ' + d + ' : si elle s’arrête, l’écriture décimale existe ; si elle ne se termine jamais, elle n’existe pas.', [{ m: ok ? F(n, d) + ' = ' + dS(div12(ent8(n), d)) : n + ' ÷ ' + d + ' ne se termine jamais : pas d’écriture décimale (mais la fraction existe !).' }], 'Choisis :'); }
+    const d = pick([3, 4, 7, 8, 11, 6, 9]), n = rnd(d + 1, 4 * d), ok = decimale12(n, d), egal = ok && Math.random() < 0.6;
+    let x; if (egal) x = div12(ent8(n), d); else { const v = n / d, k = pick([2, 3]); x = [Math.trunc(v * P10(k)), k]; x = red8(x); if (ok && Math.abs(x[0] / P10(x[1]) - v) < 1e-12) x = add8(x, [1, k]); }
+    const s = egal ? '=' : '≠';
+    return qcmUniq('f12-egal', 'Complète avec = ou ≠ : ' + F(n, d) + ' … ' + dS(x), s, [egal ? '≠' : '='], 'On calcule ' + n + ' ÷ ' + d + ' (à la calculatrice) et on compare.',
+      [{ m: ok ? F(n, d) + ' = ' + dS(div12(ent8(n), d)) : n + ' ÷ ' + d + ' ≈ ' + (n / d).toFixed(4).replace('.', ',') + '… : la division ne se termine pas.' }, { m: F(n, d) + ' ' + s + ' ' + dS(x) }], 'Choisis :');
+  }
+  const f12Ecr1 = () => f12Ecriture(1), f12Ecr2 = () => f12Ecriture(2), f12Ecr3 = () => f12Ecriture(3);
+  // fraction d'une quantité
+  const NOMS_FR = { 2: ['la moitié', 'moitiés'], 3: ['le tiers', 'tiers'], 4: ['le quart', 'quarts'], 5: ['le cinquième', 'cinquièmes'], 10: ['le dixième', 'dixièmes'] };
+  const CHIF = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'];
+  const enMots12 = (k, d) => (k === 1 ? NOMS_FR[d][0] : 'les ' + CHIF[k] + ' ' + NOMS_FR[d][1]);
+  function f12Quantite(niv) {
+    if (niv <= 2) { const d = pick([2, 3, 4, 5, 10]), k = rnd(1, d - 1), Q = niv === 1 ? d * rnd(2, 15) : rnd(10, 99), u = pick(['kg', '€', 'min', 'L', 'm']);
+      if (niv === 2 && !decimale12(Q * k, d)) return f12Quantite(niv);
+      const r = div12(ent8(k * Q), d), mots = Math.random() < 0.5;
+      return nbQ8('Calcule ' + (mots ? enMots12(k, d) : F(k, d)) + ' de ' + Q + ' ' + u + '.', r, 'Prendre une fraction d’une quantité, c’est multiplier : on multiplie par le numérateur, puis on divise par le dénominateur.',
+        [{ m: F(k, d) + ' × ' + Q + ' = ' + F(k + ' × ' + Q, d) + ' = ' + F(k * Q, d) + ' = ' + dS(r) + ' ' + u }], 'f12-qte', { suffixe: u }); }
+    const cas = rnd(1, 5);
+    if (cas === 1) { const d = pick([4, 5, 10]), k = rnd(1, d - 1), M = d * rnd(40, 90) * (d === 10 ? 1 : 2), perte = k * M / d;
+      return nbQ8('Lors d’une traversée du désert, un dromadaire perd ' + F(k, d) + ' de sa masse. Il pèse ' + M + ' kg au départ. Combien pèse-t-il à l’arrivée ?', ent8(M - perte),
+        'On calcule la perte, puis on l’enlève.', [{ m: 'Perte : ' + F(k, d) + ' × ' + M + ' = ' + perte + ' kg' }, { m: 'Arrivée : ' + M + ' − ' + perte + ' = ' + (M - perte) + ' kg' }], 'f12-pbq', { suffixe: 'kg' }); }
+    if (cas === 2) { const N = 45 * rnd(2, 8), b = 2 * N / 5, j = 4 * N / 9, gris = N - b - j, quoi = pick(['bleues', 'jaunes', 'grises']), r = { bleues: b, jaunes: j, grises: gris }[quoi];
+      return nbQ8('Un sac contient ' + N + ' billes : ' + F(2, 5) + ' sont bleues, ' + F(4, 9) + ' sont jaunes et les autres sont grises. Combien y a-t-il de billes <strong>' + quoi + '</strong> ?', ent8(r),
+        'On calcule chaque fraction de ' + N + '.', [{ m: 'Bleues : ' + F(2, 5) + ' × ' + N + ' = ' + b + ' ; jaunes : ' + F(4, 9) + ' × ' + N + ' = ' + j }].concat(quoi === 'grises' ? [{ m: 'Grises : ' + N + ' − ' + b + ' − ' + j + ' = ' + gris }] : []), 'f12-pbq'); }
+    if (cas === 3) { const N = 12 * rnd(2, 3), a = 2 * N / 3, ch = 3 * a / 4, quoi = Math.random() < 0.5;
+      return nbQ8('Dans une classe de ' + N + ' élèves, ' + F(2, 3) + ' des élèves ont un animal. Parmi eux, ' + F(3, 4) + ' ont un chien. Combien d’élèves ont ' + (quoi ? 'un animal' : '<strong>un chien</strong>') + ' ?', ent8(quoi ? a : ch),
+        'On prend d’abord ' + F(2, 3) + ' de ' + N + (quoi ? '.' : ', puis ' + F(3, 4) + ' du résultat.'), [{ m: 'Animal : ' + F(2, 3) + ' × ' + N + ' = ' + a }].concat(quoi ? [] : [{ m: 'Chien : ' + F(3, 4) + ' × ' + a + ' = ' + ch }]), 'f12-pbq'); }
+    if (cas === 4) { const L = pick([400, 800, 1200]), [k, d] = pick([[3, 4], [4, 5], [9, 12], [2, 5], [7, 10], [5, 8]]), r = k * L / d;
+      return nbQ8('Malik court autour d’un terrain de ' + L + ' m. Il s’arrête après avoir fait ' + F(k, d) + ' du tour. Quelle distance a-t-il parcourue ?', ent8(r), 'Fraction d’une quantité : on multiplie.', [{ m: F(k, d) + ' × ' + L + ' = ' + r + ' m' }], 'f12-pbq', { suffixe: 'm' }); }
+    const S = 6 * rnd(2, 8), [k, d] = pick([[1, 3], [1, 2], [1, 6], [2, 3]]), r = k * S / d;
+    return nbQ8('Trois frères se partagent ' + S + ' €. L’aîné prend ' + F(k, d) + ' de la somme. Combien prend-il ?', ent8(r), 'On calcule ' + F(k, d) + ' de ' + S + ' €.', [{ m: F(k, d) + ' × ' + S + ' = ' + r + ' €' }], 'f12-pbq', { suffixe: '€' });
+  }
+  const f12Q1 = () => f12Quantite(1), f12Q2 = () => f12Quantite(2), f12Q3 = () => f12Quantite(3);
+  // pourcentages
+  const pct12 = (t, Q) => div12(mul8(ent8(t), Q), 100);
+  function f12Pourcent(niv) {
+    if (niv === 1) { const t = pick([50, 25, 10, 75]), Q = ent8(pick([4, 10, 20]) * rnd(2, 30)), r = pct12(t, Q);
+      if (!Number.isInteger(r[0] / P10(r[1]))) return f12Pourcent(niv);
+      return nbQ8('Calcule <strong>' + t + ' %</strong> de ' + dS(Q) + '.', r, { 50: '50 % = la moitié : on divise par 2.', 25: '25 % = le quart : on divise par 4.', 10: '10 % = un dixième : on divise par 10.', 75: '75 % = trois quarts : la moitié plus la moitié de la moitié.' }[t],
+        [{ m: t + ' % de ' + dS(Q) + ' = ' + F(t, 100) + ' × ' + dS(Q) + ' = ' + dS(r) }], 'f12-pct'); }
+    if (niv === 2) { const t = 5 * rnd(1, 9), u = Math.random() < 0.25 ? 'g' : '', Q = ent8(20 * rnd(2, 40)), r = pct12(t, Q);
+      if (!Number.isInteger(r[0] / P10(r[1])) && u === '') return f12Pourcent(niv);
+      const enonce = u === 'g' ? 'Un paquet de biscuits de ' + dS(Q) + ' g contient ' + t + ' % de sucre. Quelle masse de sucre contient-il ?' : pick([['Dans une école de ' + dS(Q) + ' élèves, ' + t + ' % sont absents. Combien d’élèves sont absents ?', 'élèves'], ['Un aquarium contient ' + dS(Q) + ' poissons, dont ' + t + ' % de poissons rouges. Combien y a-t-il de poissons rouges ?', 'poissons'], ['Une étagère contient ' + dS(Q) + ' livres, dont ' + t + ' % de romans. Combien y a-t-il de romans ?', 'livres']])[0];
+      return nbQ8(enonce, r, 'Calculer t % d’une quantité, c’est la multiplier par ' + F('t', 100) + '.', [{ m: F(t, 100) + ' × ' + dS(Q) + ' = ' + dS(r) + (u ? ' ' + u : '') }], 'f12-pct', u ? { suffixe: u } : {}); }
+    const cas = rnd(1, 5);
+    if (cas === 1) { const P = ent8(10 * rnd(3, 90)), t = 5 * rnd(1, 12), red = pct12(t, P), r = sub8(P, red);
+      return nbQ8('Un article coûte ' + dS(P) + ' €. Il est affiché avec une réduction de ' + t + ' %. Quel est son nouveau prix ?', r, 'On calcule la réduction, puis on l’enlève (ou on calcule ' + (100 - t) + ' % du prix).', [{ m: 'Réduction : ' + t + ' % de ' + dS(P) + ' = ' + dS(red) + ' €' }, { m: 'Nouveau prix : ' + dS(P) + ' − ' + dS(red) + ' = ' + dS(r) + ' €' }], 'f12-pct3', { suffixe: '€' }); }
+    if (cas === 2) { const S = ent8(100 * rnd(12, 30)), t = pick([5, 10, 15, 20]), aug = pct12(t, S), r = add8(S, aug);
+      return nbQ8('Un salarié gagne ' + dS(S) + ' € par mois. Il reçoit une augmentation de ' + t + ' %. Quel est son nouveau salaire ?', r, 'On calcule l’augmentation, puis on l’ajoute.', [{ m: 'Augmentation : ' + t + ' % de ' + dS(S) + ' = ' + dS(aug) + ' €' }, { m: 'Nouveau salaire : ' + dS(S) + ' + ' + dS(aug) + ' = ' + dS(r) + ' €' }], 'f12-pct3', { suffixe: '€' }); }
+    if (cas === 3) { const N = 100 * rnd(2, 9), t = rnd(30, 70), g = N * t / 100;
+      return nbQ8('Dans un collège de ' + N + ' élèves, ' + t + ' % sont des garçons. Combien y a-t-il de <strong>filles</strong> ?', ent8(N - g), 'On calcule le nombre de garçons, puis on l’enlève du total (ou on calcule ' + (100 - t) + ' %).', [{ m: 'Garçons : ' + t + ' % de ' + N + ' = ' + g }, { m: 'Filles : ' + N + ' − ' + g + ' = ' + (N - g) }], 'f12-pct3'); }
+    if (cas === 4) { const P = ent8(50 * rnd(2, 6)), t1 = pick([10, 20, 30]), t2 = pick([10, 20]), p1 = sub8(P, pct12(t1, P)), r = sub8(p1, pct12(t2, p1));
+      return nbQ8('Un magasin fait une réduction de ' + t1 + ' % sur un article à ' + dS(P) + ' €, puis une réduction <strong>supplémentaire</strong> de ' + t2 + ' % pour les membres du club (sur le nouveau prix). Quel prix paie un membre du club ?', r,
+        'Deux réductions l’une après l’autre : la deuxième se calcule sur le nouveau prix.', [{ m: 'Après ' + t1 + ' % : ' + dS(P) + ' − ' + dS(pct12(t1, P)) + ' = ' + dS(p1) + ' €' }, { m: 'Après ' + t2 + ' % : ' + dS(p1) + ' − ' + dS(pct12(t2, p1)) + ' = ' + dS(r) + ' €' }], 'f12-pct3', { suffixe: '€' }); }
+    const p = ent8(rnd(5, 20)), t = pick([10, 20, 30, 40, 50]), n = rnd(3, 10), pu = sub8(p, pct12(t, p)), r = mul8(pu, ent8(n));
+    return nbQ8('Des cahiers coûtant ' + dS(p) + ' € sont vendus avec une réduction de ' + t + ' %. Combien paie-t-on pour ' + n + ' cahiers ?', r, 'On calcule le prix réduit d’un cahier, puis on multiplie par ' + n + '.',
+      [{ m: 'Un cahier : ' + dS(p) + ' − ' + dS(pct12(t, p)) + ' = ' + dS(pu) + ' €' }, { m: n + ' cahiers : ' + n + ' × ' + dS(pu) + ' = ' + dS(r) + ' €' }], 'f12-pct3', { suffixe: '€' });
+  }
+  const f12P1 = () => f12Pourcent(1), f12P2 = () => f12Pourcent(2), f12P3 = () => f12Pourcent(3);
+  const BOSS_6E_9 = {
+    soldes: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Marchand des Soldes : une étiquette de prix géante">' +
+      '<path d="M30 20 H104 L122 66 L104 112 H30 Q18 112 18 100 V32 Q18 20 30 20 Z" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><circle cx="104" cy="66" r="7" fill="#fff"/>' +
+      '<circle cx="46" cy="48" r="8" fill="#fff"/><circle cx="72" cy="48" r="8" fill="#fff"/><circle cx="47" cy="49" r="3.5" fill="#22223b"/><circle cx="71" cy="49" r="3.5" fill="#22223b"/>' +
+      '<text x="58" y="92" text-anchor="middle" font-size="26" font-weight="900" fill="#ffb703">−%</text><path d="M122 66 l8 -6" stroke="#fff" stroke-width="3"/></svg>'
+  };
+  const F12 = { div1: f12Div1, div2: f12Div2, div3: f12Div3, ecr1: f12Ecr1, ecr2: f12Ecr2, ecr3: f12Ecr3, q1: f12Q1, q2: f12Q2, q3: f12Q3, p1: f12P1, p2: f12P2, p3: f12P3 };
+  THEMES.push({
+    id: 'fractions2-6e', classes: ['6e'], domaine: 'Fractions', titre: 'Division décimale, fraction d’une quantité',
+    resume: 'Division décimale ; écriture décimale d’une fraction ; prendre une fraction d’une quantité ; problèmes.', consigne: 'Calculer',
+    niveaux: [
+      { nom: 'Division décimale', gen: () => pick([F12.div1, F12.div1, F12.div2, F12.div3])() },
+      { nom: 'Écriture décimale', gen: () => pick([F12.ecr1, F12.ecr2, F12.ecr3])() },
+      { nom: 'Fraction d’une quantité', gen: () => pick([F12.q1, F12.q2, F12.q3, F12.q3])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'fractions2-6e').cours = { base: p('Division décimale : quand on abaisse le chiffre des dixièmes, on met la virgule au quotient. L’écriture décimale de ' + F('a', 'b') + ' : a ÷ b (elle n’existe pas toujours : ' + F(1, 3) + ').'),
+    niv: { 3: p('Fraction d’une quantité : ' + F(3, 4) + ' × 80 = ' + F('3 × 80', 4) + ' = 60.') } };
+
+  /* =====================================================================
+     6e · PROPORTIONNALITÉ, POURCENTAGES, ÉCHELLES (île 13)
+     ===================================================================== */
+  const tab13 = (l1, l2, v1, v2) => '</p><table class="tab13"><tr><th>' + l1 + '</th>' + v1.map((x) => '<td>' + x + '</td>').join('') + '</tr><tr><th>' + l2 + '</th>' + v2.map((x) => '<td>' + x + '</td>').join('') + '</tr></table><p class="txt">';
+  const CTX13 = [['Nombre de macarons', 'Prix (en €)'], ['Masse de raisin (en kg)', 'Prix (en €)'], ['Nombre de cahiers', 'Prix (en €)'], ['Durée (en h)', 'Distance (en km)'], ['Nombre de sacs', 'Surface (en m²)'], ['Nombre de cookies', 'Farine (en g)']];
+  function p13Reconnaitre() {
+    const [l1, l2] = pick(CTX13), k = pick([nb8(1, 5, 1), ent8(rnd(2, 12)), nb8(1, 9, 2)]), xs = shuffle([...Array(14).keys()].map((i) => i + 2)).slice(0, 3).sort((a, b) => a - b);
+    let ys = xs.map((x) => mul8(ent8(x), k)); const prop = Math.random() < 0.5;
+    if (!prop) { const i = rnd(0, 2), e = pick([[1, 0], [-1, 0], [1, k[1]], [2, 0]]); ys[i] = add8(ys[i], e); if (ys[i][0] <= 0) return p13Reconnaitre(); }
+    const quot = xs.map((x, i) => dS(ys[i]) + ' ÷ ' + x + ' = ' + (Number.isInteger(ys[i][0] / P10(ys[i][1]) * P10(3) / x) ? dS(div12(ys[i], x)) : '≈ ' + (ys[i][0] / P10(ys[i][1]) / x).toFixed(3).replace('.', ',')));
+    return qcmUniq('p13-reco', 'Ce tableau est-il un tableau de <strong>proportionnalité</strong> ?' + tab13(l1, l2, xs.map(String), ys.map(dS)), prop ? 'Oui' : 'Non', [prop ? 'Non' : 'Oui', 'On ne peut pas savoir'],
+      'On divise chaque nombre de la 2e ligne par celui de la 1re : si on trouve toujours le même nombre (le coefficient), c’est proportionnel.', [{ m: quot.join(' ; ') }, { m: prop ? 'Toujours ' + dS(k) + ' : c’est proportionnel (coefficient ' + dS(k) + ').' : 'Les quotients ne sont pas tous égaux : ce n’est pas proportionnel.' }], 'Choisis :');
+  }
+  function p13Coef() {
+    const [l1, l2] = pick(CTX13), k = pick([nb8(1, 5, 1), ent8(rnd(2, 12)), nb8(1, 3, 2)]), xs = shuffle([...Array(12).keys()].map((i) => i + 2)).slice(0, 3).sort((a, b) => a - b);
+    const ys = xs.map((x) => mul8(ent8(x), k));
+    return nbQ8('Ce tableau est un tableau de proportionnalité. Quel est le <strong>coefficient</strong> de proportionnalité (pour passer de la 1re à la 2e ligne) ?' + tab13(l1, l2, xs.map(String), ys.map(dS)), k,
+      'On divise un nombre de la 2e ligne par le nombre correspondant de la 1re ligne.', [{ m: dS(ys[0]) + ' ÷ ' + xs[0] + ' = ' + dS(k) }, { m: 'Ce qui veut dire : pour 1 de la 1re ligne, on a ' + dS(k) + '.' }], 'p13-coef', { prefixe: '× ' });
+  }
+  function p13Completer() {
+    const [l1, l2] = pick(CTX13), k = pick([nb8(1, 5, 1), ent8(rnd(2, 12)), nb8(1, 9, 2)]), xs = shuffle([...Array(14).keys()].map((i) => i + 2)).slice(0, 3).sort((a, b) => a - b);
+    const ys = xs.map((x) => mul8(ent8(x), k)), i = rnd(1, 2), haut = Math.random() < 0.3;
+    const v1 = xs.map(String), v2 = ys.map(dS); if (haut) v1[i] = TROU; else v2[i] = TROU;
+    return nbQ8('Complète le tableau de proportionnalité.' + tab13(l1, l2, v1, v2), haut ? ent8(xs[i]) : ys[i],
+      'On trouve le coefficient avec la colonne complète, puis on ' + (haut ? 'divise' : 'multiplie') + '.', [{ m: 'Coefficient : ' + dS(ys[0]) + ' ÷ ' + xs[0] + ' = ' + dS(k) }, { m: haut ? dS(ys[i]) + ' ÷ ' + dS(k) + ' = ' + xs[i] : xs[i] + ' × ' + dS(k) + ' = ' + dS(ys[i]) }], 'p13-tab', { prefixe: '? = ' });
+  }
+  // problèmes de proportionnalité (4e proportionnelle, retour à l'unité)
+  function p13Probleme(niv) {
+    const cas = niv === 1 ? rnd(1, 3) : niv === 2 ? rnd(2, 5) : rnd(4, 6);
+    if (cas === 1) { const n = rnd(2, 6), pu = nb8(1, 4, 2), P = mul8(ent8(n), pu), m = rnd(n + 1, 12), r = mul8(ent8(m), pu);
+      return nbQ8(n + ' bouteilles d’huile coûtent ' + dS(P) + ' €. Combien coûtent ' + m + ' bouteilles ?', r, 'On calcule d’abord le prix d’une bouteille (retour à l’unité).', [{ m: '1 bouteille : ' + dS(P) + ' ÷ ' + n + ' = ' + dS(pu) + ' €' }, { m: m + ' bouteilles : ' + m + ' × ' + dS(pu) + ' = ' + dS(r) + ' €' }], 'p13-pb', { suffixe: '€' }); }
+    if (cas === 2) { const c = pick([10, 12, 20]), f = pick([150, 200, 250, 300]), k = pick([2, 3, 4, 5]), ask = Math.random() < 0.5;
+      return nbQ8('Une recette nécessite ' + f + ' g de farine pour ' + c + ' cookies. ' + (ask ? 'Combien de cookies peut-on faire avec ' + f * k + ' g de farine ?' : 'Quelle quantité de farine faut-il pour ' + c * k + ' cookies ?'), ent8(ask ? c * k : f * k),
+        'Les quantités sont multipliées par le même nombre.', [{ m: (ask ? f * k + ' = ' + f + ' × ' + k : c * k + ' = ' + c + ' × ' + k) + ' : on multiplie aussi par ' + k + '.' }, { m: ask ? c + ' × ' + k + ' = ' + c * k + ' cookies' : f + ' × ' + k + ' = ' + f * k + ' g' }], 'p13-pb', ask ? {} : { suffixe: 'g' }); }
+    if (cas === 3) { const s = 25 * rnd(3, 8), n1 = 3, n2 = 4, m = rnd(5, 30), r = s * m;
+      return nbQ8('Avec ' + n1 + ' sacs de graines, on sème ' + s * n1 + ' m² de gazon ; avec ' + n2 + ' sacs, ' + s * n2 + ' m². Quelle surface peut-on semer avec ' + m + ' sacs ?', ent8(r), 'On cherche la surface pour 1 sac.', [{ m: '1 sac : ' + s * n1 + ' ÷ ' + n1 + ' = ' + s + ' m² (ou ' + (s * n2 - s * n1) + ' m² pour le sac en plus)' }, { m: m + ' sacs : ' + m + ' × ' + s + ' = ' + r + ' m²' }], 'p13-pb', { suffixe: 'm²' }); }
+    if (cas === 4) { const kg = 4, P = ent8(kg * rnd(2, 6) + 2), pu = div12(P, kg), m = nb8(1, 6, 1), r = mul8(m, pu);
+      return nbQ8('Au marché, ' + kg + ' kg de raisin coûtent ' + dS(P) + ' €. Combien coûtent ' + dS(m) + ' kg de raisin ?', r, 'Prix d’un kilogramme, puis on multiplie.', [{ m: '1 kg : ' + dS(P) + ' ÷ ' + kg + ' = ' + dS(pu) + ' €' }, { m: dS(m) + ' × ' + dS(pu) + ' = ' + dS(r) + ' €' }], 'p13-pb', { suffixe: '€' }); }
+    if (cas === 5) { const n = pick([3, 4, 5]), pu = nb8(1, 4, 1), P = mul8(ent8(n), pu), B = ent8(rnd(10, 40)), nb = Math.floor(B[0] * 10 / (pu[0] * P10(1 - pu[1])));
+      if (nb * pu[0] * P10(1 - pu[1]) === B[0] * 10) return p13Probleme(niv);
+      return nbQ8(n + ' bouteilles coûtent ' + dS(P) + ' €. Avec ' + B[0] + ' €, combien de bouteilles peut-on acheter <strong>au maximum</strong> ?', ent8(nb), 'Prix d’une bouteille, puis combien de fois il « rentre » dans le budget (on garde la partie entière).',
+        [{ m: '1 bouteille : ' + dS(P) + ' ÷ ' + n + ' = ' + dS(pu) + ' €' }, { m: B[0] + ' ÷ ' + dS(pu) + ' ≈ ' + (B[0] / (pu[0] / P10(pu[1]))).toFixed(2).replace('.', ',') + ' : ' + nb + ' bouteilles au maximum.' }], 'p13-pb'); }
+    const o = rnd(6, 12), g = 5 * rnd(5, 9), m = o * g, n2 = rnd(13, 30);
+    return nbQ8('Un sachet de ' + o + ' œufs en chocolat pèse ' + m + ' g. Les œufs sont tous identiques. Combien pèse un sachet de ' + n2 + ' œufs ?', ent8(g * n2), 'Masse d’un œuf, puis on multiplie.', [{ m: '1 œuf : ' + m + ' ÷ ' + o + ' = ' + g + ' g' }, { m: n2 + ' × ' + g + ' = ' + g * n2 + ' g' }], 'p13-pb', { suffixe: 'g' });
+  }
+  const p13Pb1 = () => p13Probleme(1), p13Pb2 = () => p13Probleme(2), p13Pb3 = () => p13Probleme(3);
+  const SITU13 = [['Le prix payé et le nombre de baguettes achetées (même prix pour chaque baguette)', 'Oui'], ['La distance parcourue et la durée, à vitesse constante', 'Oui'], ['Le prix et la masse de pommes (vendues au kilo)', 'Oui'], ['La taille d’un enfant et son âge', 'Non'], ['La température et l’heure de la journée', 'Non'], ['Le périmètre d’un carré et la longueur de son côté', 'Oui'], ['La pointure et l’âge', 'Non'], ['Le prix d’un forfait (abonnement + prix par heure) et le nombre d’heures', 'Non']];
+  const p13Situation = () => { const [s, r] = pick(SITU13); return qcmUniq('p13-situ', 'Ces deux grandeurs sont-elles proportionnelles ?<br><strong>' + s + '</strong>', r, [r === 'Oui' ? 'Non' : 'Oui'], 'Deux grandeurs sont proportionnelles si l’on passe de l’une à l’autre en multipliant toujours par le même nombre.', [{ m: r === 'Oui' ? 'Oui : si l’une double, l’autre double aussi.' : 'Non : si l’une double, l’autre ne double pas forcément.' }], 'Choisis :'); };
+  // pourcentages : calculer un pourcentage, retrouver le total
+  function p13Pct(niv) {
+    if (niv === 1) { const T = pick([20, 25, 50, 200, 400, 500]), x = rnd(1, T - 1), r = div12(ent8(x * 100), T);
+      return nbQ8('Dans un groupe de ' + T + ' élèves, ' + x + ' ont un téléphone portable. Quel <strong>pourcentage</strong> des élèves ont un téléphone ?', r, 'Pourcentage = quantité observée ÷ quantité totale × 100.', [{ m: x + ' ÷ ' + T + ' × 100 = ' + dS(r) + ' %' }], 'p13-pct', { suffixe: '%' }); }
+    const t = pick([10, 20, 25, 40, 50, 60, 70, 75, 80]), T = pick([10, 20, 4, 5]) * rnd(5, 40); const x = T * t / 100; if (!Number.isInteger(x)) return p13Pct(niv);
+    return nbQ8('Dans un collège, ' + x + ' élèves de cinquième sont droitiers. Cela représente ' + t + ' % des élèves de cinquième. Combien y a-t-il d’élèves de cinquième ?', ent8(T), 'On complète un tableau de proportionnalité : ' + t + ' % ↔ ' + x + ' élèves, 100 % ↔ ? élèves.', [{ m: x + ' ÷ ' + t + ' × 100 = ' + T + ' élèves' }], 'p13-total');
+  }
+  const p13Pct1 = () => p13Pct(1), p13Pct2 = () => p13Pct(2);
+  // échelles
+  function p13Echelle(niv) {
+    const cas = niv === 1 ? 1 : niv === 2 ? rnd(1, 2) : rnd(2, 3);
+    if (cas === 1) { const e = pick([1000, 2000, 5000, 10000, 25000, 100000]), d = nb8(1, 15, 1), cm = mul8(d, ent8(e)), km = e >= 100000, r = km ? div12(cm, 100000) : div12(cm, 100);
+      return nbQ8('Sur un plan à l’échelle ' + F(1, dS(ent8(e))) + ', deux points sont à ' + dS(d) + ' cm. Quelle est la distance réelle (en ' + (km ? 'km' : 'm') + ') ?', r, 'Échelle ' + F(1, dS(ent8(e))) + ' : 1 cm sur le plan représente ' + dS(ent8(e)) + ' cm en vrai.',
+        [{ m: dS(d) + ' × ' + dS(ent8(e)) + ' = ' + dS(cm) + ' cm' }, { m: dS(cm) + ' cm = ' + dS(r) + (km ? ' km' : ' m') }], 'p13-ech', { suffixe: km ? 'km' : 'm' }); }
+    if (cas === 2) { const e = pick([50, 100, 200, 250, 500]), L = rnd(2, 20), Lm = ent8(L * e / 100 * 100), plan = L; // L cm sur la maquette
+      return fnQ('Un bateau de ' + dS(div12(ent8(L * e), 100)) + ' m est représenté par une maquette de ' + plan + ' cm. Quelle est l’échelle ? Écris-la ' + F(1, '…') + '.', Q(1, e),
+        'Échelle = distance sur la maquette ÷ distance réelle, dans la même unité.', [{ m: dS(div12(ent8(L * e), 100)) + ' m = ' + L * e + ' cm' }, { m: plan + ' ÷ ' + L * e + ' = ' + F(1, e) }], 'p13-ech2', { clavier: '/', prefixe: '' }); }
+    const e = pick([100, 200, 250, 500]), Lr = rnd(2, 30), r = div12(ent8(Lr * 100), e);
+    return nbQ8('Une maquette est à l’échelle ' + F(1, e) + '. Un objet mesure ' + Lr + ' m en réalité. Combien mesure-t-il sur la maquette (en cm) ?', r, 'On convertit en cm, puis on divise par ' + e + '.', [{ m: Lr + ' m = ' + Lr * 100 + ' cm' }, { m: Lr * 100 + ' ÷ ' + e + ' = ' + dS(r) + ' cm' }], 'p13-ech', { suffixe: 'cm' });
+  }
+  const p13Ech1 = () => p13Echelle(1), p13Ech2 = () => p13Echelle(2), p13Ech3 = () => p13Echelle(3);
+  const BOSS_6E_10 = {
+    diviseur: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Partageur à Virgule">' +
+      '<circle cx="66" cy="66" r="52" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><path d="M28 66 H104" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="66" cy="40" r="9" fill="#ffb703"/><circle cx="66" cy="92" r="9" fill="#ffb703"/>' +
+      '<circle cx="50" cy="56" r="0"/><circle cx="44" cy="40" r="6" fill="#fff"/><circle cx="88" cy="40" r="6" fill="#fff"/><circle cx="45" cy="41" r="2.5" fill="#22223b"/><circle cx="87" cy="41" r="2.5" fill="#22223b"/>' +
+      '<text x="104" y="112" text-anchor="middle" font-size="22" font-weight="900" fill="#ffb703">,</text></svg>'
+  };
+  const P13 = { reco: p13Reconnaitre, coef: p13Coef, tab: p13Completer, situ: p13Situation, pb1: p13Pb1, pb2: p13Pb2, pb3: p13Pb3, pct1: p13Pct1, pct2: p13Pct2, ech1: p13Ech1, ech2: p13Ech2, ech3: p13Ech3 };
+  THEMES.push({
+    id: 'proportionnalite-6e', classes: ['6e'], domaine: 'Proportionnalité', titre: 'Proportionnalité et pourcentages',
+    resume: 'Reconnaître la proportionnalité ; compléter un tableau ; problèmes ; pourcentages ; échelles.', consigne: 'Proportionnalité',
+    niveaux: [
+      { nom: 'Reconnaître et compléter', gen: () => pick([P13.reco, P13.coef, P13.tab, P13.situ, P13.pb1])() },
+      { nom: 'Problèmes et pourcentages', gen: () => pick([P13.pb2, P13.pb3, F12.p1, F12.p2, P13.pct1, P13.ech1])() },
+      { nom: 'Réductions, échelles, défis', gen: () => pick([F12.p3, F12.p3, P13.pct2, P13.ech2, P13.ech3, P13.pb3])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'proportionnalite-6e').cours = { base: p('Deux grandeurs sont proportionnelles si l’on obtient l’une en multipliant l’autre par un même nombre : le coefficient de proportionnalité.'),
+    niv: { 2: p('Retour à l’unité : 4 kg coûtent 14 € → 1 kg coûte 14 ÷ 4 = 3,50 €. t % de Q = ' + F('t', 100) + ' × Q. Pourcentage = observé ÷ total × 100.'),
+      3: p('Réduction : on calcule la réduction puis on l’enlève. Échelle = distance sur le plan ÷ distance réelle (même unité), écrite ' + F(1, '…') + '.') } };
 
   const EXP_NIV = {
     '4e': {
@@ -5087,13 +5278,24 @@
       { nom: 'Comparer et ranger', tiers: [[F11.cmp1, F11.cmp2], [F11.cmp2, F11.cmp3], [F11.cmp3, F11.ranger]] },
       { nom: 'La fraction quotient', intro: '4 × 7/4 = 7 : la fraction 7/4 est le nombre qui, multiplié par 4, donne 7.', tiers: [[F11.q1], [F11.q1, F11.q2], [F11.q2, F11.q3]] }],
       boss: { nom: 'La Pizza Mangeuse de Parts', svg: 'pizza', replique: '« Une part, deux parts, trois quarts… Je mange toujours la plus grosse ! Sauras-tu la trouver ? »' } },
-    { id: 'c12', num: 12, dom: 'donnees', nom: 'Proportionnalité', sous: 'Reconnaître, résoudre' },
-    { id: 'c13', num: 13, dom: 'donnees', nom: 'Périmètres et aires', sous: 'Formules, figures usuelles' }] };
+    { id: 'c14', num: 12, dom: 'nombres', nom: 'Fractions (2e partie)', sous: 'Division décimale, fraction d’une quantité', lien: 'fractions2-6e', missions: [
+      { nom: 'La division décimale', intro: 'Quand tu abaisses le chiffre des dixièmes, place la virgule au quotient !', tiers: [[F12.div1], [F12.div1, F12.div2], [F12.div2, F12.div3]] },
+      { nom: 'Écriture décimale d’une fraction', tiers: [[F12.ecr1], [F12.ecr1, F12.ecr2], [F12.ecr2, F12.ecr3]] },
+      { nom: 'Fraction d’une quantité', intro: 'Les trois quarts de 80 : 3/4 × 80 = (3 × 80) ÷ 4 = 60.', tiers: [[F12.q1], [F12.q1, F12.q2], [F12.q2]] },
+      { nom: 'Problèmes de fractions', tiers: [[F12.q2, F12.div3], [F12.q3, F12.div3], [F12.q3]] }],
+      boss: { nom: 'Le Partageur à Virgule', svg: 'diviseur', replique: '« Je coupe tout en parts égales… même les centimes ! Sauras-tu trouver ta part ? »' } },
+    { id: 'c12', num: 13, dom: 'donnees', nom: 'Proportionnalité', sous: 'Tableaux, pourcentages, échelles', lien: 'proportionnalite-6e', missions: [
+      { nom: 'Reconnaître la proportionnalité', intro: 'Proportionnel : on passe d’une ligne à l’autre en multipliant toujours par le même nombre.', tiers: [[P13.situ, P13.reco], [P13.reco, P13.coef], [P13.coef, P13.tab]] },
+      { nom: 'Résoudre des problèmes', intro: 'Une astuce : cherche ce que vaut 1 (retour à l’unité).', tiers: [[P13.tab, P13.pb1], [P13.pb1, P13.pb2], [P13.pb2, P13.pb3]] },
+      { nom: 'Les pourcentages', tiers: [[F12.p1], [F12.p2, P13.pct1], [F12.p3, P13.pct2]] },
+      { nom: 'Les échelles', tiers: [[P13.ech1], [P13.ech1, P13.ech3], [P13.ech2, P13.ech3]] }],
+      boss: { nom: 'Le Marchand des Soldes', svg: 'soldes', replique: '« −20 %, puis −10 %… Mes prix fondent ! Sauras-tu calculer ce que tu paies vraiment ? »' } },
+    { id: 'c13', num: 14, dom: 'donnees', nom: 'Périmètres et aires', sous: 'Formules, figures usuelles' }] };
   // Règles de chaque niveau : plus douces en 6e (et 5e) pour entrer dans le jeu
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7, BOSS_6E_8), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7, BOSS_6E_8, BOSS_6E_9, BOSS_6E_10), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });
