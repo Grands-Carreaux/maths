@@ -136,7 +136,7 @@ Il suffit d'y copier les fichiers.
 - Le portail s'ouvre sur son **niveau** (4e ou 3e, d'après sa classe). Deux gros boutons permettent de changer de niveau.
   Dans chaque niveau, les exerciseurs sont rangés par domaine.
 - Sur une **tablette partagée** en classe, chaque élève clique sur **Changer d'élève** en haut du portail : la tablette oublie
-  le prénom et la classe de l'élève précédent, et affiche un formulaire vide. Les séries en pause, records et vies bonus
+  le prénom et la classe de l'élève précédent, et affiche un formulaire vide. Les séries en pause et les meilleurs scores
   restent rangés au nom de chaque élève : il les retrouve en retapant le même prénom et la même classe.
 - Le bouton **Modifier** sert à corriger une faute dans son prénom ou sa classe.
 - Hors connexion, le résultat est mis de côté, puis envoyé automatiquement la prochaine fois que le site est ouvert.
@@ -152,40 +152,33 @@ Il suffit d'y copier les fichiers.
   En revanche, une série commencée en classe ne peut pas être reprise sur le téléphone de l'élève à la maison.
 - Une série en pause depuis plus de 30 jours est oubliée.
 
-**Le jeu « Au tableau ! ».** Une récompense pour motiver les élèves, dans un décor de tableau de classe.
-- Le jeu est **accessible à tout moment**, avec **3 vies** par partie.
-- **Chaque série terminée avec 8/10 ou plus donne une vie bonus** (3 vies bonus au maximum en réserve), utilisée à la
-  partie suivante. La carte du jeu, en haut du portail, indique par exemple « 3 vies + 2 vies bonus ».
-- Règle : l'élève déplace une petite craie avec les flèches (tactiles ou du clavier), **attrape les entiers** (+10 points)
-  et **évite les décimaux** (une vie perdue). Les nombres tombent de plus en plus vite (vitesse maximale vers 3 minutes).
-- **Calculs encadrés en jaune** (environ un objet sur cinq) : 0,5 + 0,5 ; 4 × 2,5 ; 1,6 − 0,6… Résultat entier attrapé : +30 ;
-  résultat décimal attrapé : une vie perdue. Ils tombent plus lentement, pour laisser le temps de calculer.
-- **Combo** : 5 bonnes prises d'affilée rapportent +20 points (jauge à côté du score). Le combo repart à zéro quand on perd une vie.
-- **La craie s'use** : une jauge « Craie » se vide en 16 secondes environ et se recharge à chaque bonne prise.
-  Si elle est vide, l'élève perd une vie. Rester sur le côté sans rien attraper ne marche donc plus.
-- **Bonus** : le premier arrive à 20 secondes. Un bonus dure **20 secondes**, puis, si l'élève ne s'est pas trompé,
-  « Prolongation ! » : il continue tant que l'élève ne se trompe pas (attraper un mauvais nombre ou un calcul non entier),
-  **60 secondes au plus**. Ensuite, 15 secondes de règle normale avant le bonus suivant.
-  Pendant un bonus, les **points sont doublés** (+40 par bonne prise) et les nombres tombent à 85 % de la vitesse du moment.
-  À la fin, un bilan s'affiche (« Bonus : 5 attrapés sur 7 ») ; tout bon : +50.
-  **Un bonus sur deux est « que des calculs »** (il ne tombe que des calculs : attraper ceux dont le résultat est un entier).
-  Les autres sont tirés au hasard : nombres pairs, impairs, multiples de 5, plus grands que 50 (dès le début) ; fractions dont
-  le quotient est un entier, multiples de 3 (après 1 minute) ; multiples de 9 et **règle inversée** (après 1 min 40).
-- Hors bonus, environ **un objet sur cinq est un calcul** encadré en jaune.
-- Le jeu laisse **toujours un passage libre plus large que la gomme** entre les mauvais nombres : on peut toujours les éviter.
-- **Annonces** : la nouvelle règle reste affichée 3 secondes (l'élève peut toucher l'écran pour passer), puis « 3, 2, 1 ».
-  Le retour à la règle normale est annoncé plus rapidement.
-- **Mode expert**, débloqué à 300 points en mode normal : la règle change toutes les 15 secondes
-  (nombres premiers, multiples de 3, 5, 9 ou 10, plus grands que 50, règle inversée, que des calculs).
-- **Classement** : chaque élève voit son record, le podium de sa classe et le podium de tout le collège (les 3 meilleurs),
-  séparément pour le mode normal et le mode expert, sur toute l'année.
-- **Un seul score par élève** dans le tableur (onglet « Jeu ») : son meilleur score, pour chaque mode. Une nouvelle partie
-  ne remplace la ligne que si elle bat le record ; sinon, rien n'est ajouté. Le tableur reste ainsi léger toute l'année.
-- Les scores impossibles (trop élevés pour la durée de la partie) sont ignorés automatiquement.
-- **Parties limitées** : 2 parties offertes chaque jour ; ensuite, chaque série d'exercices terminée avec au moins la moitié
-  des points (5/10, ou 3/5 en « 5 minutes chrono ») donne une partie. La carte du jeu affiche « 2 parties disponibles »
-  ou « Plus de partie : fais une série d'exercices ». Le compteur suit l'élève d'un appareil à l'autre (onglet Profils).
-  Le nombre de parties offertes se règle dans `app.js` (`JEU.offertes`) et dans `Code.gs` (`PARTIES_OFFERTES`).
+**L'Expédition des Grands Carreaux** (4e et 3e ; elle remplace l'ancien jeu « Au tableau ! », supprimé en décembre 2026).
+- Accès : la carte « L'Expédition des Grands Carreaux » sur l'accueil, ou l'adresse du site suivie de `#exp`.
+- **La carte** est dessinée sur une feuille à grands carreaux : quatre régions (Archipel des Nombres, Ruines de la Géométrie,
+  Marais du Calcul, Observatoire) et la Tour du Gardien (boss final). Toutes les régions sont ouvertes ; pour l'instant,
+  seul l'**Archipel des Nombres** est jouable, les autres arrivent dans les prochaines mises à jour.
+- **Une région = 5 missions + un boss.** Une mission : 6 questions sur une notion précise, prises dans les exerciseurs du site,
+  avec **3 cœurs** (une erreur = un cœur perdu ; plus de cœur = mission échouée). Étoiles : 3 sans erreur, 2 avec une erreur,
+  1 avec deux. Chaque mission réussie donne une **clé** et ouvre la suivante.
+- **Les portes** : après une mission réussie, l'élève choisit la porte de la mission suivante.
+  Porte calme : questions plus simples (niveau ★), 2 étoiles au plus. Porte risquée : questions plus difficiles (niveau ★★★).
+  Porte mystère : un coffre (un 4e cœur) ou un piège (la première question vient de la porte risquée).
+  Depuis la carte de la région, une mission se lance avec la porte normale (niveau ★★).
+- **Le boss** s'ouvre avec 4 clés. Combat : 10 points de vie à faire tomber, 3 cœurs ; une bonne réponse = −1 point de vie,
+  −2 après 3 bonnes réponses d'affilée (« coup critique »). Les questions mélangent toutes les missions de la région.
+  **Première victoire : +100 XP de bonus et un trophée** dans le profil de l'élève.
+- Après un échec, le bouton « S'entraîner sur l'exerciseur » mène à l'exerciseur de la mission.
+- **Archipel des Nombres, 4e** : additionner des relatifs, multiplier des relatifs, fractions égales, additionner des fractions,
+  critères de divisibilité (les questions de l'ancien jeu : divisible par 2, 3, 5, 9, 10, quotient entier, nombres premiers) ;
+  boss : le Dénominateur Fou. **3e** : relatifs et priorités, fractions, critères de divisibilité, multiples, diviseurs et
+  nombres premiers, PGCD et PPCM ; boss : le Grand Diviseur.
+- **Progression sur tous les appareils** : chaque mission ou combat est envoyé au tableur comme une série
+  (« Expédition · … », le niveau donne la porte : Calme, Normale, Risquée ; pour un boss : Victoire ou Défaite).
+  Les XP sont calculés comme pour une série. Le bonus de 100 XP est une ligne « Bonus expédition » (masquée dans l'espace
+  professeur, et qui ne compte pas comme une série de la semaine).
+- **Sur l'accueil**, la carte de l'Expédition affiche, pour la classe de l'élève : la part des élèves de la classe (parmi ceux
+  qui ont déjà utilisé le site) qui ont commencé l'Expédition, et le **meilleur explorateur** (prénom, étoiles, boss battus).
+  Ces chiffres sont calculés par le script Google et gardés 10 minutes en mémoire.
 
 ---
 
@@ -194,15 +187,13 @@ Il suffit d'y copier les fichiers.
 - Lien **Espace professeur** en bas du portail, ou adresse du site suivie de `#prof`, puis votre code.
 - Onglet **Par élève** : nombre de séries, taux de réussite, meilleur score par exerciseur et par niveau, dernière activité.
 - Onglet **Toutes les séries** : la liste chronologique.
-- Onglet **Jeu** : les parties de « Au tableau ! » (élève, classe, mode, score, durée), avec un bouton **Supprimer**
-  pour retirer un score suspect ou un prénom déplacé du classement.
 - Filtres par classe, exerciseur, période et prénom. Le bouton **Actualiser** recharge les derniers résultats.
 - **Trier** : cliquez sur un titre de colonne (Date, Élève, Classe, Score…) ; un deuxième clic inverse l'ordre (flèche ▲ ▼).
 - Le tableur Google contient toutes les données brutes, avec le détail question par question, pour vos tris ou exports.
 
 **Supprimer des résultats** (un prénom fantaisiste, une faute de frappe, des essais, ou tout en fin d'année).
 - Le bouton **Supprimer** au bout d'une ligne supprime cette ligne. Dans l'onglet **Par élève**, il supprime l'élève avec
-  **toutes** ses séries et ses scores du jeu.
+  **toutes** ses séries.
 - Pour en supprimer **plusieurs d'un coup** : cochez les cases au début des lignes (**Maj + clic** pour cocher toute une plage),
   puis cliquez sur **Supprimer la sélection**.
 - La case dans l'**en-tête** coche **toutes les lignes des filtres actuels** : par exemple, toute la 4e 3, ou tout,
@@ -242,8 +233,8 @@ Il suffit d'y copier les fichiers.
 ## Progression, semaines, récompenses, brevet, 5 minutes chrono
 
 - **La progression suit l'élève** d'un appareil à l'autre (prénom + classe) : XP, meilleurs scores de chaque exerciseur
-  (et donc étoiles de la constellation et « ✓ réussi » des conseils), vies bonus et record du jeu, semaines validées,
-  avatar et craie choisis. Tout est rangé dans l'onglet **Profils** du tableur (colonne « Progression »).
+  (et donc étoiles de la constellation et « ✓ réussi » des conseils), progression dans l'Expédition, semaines validées,
+  avatar choisi. Tout est rangé dans l'onglet **Profils** du tableur (colonne « Progression »).
   Pour les élèves qui avaient déjà travaillé, tout est recalculé à partir de l'onglet Résultats.
   Les meilleurs scores sont rangés par élève : sur une tablette partagée, chacun voit les siens.
 - **Semaines validées** : 3 séries dans la semaine (du lundi au dimanche) valident la semaine ; l'accueil affiche
@@ -251,7 +242,7 @@ Il suffit d'y copier les fichiers.
   de la zone A ne cassent pas le compteur : leurs lundis sont listés dans `app.js` et dans `Code.gs` (`LUNDIS_VACANCES`),
   à compléter pour l'année 2027-2028.
 - **Mon profil** (bouton sur la carte d'accueil, ou toucher l'avatar) : couleur de l'avatar (une par niveau), motif
-  (rayures, pois, étoiles, damier, cible : niveaux 2, 4, 6, 8, 10), couleur de la craie du jeu (une tous les 500 XP),
+  (rayures, pois, étoiles, damier, cible : niveaux 2, 4, 6, 8, 10), **trophées de l'Expédition** (un par boss battu),
   et **l'album des mathématiciens** (une carte par niveau, les autres en silhouette).
 - **Brevet (3e)** : carte « Brevet J−… » (première épreuve le 24 juin 2027, `DATE_BREVET` dans `app.js`) avec la partie
   des automatismes suggérée cette semaine (Nombres, Calcul littéral, Fonctions et données, Géométrie, Tout mélangé,
@@ -546,6 +537,13 @@ Cette mise à jour touche le **site** et le **script Google**.
 3. Ouvrez l'**espace professeur** : les anciennes parties en double de l'onglet « Jeu » sont nettoyées automatiquement
    (une seule ligne par élève et par mode, la meilleure).
 
+### Mise à jour de décembre 2026 : l'Expédition remplace « Au tableau ! »
+
+- Le script Google a changé (`apps-script/Code.gs`) : statistiques de l'Expédition pour l'accueil, suppression de tout ce qui
+  concernait le jeu (onglet « Jeu », vies, parties, classement), lignes de bonus qui ne comptent plus comme une série de la semaine.
+- L'onglet **Jeu** du tableur ne sert plus : il peut être supprimé (clic droit sur l'onglet, puis Supprimer). Le script ne le
+  recrée pas.
+
 ### Marche à suivre habituelle
 
 Depuis la mise à jour « Pythagore », chaque envoi de fichiers comprend aussi `index.html` : il contient un **numéro de version**
@@ -577,7 +575,8 @@ les résultats, ou son adresse changerait pour les élèves.
 ## Données personnelles (RGPD)
 
 - Seules ces données sont collectées : prénom, classe, exerciseur, niveau, score, durée et détail juste/faux par question,
-  ainsi que les scores du jeu. Le classement du jeu affiche le prénom et la classe des 3 meilleurs à tous les élèves du collège.
+  ainsi que la progression dans l'Expédition. Sur l'accueil, l'Expédition affiche aux élèves d'une classe le prénom du meilleur
+  explorateur de cette classe seulement.
   Il n'y a ni compte élève, ni e-mail, ni mot de passe.
 - Elles sont stockées dans **votre** Google Drive. Le site lui-même ne garde rien sur un serveur ;
   seul le meilleur score de l'élève est gardé sur son propre appareil.

@@ -930,3 +930,105 @@ table.bb-prof th { white-space: normal; min-width: 60px; }
 .enonce .graph.pr-graph { max-width: 300px; max-height: 30vh; }
 .graph.pr-graph .pr-pointilles { fill: none; stroke: var(--margin); stroke-width: 1.6; stroke-dasharray: 4 4; }
 .graph.pr-graph .pr-croix { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+
+/* ---------- L'Expédition des Grands Carreaux ---------- */
+.exp-cahier { background-color: #fffaf3; background-image: linear-gradient(rgba(58,91,217,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(58,91,217,.10) 1px, transparent 1px); background-size: 26px 26px; color: #22223b; }
+.exp-page { min-height: 100vh; max-width: 520px; margin: 0 auto; position: relative; padding-bottom: 24px; font-family: var(--f-head); }
+.exp-page::before { content: ""; position: absolute; left: 30px; top: 0; bottom: 0; width: 2px; background: #d64a5c; opacity: .55; pointer-events: none; }
+.exp-tete { display: flex; align-items: center; gap: 10px; padding: 18px 16px 10px 44px; position: relative; }
+.exp-retour { width: 44px; height: 44px; border-radius: 14px; border: 2px solid currentColor; display: grid; place-items: center; background: rgba(255,255,255,.9); color: #22223b; text-decoration: none; flex: none; }
+.exp-tete[style*="color:#fff"] .exp-retour { background: transparent; color: #fff; }
+.exp-titre { flex: 1; min-width: 0; }
+.exp-titre span { display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.exp-titre h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.1; }
+.exp-compteurs { display: flex; gap: 6px; }
+.exp-c { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; background: #fff; border: 2px solid #22223b; font-weight: 900; font-size: 15px; }
+.exp-c.sombre { background: #22223b; color: #ffb703; }
+.exp-classe-ligne { margin: 0 16px 0 44px; font-size: 14px; position: relative; }
+.exp-carte-zone { position: relative; height: 580px; width: 390px; margin: 0 auto; }
+.exp-svg { position: absolute; inset: 0; width: 390px; height: 560px; }
+.exp-lieu { position: absolute; width: 150px; text-align: center; text-decoration: none; color: #22223b; display: grid; justify-items: center; gap: 2px; }
+.exp-lieu strong { font-size: 15px; font-weight: 900; line-height: 1.15; }
+.exp-lieu small { font-size: 12px; font-weight: 700; }
+.exp-lieu.bientot { opacity: .6; }
+.exp-lieu.tour { left: 196px; top: 528px; width: 186px; }
+.exp-lieu.tour small { color: #5e5a72; }
+.exp-pastille { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 99px; color: #fff; font-size: 12px; font-weight: 800; }
+.exp-pastille.contour { background: #fff; border: 1.5px solid; }
+.exp-pastille.vide { background: #fff; color: #5e5a72; border: 1.5px dashed #9a96ad; }
+a.exp-lieu:focus-visible, .exp-noeud:focus-visible, .exp-porte:focus-visible { outline: 3px solid #ffb703; outline-offset: 3px; border-radius: 12px; }
+.exp-proch { margin: 0 16px 0 44px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 2px solid #22223b; box-shadow: 4px 4px 0 #22223b; display: flex; align-items: center; gap: 12px; position: relative; }
+.exp-proch div { flex: 1; display: grid; }
+.exp-proch small { font-size: 12px; font-weight: 800; color: #5e5a72; }
+.exp-proch strong { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.exp-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px 44px; color: #fff; position: relative; }
+.exp-pills span { padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.18); font-size: 13px; font-weight: 800; }
+.exp-region-zone { position: relative; width: 390px; margin: 0 auto; }
+@media (max-width: 389px) { .exp-carte-zone, .exp-region-zone { transform: scale(.92); transform-origin: top left; margin-bottom: -40px; } .exp-page { overflow-x: hidden; } }
+.exp-region-zone .exp-svg { width: 390px; }
+.exp-noeud { position: absolute; left: 60px; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: #22223b; text-align: left; cursor: pointer; max-width: 300px; }
+.exp-noeud.droite { left: auto; right: 60px; flex-direction: row-reverse; text-align: right; }
+.exp-noeud.verrou { opacity: .55; cursor: default; }
+.exp-rond { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 3px solid #22223b; display: grid; place-items: center; color: #fff; background: #9a96ad; font-size: 24px; font-weight: 900; }
+.exp-rond.jaune { background: #ffb703; color: #22223b; box-shadow: 0 0 0 6px rgba(255,183,3,.35); }
+.exp-rond.verrou { background: #fff; border-style: dashed; color: #22223b; }
+.exp-n-txt { display: grid; gap: 2px; }
+.exp-noeud.actuel .exp-n-txt { padding: 8px 12px; border-radius: 14px; background: #fff; border: 2px solid #22223b; box-shadow: 3px 3px 0 #22223b; }
+.exp-n-txt b { font-size: 15px; font-weight: 900; }
+.exp-n-txt small { font-size: 13px; font-weight: 700; color: #5e5a72; }
+.exp-etoiles { display: inline-flex; gap: 1px; vertical-align: middle; }
+.exp-etoiles.grande { display: flex; justify-content: center; gap: 6px; }
+.exp-boss-porte { position: absolute; left: 50%; transform: translateX(-50%); width: 220px; display: grid; justify-items: center; gap: 4px; background: none; border: 0; font: inherit; color: #22223b; cursor: pointer; text-align: center; }
+.exp-boss-porte b { font-size: 14px; font-weight: 900; }
+.exp-boss-porte.ferme { cursor: default; }
+.exp-coeurs { display: inline-flex; gap: 1px; }
+.exp-boss-bandeau { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 12px; border-radius: 18px; background: #22223b; color: #fff; }
+.exp-boss-svg { width: 96px; height: 96px; flex: none; }
+.exp-boss-info { flex: 1; min-width: 0; }
+.exp-boss-info strong { font-family: var(--f-head); font-size: 17px; font-weight: 900; }
+.exp-pv-l { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-top: 4px; }
+.exp-pv { height: 12px; border-radius: 99px; background: rgba(255,255,255,.2); overflow: hidden; margin-top: 3px; }
+.exp-pv i { display: block; height: 100%; background: #ff6b81; border-radius: 99px; transition: width .4s; }
+.exp-boss-info p { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #ffe4a8; line-height: 1.3; }
+.exp-boss-info p.combo { color: #9be3bd; }
+.exp-evt { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: #f1e8fd; color: #22223b; font-weight: 700; font-size: 14px; }
+.exp-msg { font-weight: 800; margin: 2px 0 6px; }
+.exp-bilan { max-width: 520px; }
+.exp-fin { text-align: center; padding: 18px 14px; margin: 10px 0 14px; border-radius: 18px; background: #fff; border: 2px solid #22223b; box-shadow: 4px 4px 0 #22223b; color: #22223b; }
+.exp-fin h1 { margin: 2px 0 8px; font-family: var(--f-head); font-size: 26px; font-weight: 900; }
+.exp-fin p { margin: 6px 0; font-weight: 700; }
+.exp-fin.rate { border-color: #bf3a2b; box-shadow: 4px 4px 0 #bf3a2b; }
+.exp-fin.boss { background: #22223b; color: #fff; border-color: #22223b; }
+.exp-fin.boss .exp-boss-svg { width: 120px; height: 120px; }
+.exp-fin.boss:not(.gagne) p { color: #ffe4a8; }
+.exp-fin.gagne .exp-boss-svg { filter: grayscale(1); opacity: .6; transform: rotate(-12deg); }
+.exp-sur { display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #14866d; }
+.exp-fin.boss .exp-sur { color: #ffb703; }
+.exp-xp { color: #b86e00; }
+.exp-fin.boss .exp-xp { color: #ffb703; }
+.exp-h2 { font-family: var(--f-head); font-size: 20px; font-weight: 900; margin: 6px 0 10px; }
+.exp-portes { display: grid; gap: 12px; margin-bottom: 14px; }
+.exp-porte { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 18px; border: 2px solid; text-align: left; font: inherit; color: #22223b; cursor: pointer; }
+.exp-porte > span { display: grid; gap: 2px; }
+.exp-porte b { font-family: var(--f-head); font-size: 17px; font-weight: 900; }
+.exp-porte > span > span { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.exp-porte.calme { background: #e2f3e9; border-color: #14866d; }
+.exp-porte.risquee { background: #fbe6e2; border-color: #bf3a2b; }
+.exp-porte.mystere { background: #f1e8fd; border-color: #8338ec; }
+.exp-carte { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 14px; text-decoration: none; color: inherit; border: 2px solid #22223b; box-shadow: 4px 4px 0 #22223b;
+  background-color: #fffaf3; background-image: linear-gradient(rgba(58,91,217,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(58,91,217,.08) 1px, transparent 1px); background-size: 22px 22px; }
+.exp-carte-ico svg { width: 52px; height: 52px; display: block; }
+.exp-carte .jeu-txt { flex: 1; display: grid; gap: 2px; }
+.exp-carte strong { font-family: var(--f-head); font-weight: 900; }
+.exp-classe { font-size: 13px; color: var(--muted); }
+.exp-go { font-size: 22px; font-weight: 900; }
+.exp-carte.petite { box-shadow: none; }
+.exp-trophees .choix-ligne { gap: 12px; }
+.exp-trophee { width: 110px; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px; font-weight: 800; padding: 8px; border-radius: 14px; background: #22223b; color: #fff; }
+.exp-trophee .exp-boss-svg { width: 72px; height: 72px; }
+.exp-trophee.verrou { background: var(--surface); color: var(--muted); border: 2px dashed var(--border); }
+.exp-trophee .cadenas { display: grid; place-items: center; width: 72px; height: 72px; }
+@media (prefers-color-scheme: dark) {
+  .exp-carte { color: #22223b; }
+  .exp-carte .exp-classe { color: #5e5a72; }
+}

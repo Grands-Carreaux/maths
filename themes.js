@@ -3456,6 +3456,129 @@
     };
   });
 
+  /* =====================================================================
+     L'EXPÉDITION DES GRANDS CARREAUX : régions, missions (6 questions, 3 cœurs) et boss
+     Les questions viennent des exerciseurs existants (un niveau précis pour chaque porte).
+     ===================================================================== */
+  // ---------- Critères de divisibilité (questions de l'ancien jeu « Au tableau ! ») ----------
+  const estPremD = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+  const sommeChiffres = (n) => String(n).split('').reduce((s, c) => s + +c, 0);
+  const CRIT = { 2: 'il est pair (son chiffre des unités est 0, 2, 4, 6 ou 8)', 5: 'son chiffre des unités est 0 ou 5', 10: 'son chiffre des unités est 0',
+    3: 'la somme de ses chiffres est un multiple de 3', 9: 'la somme de ses chiffres est un multiple de 9', 4: 'le nombre formé par ses deux derniers chiffres est un multiple de 4' };
+  const tirerN = (test, min, max, veut) => { let n; do { n = rnd(min, max); } while (test(n) !== veut); return n; };
+  function divOuiNon(k, min, max) {
+    const veut = Math.random() < 0.5, n = tirerN((x) => x % k === 0, min, max, veut);
+    const det = k === 3 || k === 9 ? n + ' : ' + String(n).split('').join(' + ') + ' = ' + sommeChiffres(n) + (sommeChiffres(n) % k === 0 ? ', multiple de ' + k : ', pas un multiple de ' + k) : 'Chiffre des unités de ' + n + ' : ' + (n % 10);
+    return qcmUniq('div-' + k, 'Le nombre <strong>' + n + '</strong> est-il divisible par <strong>' + k + '</strong> ?', veut ? 'Oui' : 'Non', [veut ? 'Non' : 'Oui'],
+      'Un nombre est divisible par ' + k + ' si ' + CRIT[k] + '.', [{ m: det }, { m: veut ? n + ' = ' + k + ' × ' + n / k : n + ' n’est pas divisible par ' + k + '.' }], 'Ta réponse :');
+  }
+  function divLequel(k, min, max) {
+    const bon = tirerN((x) => x % k === 0, min, max, true), autres = [];
+    while (autres.length < 3) { const x = tirerN((y) => y % k === 0, min, max, false); if (!autres.includes(x)) autres.push(x); }
+    return qcmUniq('div-lequel-' + k, 'Lequel de ces nombres est un <strong>multiple de ' + k + '</strong> ?', String(bon), autres.map(String),
+      'Un nombre est divisible par ' + k + ' si ' + CRIT[k] + '.', [{ m: k === 3 || k === 9 ? bon + ' : ' + String(bon).split('').join(' + ') + ' = ' + sommeChiffres(bon) : bon + ' se termine par ' + (bon % 10) }, { m: bon + ' = ' + k + ' × ' + bon / k }], 'Choisis :');
+  }
+  function divFraction() {
+    const b = rnd(2, 9), veut = Math.random() < 0.5; let a;
+    if (veut) a = b * rnd(2, 12); else do { a = rnd(10, 9 * b + 20); } while (a % b === 0);
+    return qcmUniq('div-frac', 'Le quotient <strong>' + a + ' ÷ ' + b + '</strong> est-il un nombre entier ?', veut ? 'Oui' : 'Non', [veut ? 'Non' : 'Oui'],
+      'Le quotient est entier si ' + a + ' est dans la table de ' + b + '.', [{ m: veut ? a + ' = ' + b + ' × ' + a / b + ' : le quotient est ' + a / b + '.' : a + ' = ' + b + ' × ' + Math.floor(a / b) + ' + ' + a % b + ' : il reste ' + a % b + ', le quotient n’est pas entier.' }], 'Ta réponse :');
+  }
+  function divPremier(min, max) {
+    const veut = Math.random() < 0.45, n = tirerN(estPremD, min, max, veut);
+    let d = 2; while (!veut && n % d) d++;
+    return qcmUniq('div-premier', 'Le nombre <strong>' + n + '</strong> est-il un <strong>nombre premier</strong> ?', veut ? 'Oui' : 'Non', [veut ? 'Non' : 'Oui'],
+      'Un nombre premier a exactement deux diviseurs : 1 et lui-même. On cherche un diviseur parmi 2, 3, 5, 7, 11…', [{ m: veut ? n + ' n’est divisible ni par 2, ni par 3, ni par 5, ni par 7' + (n > 121 ? ', ni par 11' : '') + ' : il est premier.' : n + ' = ' + d + ' × ' + n / d + ' : il n’est pas premier.' }], 'Ta réponse :');
+  }
+  function divDouble() { // divisible à la fois par a et b
+    const [a, b] = pick([[2, 3], [2, 5], [3, 5], [2, 9], [5, 9]]), veut = Math.random() < 0.5;
+    const n = tirerN((x) => x % a === 0 && x % b === 0, 100, 999, veut);
+    return qcmUniq('div-double', 'Le nombre <strong>' + n + '</strong> est-il divisible <strong>à la fois par ' + a + ' et par ' + b + '</strong> ?', veut ? 'Oui' : 'Non', [veut ? 'Non' : 'Oui'],
+      'Il faut que les deux critères soient vrais : par ' + a + ', ' + CRIT[a] + ' ; par ' + b + ', ' + CRIT[b] + '.', [{ m: n + (n % a === 0 ? ' est' : ' n’est pas') + ' divisible par ' + a + ' et' + (n % b === 0 ? ' est' : ' n’est pas') + ' divisible par ' + b + '.' }], 'Ta réponse :');
+  }
+  const DIV_TIERS = {
+    1: () => pick([() => divOuiNon(pick([2, 5, 10]), 10, 999), () => divLequel(pick([5, 10]), 11, 200), () => divFraction()])(),
+    2: () => pick([() => divOuiNon(pick([3, 9]), 20, 999), () => divLequel(pick([3, 9]), 20, 300), () => divFraction(), () => divOuiNon(pick([2, 5]), 100, 9999)])(),
+    3: () => pick([() => divOuiNon(pick([3, 9]), 1000, 99999), () => divDouble(), () => divPremier(2, 100), () => divLequel(9, 100, 999)])()
+  };
+  const DIV3_TIERS = { 1: DIV_TIERS[2], 2: () => (Math.random() < 0.4 ? divPremier(2, 150) : DIV_TIERS[3]()), 3: () => pick([() => divPremier(50, 200), () => divDouble(), () => divOuiNon(9, 1000, 99999)])() };
+
+  // une question prise dans un exerciseur (ou un générateur) : on recopie ce qui vient du thème (consigne, clavier…)
+  function questionDe(src) {
+    if (typeof src === 'function') { const q = src(); q.consigne = q.consigne || 'Critères de divisibilité'; return q; }
+    const [id, l] = src, t = THEMES.find((x) => x.id === id), q = t.niveaux[l - 1].gen();
+    q.consigne = q.consigne || t.consigne;
+    ['clavier', 'prefixe', 'irreductible'].forEach((k) => { if (q[k] == null && t[k] != null) q[k] = t[k]; });
+    q.cat = id + ':' + l + ':' + (q.cat || '');
+    return q;
+  }
+  const T3 = (id) => [[[id, 1]], [[id, 2]], [[id, 3]]];
+  // Boss : des créatures faites de formes géométriques (dessin original)
+  const BOSS_SVG = {
+    denominateur: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Dénominateur Fou : une créature en forme de fraction">' +
+      '<rect x="30" y="8" width="72" height="46" rx="16" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><rect x="14" y="62" width="104" height="8" rx="4" fill="#ffb703" stroke="#fff" stroke-width="2"/>' +
+      '<rect x="26" y="78" width="80" height="46" rx="16" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><circle cx="52" cy="30" r="10" fill="#fff"/><circle cx="80" cy="30" r="10" fill="#fff"/>' +
+      '<circle cx="55" cy="32" r="5" fill="#22223b"/><circle cx="77" cy="28" r="5" fill="#22223b"/><path d="M48 100 q18 12 36 0" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<path d="M14 66 L2 52 M118 66 L130 52" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    diviseur: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Grand Diviseur : une créature en forme de signe diviser">' +
+      '<circle cx="66" cy="22" r="18" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><rect x="8" y="56" width="116" height="20" rx="10" fill="#ffb703" stroke="#fff" stroke-width="3"/>' +
+      '<circle cx="66" cy="110" r="18" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><circle cx="59" cy="20" r="4.5" fill="#fff"/><circle cx="73" cy="20" r="4.5" fill="#fff"/>' +
+      '<path d="M58 114 h16" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M50 8 l8 6 M82 8 l-8 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M8 66 L0 82 M124 66 L132 82" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'
+  };
+  const REGIONS_CARTE = [ // même carte pour la 4e et la 3e (dessin)
+    { id: 'nombres', nom: 'Archipel des Nombres', c: '#3a5bd9', fond: '#e8eefb', x: 44, y: 40, ile: 'M58 86 c -6 -30 34 -52 70 -40 c 34 -16 66 6 62 34 c 22 18 6 54 -26 52 c -18 22 -66 20 -78 -4 c -26 -2 -38 -28 -28 -42z' },
+    { id: 'geometrie', nom: 'Ruines de la Géométrie', c: '#14866d', fond: '#e2f3e9', x: 222, y: 142, ile: 'M232 150 c 4 -30 48 -40 72 -22 c 30 -6 50 22 38 46 c 16 22 -4 52 -34 46 c -20 20 -62 12 -66 -14 c -24 -10 -26 -44 -10 -56z' },
+    { id: 'calcul', nom: 'Marais du Calcul', c: '#8338ec', fond: '#f1e8fd', x: 82, y: 254, ile: 'M96 262 c 10 -28 56 -30 74 -10 c 34 -8 56 20 40 44 c 10 26 -20 46 -46 36 c -24 18 -64 4 -64 -22 c -20 -14 -16 -42 -4 -48z' },
+    { id: 'donnees', nom: 'Observatoire', c: '#d6336c', fond: '#fbe8ef', x: 40, y: 410, ile: 'M62 418 c 6 -26 50 -34 70 -14 c 30 -4 46 22 32 42 c 8 24 -22 40 -44 30 c -24 14 -60 0 -58 -22 c -16 -12 -12 -32 0 -36z' }
+  ];
+  const EXP_NIV = {
+    '4e': {
+      nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
+        { nom: 'Additionner des relatifs', tiers: T3('additionner-relatifs') },
+        { nom: 'Multiplier des relatifs', tiers: T3('multiplier-relatifs') },
+        { nom: 'Fractions égales', tiers: [[['fractions-egales', 1], ['simplifier-fractions', 1]], [['fractions-egales', 2], ['simplifier-fractions', 2]], [['fractions-egales', 3], ['simplifier-fractions', 3]]] },
+        { nom: 'Additionner des fractions', tiers: T3('addition-fractions') },
+        { nom: 'Critères de divisibilité', tiers: [[DIV_TIERS[1]], [DIV_TIERS[2]], [DIV_TIERS[3]]] }],
+        boss: { nom: 'Le Dénominateur Fou', svg: 'denominateur', replique: '« Mes fractions sont imprenables, et mes nombres négatifs encore plus ! »' } },
+      geometrie: { sous: 'Pythagore · angles' }, calcul: { sous: 'Calcul littéral · équations' }, donnees: { sous: 'Proportionnalité · statistiques' }
+    },
+    '3e': {
+      nombres: { sous: 'Relatifs · fractions · arithmétique', missions: [
+        { nom: 'Relatifs et priorités', tiers: [[['additionner-relatifs', 2], ['multiplier-relatifs', 1]], [['multiplier-relatifs', 2], ['additionner-relatifs', 3]], [['multiplier-relatifs', 3]]] },
+        { nom: 'Fractions', tiers: [[['addition-fractions', 1], ['simplifier-fractions', 2]], [['addition-fractions', 2]], [['addition-fractions', 3]]] },
+        { nom: 'Critères de divisibilité', tiers: [[DIV3_TIERS[1]], [DIV3_TIERS[2]], [DIV3_TIERS[3]]] },
+        { nom: 'Multiples, diviseurs, nombres premiers', tiers: [[['arithmetique', 1]], [['arithmetique', 1], ['arithmetique', 2]], [['arithmetique', 2]]] },
+        { nom: 'PGCD et PPCM', tiers: [[['arithmetique', 2]], [['arithmetique', 3]], [['arithmetique', 3]]] }],
+        boss: { nom: 'Le Grand Diviseur', svg: 'diviseur', replique: '« Aucun nombre ne me résiste : je les découpe tous en facteurs premiers ! »' } },
+      geometrie: { sous: 'Pythagore · Thalès · trigonométrie' }, calcul: { sous: 'Calcul littéral · équations' }, donnees: { sous: 'Fonctions · probabilités · stats' }
+    }
+  };
+  // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
+  const EXP = { regions: REGIONS_CARTE, niveaux: {}, themes: [], bossSvg: BOSS_SVG, cleMission: 4 };
+  Object.keys(EXP_NIV).forEach((niv) => {
+    EXP.niveaux[niv] = REGIONS_CARTE.map((R) => {
+      const d = EXP_NIV[niv][R.id], reg = { id: R.id, nom: R.nom, sous: d.sous, missions: [], boss: null };
+      (d.missions || []).forEach((m, i) => {
+        const t = { id: 'exp-' + niv + '-' + R.id.slice(0, 3) + '-' + (i + 1), titre: 'Expédition · ' + m.nom, nomCourt: m.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n: 6,
+          exp: { type: 'mission', niv, region: R.id, i }, consigne: m.nom,
+          niveaux: ['Porte calme', 'Mission', 'Porte risquée'].map((nom, k) => ({ nom, court: ['Calme', 'Normale', 'Risquée'][k], gen: () => questionDe(pick(m.tiers[k])) })),
+          lien: (m.tiers[1].find((s) => typeof s !== 'function') || [])[0] || null };
+        reg.missions.push(t); EXP.themes.push(t);
+      });
+      if (d.boss) {
+        const sources = (d.missions || []).flatMap((m) => m.tiers[1].concat(m.tiers[2]));
+        const gen = () => questionDe(pick(sources));
+        reg.boss = { id: 'exp-' + niv + '-' + R.id.slice(0, 3) + '-boss', titre: 'Expédition · ' + d.boss.nom, nomCourt: d.boss.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n: 14,
+          exp: { type: 'boss', niv, region: R.id, pv: 10, svg: d.boss.svg, replique: d.boss.replique }, consigne: 'Combat',
+          niveaux: [{ nom: 'Défaite', court: 'Défaite', gen }, { nom: 'Combat', court: 'Combat', gen }, { nom: 'Victoire', court: 'Victoire', gen }] };
+        EXP.themes.push(reg.boss);
+      }
+      return reg;
+    });
+  });
+  g.EXPEDITION = EXP;
+
   g.THEMES = THEMES;
   g.MATHS = { Q, gcd, fracQ, num, M, cle, lettresHTML };
 })(typeof window !== 'undefined' ? window : globalThis);
