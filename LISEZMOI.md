@@ -413,6 +413,19 @@ Les scripts sont dessinés avec les blocs de Scratch (couleurs des catégories),
 
 Les situations sont volontairement différentes de celles du brevet blanc et des fiches papier. Les courbes passent toujours par des points du quadrillage : les lectures sont exactes.
 
+### Proportionnalité (4e, tuile Données et fonctions)
+
+- ★ **Tableaux et graphiques** : proportionnel ou pas (avec des tableaux pièges : partie fixe comme une carte d'adhérent, ou une valeur qui ne suit pas), coefficient de proportionnalité et ce qu'il représente, compléter un tableau, calculer une valeur (« prix de 32 L »), graphique : points alignés avec l'origine, alignés sans passer par l'origine, ou non alignés.
+- ★★ **Quatrième proportionnelle et ratios** : produit en croix dans un tableau 2 × 2 (avec des décimaux), problèmes (car, recette, robinet, voiture électrique, vélo, tissu), partage selon un ratio a : b ou a : b : c (valeur d'une part, part de chacun), mélanges (sirop, peinture, mortier, cocktail, filles et garçons d'un club).
+- ★★★ **Pourcentages** : x % d'une quantité, nouveau prix après une réduction ou une hausse, retrouver le total (100 %), déterminer un pourcentage ou un pourcentage d'évolution, deux pourcentages à la suite (prix final, ou « le vendeur a-t-il raison ? »).
+- Calculatrice autorisée. La correction donne le tableau, le produit en croix ou le calcul, puis la conclusion.
+
+### Calcul littéral : 4e et 3e séparées
+
+- **4e : « Distributivité »** en trois niveaux. ★ k(x + a) et k(x − a) avec un facteur positif ; ★★ facteur négatif devant la parenthèse (−3(x − 4)) et kx(ax + b) ; ★★★ double distributivité (x + a)(x + b), (ax + b)(cx + d), avec au plus un signe − et jamais de facteur négatif en tête. Pas de « développer et réduire » avec d'autres termes autour.
+- **3e** : « Distributivité simple » et « Double distributivité » restent comme avant, mais ne sont plus visibles en 4e.
+- Simplifier une expression, Réduire une expression et Résoudre une équation restent communs aux deux niveaux.
+
 ### Arithmétique (3e, tuile Nombres et calculs)
 
 | Niveau | Contenu |

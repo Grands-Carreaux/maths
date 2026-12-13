@@ -923,3 +923,10 @@ svg.solide .cache { stroke-dasharray: 5 4; stroke-width: 1.6; opacity: .75; }
 table.bb-prof th { white-space: normal; min-width: 60px; }
 .bb-chap { font-size: 13px; color: var(--blue); }
 .bb-etapes .btn.mini { flex: none; }
+
+/* ---------- Proportionnalité (4e) ---------- */
+.enonce .tab-fn.tab-p th { white-space: normal; min-width: 92px; max-width: 130px; text-align: left; font-size: 14px; line-height: 1.2; }
+.enonce .tab-fn.tab-p2 td { min-width: 64px; font-size: 17px; padding: 6px 10px; }
+.enonce .graph.pr-graph { max-width: 300px; max-height: 30vh; }
+.graph.pr-graph .pr-pointilles { fill: none; stroke: var(--margin); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.graph.pr-graph .pr-croix { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }

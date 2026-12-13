@@ -1022,6 +1022,231 @@
   let THEMES_REL_MULT = () => null;
 
   /* =====================================================================
+     PROPORTIONNALITÉ (4e) : tableaux, graphiques, quatrième proportionnelle, ratios, pourcentages
+     ===================================================================== */
+  const prN = (x) => dfmt(rr(x));                                                     // 18,5 ; 1,85
+  const prEu = (x) => { const v = rr(x); return Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ','); }; // prix : 18,50
+  const prOk = (x, d) => Math.abs(x * Math.pow(10, d) - Math.round(x * Math.pow(10, d))) < 1e-7;   // au plus d chiffres après la virgule
+  const prQ = (enonce, v, texte, lignes, cat, pre, suf) => fnQ(enonce, decQ(rr(v)), texte, lignes, cat, { prefixe: pre || '= ', suffixe: suf || '', clavier: ',', decimal: true });
+  const tabP = (l1, v1, l2, v2) => '</p><div class="tab-fn-zone"><table class="tab-fn tab-p"><tr><th>' + l1 + '</th>' + v1.map((c) => '<td>' + c + '</td>').join('') +
+    '</tr><tr><th>' + l2 + '</th>' + v2.map((c) => '<td>' + c + '</td>').join('') + '</tr></table></div><p class="txt">';
+  // situations pour les tableaux : grandeurs, valeurs possibles, coefficients, sens du coefficient
+  const PR_TAB = [
+    { l1: 'Nombre de croissants', l2: 'Prix (€)', xs: [2, 3, 4, 5, 6, 8, 10, 12], k: [0.9, 1.1, 1.2, 1.15], prix: 1, sens: 'le prix d’un croissant', q: (x) => 'Quel est le prix de <strong>' + x + ' croissants</strong> ?' },
+    { l1: 'Masse de pommes (kg)', l2: 'Prix (€)', xs: [2, 3, 4, 5, 6, 8, 10], k: [2.4, 2.8, 3.2, 1.9], prix: 1, sens: 'le prix d’un kilogramme de pommes', q: (x) => 'Quel est le prix de <strong>' + x + ' kg</strong> de pommes ?' },
+    { l1: 'Volume d’essence (L)', l2: 'Prix (€)', xs: [10, 15, 20, 25, 30, 40, 50], k: [1.75, 1.82, 1.9, 1.68], prix: 1, sens: 'le prix d’un litre d’essence', q: (x) => 'Quel est le prix de <strong>' + x + ' L</strong> d’essence ?' },
+    { l1: 'Nombre de tickets', l2: 'Prix (€)', xs: [2, 4, 5, 6, 8, 10], k: [1.6, 1.7, 1.9, 2.1], prix: 1, sens: 'le prix d’un ticket', q: (x) => 'Quel est le prix de <strong>' + x + ' tickets</strong> ?' },
+    { l1: 'Longueur de tissu (m)', l2: 'Prix (€)', xs: [2, 3, 4, 5, 6, 7], k: [6.5, 8, 12.5, 9], prix: 1, sens: 'le prix d’un mètre de tissu', q: (x) => 'Quel est le prix de <strong>' + x + ' m</strong> de tissu ?' },
+    { l1: 'Durée (min)', l2: 'Distance (km)', xs: [5, 10, 15, 20, 30, 40, 60], k: [0.3, 0.25, 0.4, 0.2], sens: 'la distance parcourue en une minute', q: (x) => 'Quelle distance est parcourue en <strong>' + x + ' min</strong> ?' },
+    { l1: 'Nombre de pages', l2: 'Durée d’impression (s)', xs: [4, 5, 10, 12, 20, 25], k: [3, 4, 2.5, 1.5], sens: 'la durée pour imprimer une page', q: (x) => 'Combien de secondes faut-il pour imprimer <strong>' + x + ' pages</strong> ?' },
+    { l1: 'Temps de charge (min)', l2: 'Autonomie gagnée (km)', xs: [5, 10, 15, 20, 30, 40], k: [4.2, 3.5, 5, 2.8], sens: 'les kilomètres gagnés en une minute de charge', q: (x) => 'Combien de kilomètres sont gagnés en <strong>' + x + ' min</strong> de charge ?' }
+  ];
+  const prValeurs = (c, n) => shuffle(c.xs.slice()).slice(0, n).sort((a, b) => a - b);
+  const prFmt = (c, v) => (c.prix ? prEu(v) : prN(v));
+  function prTableau(propor) {
+    const c = pick(PR_TAB), xs = prValeurs(c, rnd(3, 4)), k = pick(c.k);
+    let ys = xs.map((x) => rr(k * x));
+    if (!propor) {
+      if (Math.random() < 0.5) { const a = c.prix ? pick([2, 3, 5, 8, 10]) : pick([1, 2, 3, 5]); ys = xs.map((x) => rr(a + k * x)); } // une partie fixe (abonnement, carte…)
+      else { const i = rnd(1, xs.length - 1); ys[i] = rr(ys[i] + pick([-1, 1]) * (c.prix ? pick([0.5, 1, 2]) : pick([1, 2]))); }     // une valeur qui ne suit pas
+    }
+    return { c, xs, ys, k };
+  }
+  const prQuotients = (t) => t.xs.map((x, i) => { const q = t.ys[i] / x; return prFmt(t.c, t.ys[i]) + ' ÷ ' + x + (prOk(q, 3) ? ' = ' : ' ≈ ') + prN(Math.round(q * 1000) / 1000); }).join(' ; ');
+  const PR_GRAPH = [['Temps (min)', 'Hauteur d’eau (cm)'], ['Durée (h)', 'Distance (km)'], ['Masse (kg)', 'Prix (€)'], ['Nombre d’objets', 'Masse (g)'], ['Temps (s)', 'Volume (L)']];
+  function prGraphe(cas) {
+    const u = 34, W = 7 * u + 50, H = 8 * u + 62, X = (a) => 40 + a * u, Y = (b) => H - 30 - b * u, [lx, ly] = pick(PR_GRAPH), sx = pick([1, 2, 5]), sy = pick([5, 10, 20]);
+    let pts;
+    if (cas === 0) { const k = pick([1, 1.5, 2]); pts = [1, 2, 4, 6].filter((x) => k * x <= 8 && Number.isInteger(k * x)).map((x) => [x, k * x]); if (pts.length < 3) pts = [[1, 1], [3, 3], [5, 5], [7, 7]]; }
+    else if (cas === 1) { const b = pick([1, 2, 3]), k = pick([0.5, 1]); pts = [0, 2, 4, 6].map((x) => [x, b + k * x]); }
+    else pts = pick([[[0, 0], [2, 1], [4, 3], [6, 7]], [[0, 0], [1, 3], [3, 5], [6, 6]], [[0, 0], [2, 2], [4, 3], [6, 3.5]], [[1, 1], [2, 3], [4, 4], [6, 7]]]);
+    let s = '<svg class="graph pr-graph" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graphique">';
+    for (let i = 0; i <= 7; i++) s += '<line class="g-grille" x1="' + X(i) + '" y1="' + Y(0) + '" x2="' + X(i) + '" y2="' + Y(8) + '"/>';
+    for (let j = 0; j <= 8; j++) s += '<line class="g-grille" x1="' + X(0) + '" y1="' + Y(j) + '" x2="' + X(7) + '" y2="' + Y(j) + '"/>';
+    s += '<line class="g-axe" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(7) + '" y2="' + Y(0) + '"/><line class="g-axe" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(0) + '" y2="' + Y(8) + '"/>';
+    for (let i = 1; i <= 7; i++) s += '<text x="' + X(i) + '" y="' + (Y(0) + 14) + '" text-anchor="middle">' + i * sx + '</text>';
+    for (let j = 2; j <= 8; j += 2) s += '<text x="' + (X(0) - 5) + '" y="' + (Y(j) + 4) + '" text-anchor="end">' + j * sy + '</text>';
+    s += '<text x="' + (X(0) - 5) + '" y="' + (Y(0) + 14) + '" text-anchor="end">0</text>';
+    s += '<text class="g-titre" x="' + (X(0) + 6) + '" y="14">' + ly + '</text><text class="g-titre" x="' + X(7) + '" y="' + (H - 2) + '" text-anchor="end">' + lx + '</text>';
+    s += '<polyline class="pr-pointilles" points="' + pts.map(([a, b]) => X(a) + ',' + Y(b)).join(' ') + '"/>';
+    pts.forEach(([a, b]) => { s += '<path class="pr-croix" d="M' + (X(a) - 5) + ' ' + (Y(b) - 5) + 'l10 10m0 -10l-10 10"/>'; });
+    return s + '</svg>';
+  }
+  const PR_1 = [
+    () => { // proportionnel ou pas ?
+      const prop = Math.random() < 0.5, t = prTableau(prop);
+      return qcmUniq('pr-ouinon', 'Ce tableau est-il un <strong>tableau de proportionnalité</strong> ?' + tabP(t.c.l1, t.xs, t.c.l2, t.ys.map((y) => prFmt(t.c, y))), prop ? 'Oui' : 'Non', [prop ? 'Non' : 'Oui'],
+        'On divise chaque nombre de la 2e ligne par celui de la 1re ligne : si on trouve toujours le même nombre, c’est un tableau de proportionnalité.',
+        [{ m: prQuotients(t) }, { m: prop ? 'Les quotients sont égaux : c’est un tableau de proportionnalité (coefficient ' + prN(t.k) + ').' : 'Les quotients ne sont pas tous égaux : ce n’est pas un tableau de proportionnalité.' }], 'Ta réponse :');
+    },
+    () => { // coefficient
+      const t = prTableau(true);
+      return prQ('Ce tableau est un tableau de proportionnalité. Quel est le <strong>coefficient de proportionnalité</strong> (pour passer de la 1re ligne à la 2e) ?' + tabP(t.c.l1, t.xs, t.c.l2, t.ys.map((y) => prFmt(t.c, y))), t.k,
+        'coefficient = 2e ligne ÷ 1re ligne.', [{ m: prFmt(t.c, t.ys[0]) + ' ÷ ' + t.xs[0] + ' = ' + prN(t.k) }, { m: 'Ce coefficient représente ' + t.c.sens + '.' }], 'pr-coef', 'coefficient = ');
+    },
+    () => { // compléter le tableau
+      const t = prTableau(true), i = rnd(0, t.xs.length - 1), ligne2 = Math.random() < 0.7 || t.xs.length < 3;
+      const j = (i + 1) % t.xs.length, v1 = t.xs.map((x, n) => (!ligne2 && n === i ? '…' : x)), v2 = t.ys.map((y, n) => (ligne2 && n === i ? '…' : prFmt(t.c, y)));
+      const rep = ligne2 ? t.ys[i] : t.xs[i];
+      return prQ('Ce tableau est un tableau de proportionnalité. Quel nombre faut-il écrire à la place des <strong>…</strong> ?' + tabP(t.c.l1, v1, t.c.l2, v2), rep,
+        'On calcule le coefficient avec une colonne complète, puis on multiplie (ou on divise) par ce coefficient.',
+        [{ m: 'coefficient : ' + prFmt(t.c, t.ys[j]) + ' ÷ ' + t.xs[j] + ' = ' + prN(t.k) }, { m: ligne2 ? t.xs[i] + ' × ' + prN(t.k) + ' = ' + prFmt(t.c, rep) : prFmt(t.c, t.ys[i]) + ' ÷ ' + prN(t.k) + ' = ' + rep }], 'pr-completer', '… = ');
+    },
+    () => { // calculer une valeur non écrite dans le tableau (prix de 32 L…)
+      const t = prTableau(true); let x; do { x = rnd(2, Math.max(...t.xs) * 2); } while (t.xs.includes(x));
+      return prQ('Ce tableau est un tableau de proportionnalité.' + tabP(t.c.l1, t.xs, t.c.l2, t.ys.map((y) => prFmt(t.c, y))) + t.c.q(x), rr(t.k * x),
+        'On multiplie par le coefficient de proportionnalité.', [{ m: 'coefficient : ' + prFmt(t.c, t.ys[0]) + ' ÷ ' + t.xs[0] + ' = ' + prN(t.k) }, { m: x + ' × ' + prN(t.k) + ' = ' + prFmt(t.c, t.k * x) }], 'pr-valeur', '= ', t.c.l2.match(/\((.*)\)/)[1]);
+    },
+    () => { // graphique
+      const cas = rnd(0, 2);
+      return qcmUniq('pr-graphe', 'Ce graphique représente-t-il une situation de <strong>proportionnalité</strong> ?</p>' + prGraphe(cas) + '<p class="txt">',
+        ['Oui : les points sont alignés avec l’origine', 'Non : les points sont alignés, mais pas avec l’origine', 'Non : les points ne sont pas alignés'][cas],
+        ['Oui : les points sont alignés avec l’origine', 'Non : les points sont alignés, mais pas avec l’origine', 'Non : les points ne sont pas alignés'],
+        'Une situation est de proportionnalité si et seulement si ses points sont alignés avec l’origine du repère.',
+        [{ m: ['Les points sont sur une droite qui passe par l’origine : c’est une situation de proportionnalité.', 'Les points sont alignés, mais la droite ne passe pas par l’origine : ce n’est pas une situation de proportionnalité.', 'Les points ne sont pas alignés : ce n’est pas une situation de proportionnalité.'][cas] }], 'Ta réponse :');
+    }
+  ];
+
+  /* ---------- niveau 2 : quatrième proportionnelle et ratios ---------- */
+  function prQuatrieme() {
+    let a, c, k, b, d;
+    do { a = pick([rnd(2, 20), rnd(11, 99) / 10]); c = pick([rnd(2, 30), rnd(11, 99) / 10, 10 * rnd(1, 12)]); k = pick([0.5, 1.5, 2, 2.5, 3, 4, 5, 10, 0.4, 1.2, 0.8, 1.25, 20]); b = rr(a * k); d = rr(c * k); }
+    while (a === c || !prOk(a * k, 2) || !prOk(c * k, 2) || b === d);
+    const pos = rnd(0, 3), nom = pick(['x', 'y']), V = [a, c, b, d].map((v, i) => (i === pos ? '<i>' + nom + '</i>' : prN(v)));
+    const f = [[2, 1, 3, 'b × c ÷ d'], [0, 3, 2, 'a × d ÷ b'], [0, 3, 1, 'a × d ÷ c'], [2, 1, 0, 'b × c ÷ a']][pos]; // valeurs utilisées : [p1, p2, diviseur]
+    const vals = [a, c, b, d], rep = vals[pos];
+    const egal = pos === 0 || pos === 3 ? (pos === 0 ? '<i>' + nom + '</i> × ' + prN(d) + ' = ' + prN(b) + ' × ' + prN(c) : prN(a) + ' × <i>' + nom + '</i> = ' + prN(b) + ' × ' + prN(c))
+      : (pos === 1 ? prN(a) + ' × ' + prN(d) + ' = ' + prN(b) + ' × <i>' + nom + '</i>' : prN(a) + ' × ' + prN(d) + ' = <i>' + nom + '</i> × ' + prN(c));
+    return prQ('Ce tableau est un tableau de proportionnalité. Calcule <i>' + nom + '</i>.</p><div class="tab-fn-zone"><table class="tab-fn tab-p2"><tr><td>' + V[0] + '</td><td>' + V[1] + '</td></tr><tr><td>' + V[2] + '</td><td>' + V[3] + '</td></tr></table></div><p class="txt">', rep,
+      'Égalité des produits en croix : dans le tableau, les produits des nombres en diagonale sont égaux.',
+      [{ m: egal, c: 'Produits en croix.' }, { m: '<i>' + nom + '</i> = ' + prN(vals[f[0]]) + ' × ' + prN(vals[f[1]]) + ' ÷ ' + prN(vals[f[2]]) + ' = ' + prN(rep) }], 'pr-croix', nom + ' = ');
+  }
+  // problèmes : a (grandeur 2) pour b (grandeur 1)
+  const PR_PB = [
+    { t: (a, b) => 'Un car consomme <strong>' + a + ' L</strong> de gazole pour <strong>' + b + ' km</strong>. Sa consommation est proportionnelle à la distance.', b: [50, 80, 100, 40], k: [0.3, 0.35, 0.32, 0.4, 0.25],
+      q1: (c) => 'Quelle quantité de gazole faut-il pour <strong>' + c + ' km</strong> ?', u2: 'L', q2: (c) => 'Quelle distance peut-il parcourir avec <strong>' + c + ' L</strong> ?', u1: 'km' },
+    { t: (a, b) => 'Une recette de crêpes demande <strong>' + a + ' g</strong> de farine pour <strong>' + b + ' personnes</strong>.', b: [4, 6, 8], k: [50, 40, 62.5, 37.5, 45],
+      q1: (c) => 'Quelle masse de farine faut-il pour <strong>' + c + ' personnes</strong> ?', u2: 'g', q2: (c) => 'Pour combien de personnes peut-on cuisiner avec <strong>' + c + ' g</strong> de farine ?', u1: 'personnes', entier: true },
+    { t: (a, b) => 'Un robinet débite <strong>' + a + ' L</strong> d’eau en <strong>' + b + ' minutes</strong>, toujours au même rythme.', b: [2, 3, 4, 5], k: [12, 8, 7.5, 9, 15],
+      q1: (c) => 'Quel volume d’eau coule en <strong>' + c + ' minutes</strong> ?', u2: 'L', q2: (c) => 'Combien de minutes faut-il pour remplir une baignoire de <strong>' + c + ' L</strong> ?', u1: 'min' },
+    { t: (a, b) => 'Une voiture électrique gagne <strong>' + a + ' km</strong> d’autonomie en <strong>' + b + ' minutes</strong> de charge. L’autonomie gagnée est proportionnelle au temps de charge.', b: [10, 20, 30, 25], k: [4.2, 3.6, 5, 4.8],
+      q1: (c) => 'Combien de kilomètres gagne-t-elle en <strong>' + c + ' minutes</strong> ?', u2: 'km', q2: (c) => 'Combien de minutes de charge faut-il pour gagner <strong>' + c + ' km</strong> ?', u1: 'min' },
+    { t: (a, b) => 'Léna roule à vélo à vitesse constante : elle parcourt <strong>' + a + ' km</strong> en <strong>' + b + ' minutes</strong>.', b: [10, 15, 20, 30], k: [0.3, 0.25, 0.4, 0.28],
+      q1: (c) => 'Quelle distance parcourt-elle en <strong>' + c + ' minutes</strong> ?', u2: 'km', q2: (c) => 'Combien de minutes lui faut-il pour parcourir <strong>' + c + ' km</strong> ?', u1: 'min' },
+    { t: (a, b) => '<strong>' + b + ' m</strong> de tissu coûtent <strong>' + prEu(a) + ' €</strong>. Le prix est proportionnel à la longueur.', b: [2, 3, 4, 5], k: [7.5, 8.4, 12.5, 9.2, 6.8], prix: true,
+      q1: (c) => 'Quel est le prix de <strong>' + c + ' m</strong> de tissu ?', u2: '€', q2: (c) => 'Quelle longueur de tissu peut-on acheter avec <strong>' + prEu(c) + ' €</strong> ?', u1: 'm' }
+  ];
+  function prProbleme() {
+    const P = pick(PR_PB), b = pick(P.b), k = pick(P.k), a = rr(k * b);
+    const inverse = Math.random() < 0.4;
+    let c, rep;
+    for (let n = 0; n < 200; n++) {
+      if (!inverse) { c = pick([rnd(2, 12) * b / 2, rnd(2, 40) * (P.entier ? 1 : 5), rnd(3, 30)]); c = Math.round(c); rep = rr(k * c); if (c !== b && prOk(k * c, 2) && c > 0) break; }
+      else { const x = P.entier ? rnd(2, 20) : rnd(2, 30) * pick([1, 5]); c = rr(k * x); rep = x; if (x !== b && prOk(k * x, 2)) break; }
+    }
+    const lignes = [{ m: inverse ? b + ' ↔ ' + (P.prix ? prEu(a) : prN(a)) + ' et ? ↔ ' + (P.prix ? prEu(c) : prN(c)) : b + ' ↔ ' + (P.prix ? prEu(a) : prN(a)) + ' et ' + c + ' ↔ ?', c: 'Tableau de proportionnalité.' },
+      { m: inverse ? '? = ' + b + ' × ' + prN(c) + ' ÷ ' + prN(a) + ' = ' + prN(rep) : '? = ' + c + ' × ' + prN(a) + ' ÷ ' + b + ' = ' + prN(rep), c: 'Produit en croix.' }];
+    return prQ(P.t(P.prix ? a : prN(a), b) + ' ' + (inverse ? P.q2(P.prix ? c : prN(c)) : P.q1(c)), rep, 'On fait un tableau de proportionnalité avec les deux grandeurs, puis on utilise l’égalité des produits en croix (ou le coefficient).', lignes, 'pr-probleme', '= ', inverse ? P.u1 : P.u2);
+  }
+  // ratios
+  const PR_PARTAGE = [
+    { t: (T, r) => 'La tombola du collège a rapporté <strong>' + T + ' €</strong>. Cette somme est partagée entre ' + r.length + ' associations selon le ratio <strong>' + r.join(' : ') + '</strong>.', qui: ['la 1re association', 'la 2e association', 'la 3e association'], u: '€' },
+    { t: (T, r) => 'Une prime de <strong>' + T + ' €</strong> est répartie entre ' + r.length + ' services d’une entreprise selon le ratio <strong>' + r.join(' : ') + '</strong>.', qui: ['le 1er service', 'le 2e service', 'le 3e service'], u: '€' },
+    { t: (T, r) => 'Le budget de <strong>' + T + ' €</strong> d’une sortie scolaire est réparti entre ' + (r.length === 3 ? 'le transport, l’activité et le repas' : 'le transport et l’activité') + ' selon le ratio <strong>' + r.join(' : ') + '</strong>.', qui: ['le transport', 'l’activité', 'le repas'], u: '€' },
+    { t: (T, r) => 'Un mélange de <strong>' + T + ' L</strong> contient ' + (r.length === 3 ? 'trois liquides A, B et C' : 'deux liquides A et B') + ' dans le ratio <strong>' + r.join(' : ') + '</strong>.', qui: ['le liquide A', 'le liquide B', 'le liquide C'], u: 'L' },
+    { t: (T, r) => 'Après un vide-grenier, ' + (r.length === 3 ? 'Inès, Malo et Sarah' : 'Inès et Malo') + ' se partagent les <strong>' + T + ' €</strong> gagnés selon le ratio <strong>' + r.join(' : ') + '</strong>.', qui: ['Inès', 'Malo', 'Sarah'], u: '€' }
+  ];
+  function prPartage() {
+    const P = pick(PR_PARTAGE), r = Array.from({ length: rnd(2, 3) }, () => rnd(1, 7)), s = r.reduce((x, y) => x + y, 0);
+    if (r.every((x) => x === r[0])) r[0]++;
+    const S = r.reduce((x, y) => x + y, 0), part = pick([rnd(5, 120), rnd(2, 60) * 5, rnd(11, 99) / 2]), T = rr(S * part), i = rnd(0, r.length - 1), quoi = Math.random() < 0.25 ? 'part' : 'qui';
+    const lignes = [{ m: 'Nombre de parts : ' + r.join(' + ') + ' = ' + S }, { m: 'Une part : ' + prN(T) + ' ÷ ' + S + ' = ' + prN(part) + ' ' + P.u }];
+    if (quoi === 'qui') lignes.push({ m: 'Pour ' + P.qui[i] + ' : ' + r[i] + ' × ' + prN(part) + ' = ' + prN(r[i] * part) + ' ' + P.u });
+    return prQ(P.t(prN(T), r) + ' ' + (quoi === 'part' ? 'Quelle est la <strong>valeur d’une part</strong> ?' : 'Combien revient-il à <strong>' + P.qui[i] + '</strong> ?'), quoi === 'part' ? part : r[i] * part,
+      'Ratio a : b : c : on compte le nombre total de parts, on calcule la valeur d’une part, puis on multiplie par le nombre de parts de chacun.', lignes, 'pr-partage', '= ', P.u);
+  }
+  const PR_MELANGE = [
+    ['sirop de grenadine', 'eau', 'cL', 'Pour une boisson, on mélange du sirop de grenadine et de l’eau'],
+    ['peinture bleue', 'peinture jaune', 'L', 'Pour obtenir une peinture verte, on mélange de la peinture bleue et de la peinture jaune'],
+    ['ciment', 'sable', 'kg', 'Pour du mortier, on mélange du ciment et du sable'],
+    ['jus d’orange', 'limonade', 'cL', 'Pour un cocktail sans alcool, on mélange du jus d’orange et de la limonade'],
+    ['filles', 'garçons', '', 'Dans un club de théâtre, on compte des filles et des garçons']
+  ];
+  function prMelange() {
+    const [A, B, u, phrase] = pick(PR_MELANGE), a = rnd(1, 5); let b; do { b = rnd(1, 8); } while (b === a || gcd(a, b) !== 1);
+    const unite = u ? ' ' + u : '', personnes = !u, m = personnes ? rnd(2, 6) : pick([rnd(2, 12), rnd(2, 10) * 5]), f = rnd(1, 3);
+    const tete = phrase + ' selon le ratio <strong>' + a + ' : ' + b + '</strong> (' + a + ' part' + (a > 1 ? 's' : '') + ' de ' + A + ' pour ' + b + ' part' + (b > 1 ? 's' : '') + ' de ' + B + ').';
+    if (f === 1) return prQ(tete + ' ' + (personnes ? 'Il y a <strong>' + a * m + ' ' + A + '</strong>. Combien y a-t-il de ' + B + ' ?' : 'On utilise <strong>' + a * m + unite + '</strong> de ' + A + '. Quelle quantité de ' + B + ' faut-il ?'), b * m,
+      'On cherche la valeur d’une part, puis on multiplie par le nombre de parts.', [{ m: 'Une part : ' + a * m + ' ÷ ' + a + ' = ' + m + unite }, { m: B + ' : ' + b + ' × ' + m + ' = ' + b * m + unite }], 'pr-melange', '= ', u || B);
+    if (f === 2) return prQ(tete + ' ' + (personnes ? 'Il y a <strong>' + (a + b) * m + ' membres</strong> en tout. Combien y a-t-il de ' + A + ' ?' : 'On veut préparer <strong>' + (a + b) * m + unite + '</strong> en tout. Quelle quantité de ' + A + ' faut-il ?'), a * m,
+      'Total des parts, valeur d’une part, puis nombre de parts de ' + A + '.', [{ m: 'Nombre de parts : ' + a + ' + ' + b + ' = ' + (a + b) }, { m: 'Une part : ' + (a + b) * m + ' ÷ ' + (a + b) + ' = ' + m + unite }, { m: A + ' : ' + a + ' × ' + m + ' = ' + a * m + unite }], 'pr-melange', '= ', u || A);
+    return prQ(tete + ' ' + (personnes ? 'Il y a <strong>' + b * m + ' ' + B + '</strong>. Combien y a-t-il de membres en tout ?' : 'On utilise <strong>' + b * m + unite + '</strong> de ' + B + '. Quelle quantité de mélange obtient-on ?'), (a + b) * m,
+      'Valeur d’une part, puis nombre total de parts.', [{ m: 'Une part : ' + b * m + ' ÷ ' + b + ' = ' + m + unite }, { m: 'Total : (' + a + ' + ' + b + ') × ' + m + ' = ' + (a + b) * m + unite }], 'pr-melange', '= ', u || 'membres');
+  }
+  const PR_2 = [prQuatrieme, prQuatrieme, prProbleme, prProbleme, prPartage, prMelange];
+
+  /* ---------- niveau 3 : pourcentages ---------- */
+  const PR_OBJETS = [['une console de jeux', 'console'], ['un casque audio', 'casque'], ['une paire de baskets', 'paire de baskets'], ['un vélo', 'vélo'], ['une veste', 'veste'], ['une trottinette', 'trottinette'], ['un sac à dos', 'sac à dos'], ['une enceinte', 'enceinte']];
+  const PR_PART = [
+    (p, N) => 'Dans un collège de <strong>' + N + ' élèves</strong>, <strong>' + p + ' %</strong> mangent à la cantine.', // [phrase, unité, question quantité]
+    (p, N) => 'Une forêt de <strong>' + N + ' hectares</strong> est composée à <strong>' + p + ' %</strong> de chênes.',
+    (p, N) => 'Un village compte <strong>' + N + ' habitants</strong>. <strong>' + p + ' %</strong> d’entre eux ont moins de 18 ans.',
+    (p, N) => 'Un réservoir de <strong>' + N + ' L</strong> est rempli à <strong>' + p + ' %</strong>.'
+  ];
+  const PR_PART_Q = ['Combien d’élèves mangent à la cantine ?', 'Quelle surface est occupée par les chênes ?', 'Combien d’habitants ont moins de 18 ans ?', 'Quel volume d’eau contient-il ?'];
+  const PR_PART_U = ['élèves', 'ha', 'habitants', 'L'];
+  function prPourcentQuantite() {
+    let p, N, i = rnd(0, 3);
+    do { p = pick([5, 10, 12, 15, 20, 25, 30, 35, 40, 45, 60, 75, 80]); N = i === 1 ? rnd(4, 60) * 10 : i === 3 ? pick([40, 60, 80, 120, 150, 200, 250]) : rnd(12, 90) * 10; } while (!prOk(p * N / 100, i === 1 || i === 3 ? 1 : 0));
+    return prQ(PR_PART[i](p, N) + ' ' + PR_PART_Q[i], p * N / 100, 'Calculer x % d’une quantité : x ÷ 100 × quantité.', [{ m: p + ' ÷ 100 × ' + N + ' = ' + prN(p * N / 100) }], 'pc-quantite', '= ', PR_PART_U[i]);
+  }
+  function prPrixFinal() {
+    const [o] = pick(PR_OBJETS), baisse = Math.random() < 0.65; let P, p;
+    do { P = pick([rnd(20, 99), rnd(10, 60) * 5, rnd(10, 50) * 10]); p = pick([5, 10, 15, 20, 25, 30, 40, 50]); } while (!prOk(P * p / 100, 2));
+    const m = rr(P * p / 100), F = baisse ? P - m : P + m;
+    const enonce = baisse ? 'Pendant les soldes, ' + o + ' qui coûtait <strong>' + prEu(P) + ' €</strong> bénéficie d’une réduction de <strong>' + p + ' %</strong>. Quel est son <strong>nouveau prix</strong> ?'
+      : 'Le prix d’' + o.replace(/^une? /, (x) => (x === 'une ' ? 'une ' : 'un ')) + ' qui coûtait <strong>' + prEu(P) + ' €</strong> augmente de <strong>' + p + ' %</strong>. Quel est son <strong>nouveau prix</strong> ?';
+    return prQ(enonce, F, 'On calcule d’abord le montant de la ' + (baisse ? 'réduction' : 'hausse') + ' (' + p + ' % du prix), puis on ' + (baisse ? 'le soustrait au' : 'l’ajoute au') + ' prix de départ.',
+      [{ m: p + ' ÷ 100 × ' + prEu(P) + ' = ' + prEu(m) + ' €', c: baisse ? 'Montant de la réduction.' : 'Montant de la hausse.' }, { m: prEu(P) + (baisse ? ' ' + M + ' ' : ' + ') + prEu(m) + ' = ' + prEu(F) + ' €' }], 'pc-final', '= ', '€');
+  }
+  function prTotal() {
+    const f = rnd(1, 3); let p, T;
+    do { p = pick([5, 10, 15, 18, 20, 25, 30, 35, 40, 45, 60, 70, 75, 80]); T = f === 1 ? pick([rnd(20, 99), rnd(10, 60) * 5]) : f === 2 ? rnd(30, 90) * 10 : rnd(6, 30); } while (!prOk(p * T / 100, f === 2 ? 0 : 2) || p * T / 100 < 1);
+    const v = rr(p * T / 100), [o] = pick(PR_OBJETS);
+    const enonce = f === 1 ? 'Le prix d’' + o.replace(/^une? /, (x) => x) + ' a baissé de <strong>' + prEu(v) + ' €</strong>, ce qui correspond à une baisse de <strong>' + p + ' %</strong>. Quel était son <strong>prix de départ</strong> ?'
+      : f === 2 ? '<strong>' + v + ' élèves</strong> d’un collège sont externes, ce qui représente <strong>' + p + ' %</strong> des élèves. Combien d’élèves y a-t-il <strong>en tout</strong> dans ce collège ?'
+        : 'Un randonneur a parcouru <strong>' + prN(v) + ' km</strong>, soit <strong>' + p + ' %</strong> de son parcours. Quelle est la <strong>longueur totale</strong> du parcours ?';
+    const u = f === 1 ? '€' : f === 2 ? 'élèves' : 'km';
+    return prQ(enonce, T, 'La quantité totale correspond à 100 %. On fait un tableau de proportionnalité et on utilise le produit en croix.',
+      [{ m: (f === 1 ? prEu(v) : prN(v)) + ' ↔ ' + p + ' % et ? ↔ 100 %', c: 'Tableau de proportionnalité.' }, { m: '? = ' + (f === 1 ? prEu(v) : prN(v)) + ' × 100 ÷ ' + p + ' = ' + (f === 1 ? prEu(T) : T) + ' ' + u, c: 'Produit en croix.' }], 'pc-total', '= ', u);
+  }
+  function prDeterminer() {
+    if (Math.random() < 0.5) { // part / total
+      let N, p; do { N = pick([20, 25, 40, 50, 80, 120, 150, 200, 250, 300, 400, 500]); p = pick([5, 10, 12, 15, 20, 24, 25, 30, 35, 40, 45, 60, 64, 75, 80, 85]); } while (!Number.isInteger(p * N / 100));
+      const n = p * N / 100, s = pick([['Sur les ' + N + ' spectateurs d’un concert, ' + n + ' sont venus en transports en commun.', 'des spectateurs sont venus en transports en commun'],
+        ['Dans une classe de ' + (N <= 40 ? N : 25) + ' élèves…', ''], ['Sur ' + N + ' tickets de tombola vendus, ' + n + ' sont gagnants.', 'des tickets sont gagnants'],
+        ['Un sondage a interrogé ' + N + ' personnes : ' + n + ' pratiquent un sport chaque semaine.', 'des personnes interrogées pratiquent un sport chaque semaine']].filter((x) => x[1]));
+      return prQ(s[0] + ' Quel <strong>pourcentage</strong> ' + s[1] + ' ?', p, 'Pourcentage = quantité observée ÷ quantité totale × 100.', [{ m: n + ' ÷ ' + N + ' × 100 = ' + p + ' %' }], 'pc-determiner', '= ', '%');
+    }
+    let A, p; do { A = pick([20, 25, 40, 50, 60, 80, 120, 150, 200, 250, 400]); p = pick([5, 10, 15, 20, 25, 30, 40, 50, 60, 75]); } while (!Number.isInteger(A * p / 100));
+    const hausse = Math.random() < 0.6, B = hausse ? A + A * p / 100 : A - A * p / 100, ctx = pick([['Le nombre d’abonnés d’un club de sport', 'abonnés'], ['Le nombre de visiteurs d’un musée un dimanche', 'visiteurs'], ['Le nombre de livres empruntés au CDI en un mois', 'livres']]);
+    return prQ(ctx[0] + ' est passé de <strong>' + A + '</strong> à <strong>' + B + '</strong>. Quel est le <strong>pourcentage ' + (hausse ? 'd’augmentation' : 'de baisse') + '</strong> ?', p,
+      'On calcule ' + (hausse ? 'l’augmentation' : 'la baisse') + ', puis on la divise par la valeur de départ et on multiplie par 100.',
+      [{ m: (hausse ? B + ' ' + M + ' ' + A : A + ' ' + M + ' ' + B) + ' = ' + Math.abs(B - A), c: hausse ? 'Augmentation.' : 'Baisse.' }, { m: Math.abs(B - A) + ' ÷ ' + A + ' × 100 = ' + p + ' %' }], 'pc-evolution', '= ', '%');
+  }
+  function prDeux() { // deux pourcentages à la suite
+    let P, a, b; do { P = pick([rnd(4, 60) * 10, rnd(10, 99) * 5]); a = pick([10, 20, 25, 30, 50]); b = pick([10, 20, 25, 30]); } while (!prOk(P * (100 + a) / 100 * (100 - b) / 100, 2));
+    const P1 = rr(P * (100 + a) / 100), F = rr(P1 * (100 - b) / 100), [o] = pick(PR_OBJETS);
+    if (Math.random() < 0.5) return prQ('Le prix d’' + o.replace(/^une? /, (x) => x) + ' est de <strong>' + prEu(P) + ' €</strong>. Il augmente de <strong>' + a + ' %</strong>, puis le nouveau prix baisse de <strong>' + b + ' %</strong>. Quel est le <strong>prix final</strong> ?', F,
+      'Le deuxième pourcentage s’applique sur le nouveau prix, pas sur le prix de départ.', [{ m: prEu(P) + ' + ' + a + ' ÷ 100 × ' + prEu(P) + ' = ' + prEu(P1) + ' €', c: 'Après la hausse.' }, { m: prEu(P1) + ' ' + M + ' ' + b + ' ÷ 100 × ' + prEu(P1) + ' = ' + prEu(F) + ' €', c: 'Après la baisse.' }], 'pc-deux', '= ', '€');
+    const reel = Math.round(((100 + a) * (100 - b) / 100 - 100) * 100) / 100, annonce = Math.random() < 0.5 && reel !== a - b ? reel : a - b, vrai = annonce === reel;
+    return qcmUniq('pc-deux-vf', 'Le prix d’' + o.replace(/^une? /, (x) => x) + ' est de <strong>' + prEu(P) + ' €</strong>. Il augmente de <strong>' + a + ' %</strong>, puis baisse de <strong>' + b + ' %</strong>. Le vendeur affirme : « Cela revient à ' + (annonce > 0 ? 'augmenter le prix de ' + prN(annonce) : annonce < 0 ? 'baisser le prix de ' + prN(-annonce) : 'ne pas changer le prix (0') + ' %' + (annonce === 0 ? ')' : '') + '. » A-t-il raison ?',
+      vrai ? 'Oui' : 'Non', [vrai ? 'Non' : 'Oui'], 'Le deuxième pourcentage s’applique sur le nouveau prix : on ne peut pas simplement soustraire les pourcentages.',
+      [{ m: 'Après la hausse : ' + prEu(P1) + ' € ; après la baisse : ' + prEu(F) + ' €.' }, { m: 'Évolution réelle : (' + prEu(F) + ' ' + M + ' ' + prEu(P) + ') ÷ ' + prEu(P) + ' × 100 = ' + (reel < 0 ? M : '') + prN(Math.abs(reel)) + ' %. ' + (vrai ? 'Il a raison.' : 'Il a tort.') }], 'Ta réponse :');
+  }
+  const PR_3 = [prPourcentQuantite, prPrixFinal, prPrixFinal, prTotal, prTotal, prDeterminer, prDeterminer, prDeux];
+
+  /* =====================================================================
      NOTION DE FONCTION (3e) : vocabulaire, graphique, tableau, formule, programme de calcul, Scratch
      Situations de la vie courante volontairement différentes de celles du brevet blanc.
      ===================================================================== */
@@ -2370,6 +2595,17 @@
       ]
     },
     {
+      id: 'proportionnalite', classes: ['4e'], domaine: 'Proportionnalité',
+      titre: 'Proportionnalité',
+      resume: 'Tableaux et graphiques, quatrième proportionnelle et produit en croix, ratios, pourcentages.',
+      consigne: 'Proportionnalité', clavier: ',',
+      niveaux: [
+        { nom: 'Tableaux et graphiques', gen: () => pick(PR_1)() },
+        { nom: 'Quatrième proportionnelle et ratios', gen: () => pick(PR_2)() },
+        { nom: 'Pourcentages', gen: () => pick(PR_3)() }
+      ]
+    },
+    {
       id: 'probabilites', classes: ['3e'], domaine: 'Probabilités',
       titre: 'Probabilités',
       resume: 'Vocabulaire, calculer une probabilité, événement contraire, tableaux : expériences à une épreuve.',
@@ -2444,7 +2680,7 @@
       ]
     },
     {
-      id: 'distributivite', classes: ['4e', '3e'], domaine: 'Calcul littéral',
+      id: 'distributivite', classes: ['3e'], domaine: 'Calcul littéral',
       titre: 'Distributivité simple',
       resume: 'Développer k(a + b), puis réduire. Supprimer des parenthèses.',
       consigne: 'Développe et réduis.',
@@ -2497,7 +2733,7 @@
       ]
     },
     {
-      id: 'double-distributivite', classes: ['4e', '3e'], domaine: 'Calcul littéral',
+      id: 'double-distributivite', classes: ['3e'], domaine: 'Calcul littéral',
       titre: 'Double distributivité',
       resume: 'Développer (a + b)(c + d), puis réduire.',
       consigne: 'Développe et réduis.',
@@ -2538,6 +2774,45 @@
       ]
     },
 
+    {
+      id: 'distributivite-4e', classes: ['4e'], domaine: 'Calcul littéral',
+      titre: 'Distributivité',
+      resume: 'Développer k(a + b), puis avec un facteur négatif, puis la double distributivité (a + b)(c + d).',
+      consigne: 'Développe.',
+      niveaux: [
+        { nom: 'k(x + a)', gen() {
+          const L = pick(LETTRES), k = T(rnd(2, 9)), a = rnd(1, 12);
+          const terms = pick([[X1(1, L), T(a)], [T(a), X1(1, L)], [X1(1, L), T(-a)], [T(a), X1(-1, L)], [X1(rnd(2, 5), L), T(a)], [X1(rnd(2, 5), L), T(-a)]]);
+          const disp = pick([kAvant(k) + par(terms), kAvant(k) + par(terms), k.c + ' × ' + par(terms), par(terms) + ' × ' + k.c]);
+          const res = terms.map((t) => mulT(k, t));
+          return exprQ(pick(NOMS), disp, res, [{ m: disp }, { m: prodDisplay(k, terms), c: 'On distribue ' + k.c + ' à chaque terme.' }, { m: fmtL(res) }], TXT_DIST, [L]);
+        } },
+        { nom: 'Facteur négatif, kx(ax + b)', gen() {
+          const L = pick(['x', 'x', 'y', 'a', 'z']);
+          if (Math.random() < 0.6) { // −k(…) : le point clé de la 4e
+            const k = T(-rnd(2, 9)), a = rnd(1, 12), c = pick([1, 1, 2, 3, 4, 5]);
+            const terms = pick([[X1(c, L), T(a)], [X1(c, L), T(-a)], [T(a), X1(c, L)], [T(a), X1(-c, L)]]);
+            const res = terms.map((t) => mulT(k, t)), disp = kAvant(k) + par(terms);
+            return exprQ(pick(NOMS), disp, res, [{ m: disp }, { m: prodDisplay(k, terms), c: 'On distribue ' + fmtT(k, true) + ' à chaque terme, avec son signe.' }, { m: fmtL(res) }],
+              'Le signe − fait partie du facteur : on multiplie chaque terme de la parenthèse par ' + fmtT(k, true) + '. Règle des signes : (−) × (+) = (−) et (−) × (−) = (+).', [L]);
+          }
+          const k = X1(Math.random() < 0.75 ? rnd(2, 6) : -rnd(2, 5), L), terms = binome(L, rnd(1, 7), rndNZ(-9, 9));
+          const res = terms.map((t) => mulT(k, t)), disp = kAvant(k) + par(terms);
+          return exprQ(pick(NOMS), disp, res, [{ m: disp }, { m: prodDisplay(k, terms), c: 'On distribue ' + fmtT(k, true) + ' à chaque terme.' }, { m: fmtL(res) }],
+            TXT_DIST + ' Attention : ' + L + ' × ' + L + ' = ' + L + '².', [L]);
+        } },
+        { nom: 'Double distributivité', gen() {
+          const L = pick(['x', 'x', 'y', 'a', 'n']), f = rnd(1, 3);
+          let B1, B2;
+          if (f === 1) { B1 = [X1(1, L), T(rnd(1, 9))]; B2 = [X1(1, L), T(rnd(1, 9))]; }
+          else if (f === 2) { B1 = [X1(rnd(1, 5), L), T(rnd(1, 9))]; B2 = [X1(rnd(2, 5), L), T(rnd(1, 9))]; }
+          else { [B1, B2] = ordreHasard([X1(rnd(1, 4), L), T(-rnd(1, 9))], [X1(rnd(1, 4), L), T(rnd(1, 9))]); } // un seul signe −
+          const dev = expand(B1, B2), disp = par(B1) + par(B2);
+          return Object.assign(exprQ(pick(NOMS), disp, dev, [{ m: disp }, { m: fmtL(dev), c: 'Quatre produits' + (f === 3 ? ' : attention au signe −.' : '.') }, { m: fmtL(canon(dev)), c: 'On réduit les termes en ' + L + '.' }], TXT_DOUBLE, [L]),
+            { consigne: 'Développe et réduis.' });
+        } }
+      ]
+    },
     {
       id: 'identite-remarquable', classes: ['3e'], domaine: 'Calcul littéral',
       titre: 'Identité remarquable',
@@ -2851,6 +3126,9 @@
       niv: { 2: p('2<i>x</i>(3<i>x</i> + 5) = 6<i>x</i><sup>2</sup> + 10<i>x</i>'), 3: p('2(<i>x</i> + 3) ' + M + ' 3(<i>x</i> ' + M + ' 1) = 2<i>x</i> + 6 ' + M + ' 3<i>x</i> + 3 = ' + M + '<i>x</i> + 9') } },
     'double-distributivite': { base: p('(<i>a</i> + <i>b</i>)(<i>c</i> + <i>d</i>) = <i>ac</i> + <i>ad</i> + <i>bc</i> + <i>bd</i>') + ex('(<i>x</i> + 2)(<i>x</i> + 5) = <i>x</i><sup>2</sup> + 5<i>x</i> + 2<i>x</i> + 10 = <i>x</i><sup>2</sup> + 7<i>x</i> + 10'),
       niv: { 2: p('(<i>x</i> ' + M + ' 3)(<i>x</i> + 4) = <i>x</i><sup>2</sup> + 4<i>x</i> ' + M + ' 3<i>x</i> ' + M + ' 12 = <i>x</i><sup>2</sup> + <i>x</i> ' + M + ' 12') } },
+    'distributivite-4e': { base: p('<i>k</i>(<i>a</i> + <i>b</i>) = <i>ka</i> + <i>kb</i> &nbsp; <i>k</i>(<i>a</i> ' + M + ' <i>b</i>) = <i>ka</i> ' + M + ' <i>kb</i>') + ex('3(<i>x</i> + 4) = 3<i>x</i> + 12'),
+      niv: { 2: p('Le signe ' + M + ' fait partie du facteur : on le multiplie avec chaque terme.') + ex(M + '3(<i>x</i> ' + M + ' 4) = ' + M + '3<i>x</i> + 12') + ex('2<i>x</i>(3<i>x</i> + 5) = 6<i>x</i><sup>2</sup> + 10<i>x</i>'),
+        3: p('(<i>a</i> + <i>b</i>)(<i>c</i> + <i>d</i>) = <i>ac</i> + <i>ad</i> + <i>bc</i> + <i>bd</i>') + ex('(<i>x</i> + 2)(<i>x</i> + 5) = <i>x</i><sup>2</sup> + 5<i>x</i> + 2<i>x</i> + 10 = <i>x</i><sup>2</sup> + 7<i>x</i> + 10') } },
     'identite-remarquable': { base: p('(<i>a</i> ' + M + ' <i>b</i>)(<i>a</i> + <i>b</i>) = <i>a</i><sup>2</sup> ' + M + ' <i>b</i><sup>2</sup>') + ex('(<i>x</i> ' + M + ' 3)(<i>x</i> + 3) = <i>x</i><sup>2</sup> ' + M + ' 9'),
       niv: { 2: p('(5<i>x</i>)<sup>2</sup> = 25<i>x</i><sup>2</sup>, donc (5<i>x</i> ' + M + ' 9)(5<i>x</i> + 9) = 25<i>x</i><sup>2</sup> ' + M + ' 81') } },
     factorisation: { base: p('<i>ka</i> + <i>kb</i> = <i>k</i>(<i>a</i> + <i>b</i>)') + ex('6<i>x</i> + 15 = 3(2<i>x</i> + 5)'),
@@ -2883,6 +3161,10 @@
     niv: { 1: p('Sur un graphique : les antécédents se lisent sur l’axe <b>horizontal</b> (abscisses), les images sur l’axe <b>vertical</b> (ordonnées).') + p('Un nombre a <b>une seule image</b>, mais il peut avoir 0, 1 ou plusieurs antécédents.'),
       2: p('Tableau de valeurs : 1re ligne <i>x</i> (antécédents), 2e ligne f(<i>x</i>) (images).') + p('Formule : on remplace <i>x</i> par le nombre, entre parenthèses s’il est négatif.') + ex('f(<i>x</i>) = 2<i>x</i> ' + M + ' 3 : f(' + M + '4) = 2 × (' + M + '4) ' + M + ' 3 = ' + M + '11') + p('Pour un antécédent, on résout l’équation f(<i>x</i>) = … .'),
       3: p('Programme de calcul : on applique les étapes à <i>x</i>, en mettant des parenthèses autour de ce qui est déjà calculé.') + ex('Ajouter 3, puis multiplier par 2 : f(<i>x</i>) = 2(<i>x</i> + 3)') + p('Dans Scratch, <b>*</b> veut dire « multiplier ».') } };
+  THEMES.find((t) => t.id === 'proportionnalite').cours = { base: p('Tableau de proportionnalité : on passe de la 1re ligne à la 2e en multipliant toujours par le même nombre, le <b>coefficient de proportionnalité</b>.') + '<p class="regles">coefficient = ' + F('2e ligne', '1re ligne') + '</p>',
+    niv: { 1: p('Proportionnel ou pas ? On divise chaque nombre de la 2e ligne par celui de la 1re : toujours le même résultat → proportionnel.') + p('Graphique : situation de proportionnalité ⟺ points <b>alignés avec l’origine</b> du repère.'),
+      2: p('<b>Produit en croix</b> : dans un tableau de proportionnalité, les produits en diagonale sont égaux.') + ex('2,3 → 4,6 et 13 → <i>x</i> : 2,3 × <i>x</i> = 4,6 × 13, donc <i>x</i> = 4,6 × 13 ÷ 2,3 = 26') + p('Ratio 2 : 3 : 5 parts en tout ; valeur d’une part = total ÷ 5 ; puis 2 parts et 3 parts.'),
+      3: p('<i>x</i> % d’une quantité : <i>x</i> ÷ 100 × quantité.') + p('Retrouver le total : le total correspond à <b>100 %</b> (produit en croix).') + '<p class="regles">pourcentage = ' + F('quantité observée', 'quantité totale') + ' × 100</p>' + p('Deux pourcentages à la suite : le 2e s’applique sur le nouveau prix.') } };
   THEMES.find((t) => t.id === 'arithmetique').cours = { base: p('Division euclidienne de a par b : <b>a = b × q + r</b> avec <b>r &lt; b</b> (q : quotient, r : reste).') + ex('457 = 13 × 35 + 2') +
       p('Si le reste est 0 : a est un <b>multiple</b> de b ; b est un <b>diviseur</b> de a ; a est <b>divisible</b> par b ; a est dans la table de b.'),
     niv: { 1: p('Divisible par 2 : pair ; par 3 : somme des chiffres divisible par 3 ; par 5 : se termine par 0 ou 5 ; par 9 : somme des chiffres divisible par 9.'),
