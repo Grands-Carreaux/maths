@@ -167,6 +167,12 @@ Il suffit d'y copier les fichiers.
   −2 après 3 bonnes réponses d'affilée (« coup critique »). Les questions mélangent toutes les missions de la région.
   **Première victoire : +100 XP de bonus et un trophée** dans le profil de l'élève.
 - Après un échec, le bouton « S'entraîner sur l'exerciseur » mène à l'exerciseur de la mission.
+- **Choix libre de la région** : un élève qui n'a encore rien fait voit « Choisis ta première région sur la carte ». Ensuite,
+  la carte « Prochaine mission » propose la suite de la région jouée en dernier (sur un autre appareil : la région la plus avancée).
+- **Niveau** : la carte de l'Expédition suit le niveau choisi sur l'accueil (boutons 4e / 3e), comme les exerciseurs.
+- **Espace professeur, onglet « Expédition »** : pour chaque élève, étoiles au total, puis par région (étoiles et missions
+  réussies, ✓ si le boss est battu), Tour du Gardien, nombre de missions jouées, dernière mission et **« À aider »** : les
+  missions ratées au moins 2 fois et pas encore réussies. Les filtres Classe et Élève s'appliquent (pas la période).
 - **Les missions de 4e** :
   Archipel des Nombres : additionner des relatifs, multiplier des relatifs, fractions égales, additionner des fractions,
   critères de divisibilité (les questions de l'ancien jeu) ; boss : le Dénominateur Fou.

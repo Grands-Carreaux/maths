@@ -1611,7 +1611,7 @@
         { id: 'duree', titre: 'Durée', v: (l) => l.duree, h: (l) => fmtDuree(l.duree), num: true }
       ]
     };
-    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + '</div>';
+    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + '</div>';
     const kpis = '<div class="kpis"><div class="card kpi"><b>' + eleves.size + '</b><span>élèves actifs</span></div><div class="card kpi"><b>' + L.length + '</b><span>séries terminées</span></div><div class="card kpi"><b>' + moy + ' %</b><span>réussite moyenne</span></div></div>';
     if (o === 'bord' && profRole.admin) {
       el.innerHTML = onglets + tableauDeBord();
@@ -1627,6 +1627,12 @@
         (R0.length ? '<div class="card tablewrap"><table><thead><tr><th>Élève</th><th>Classe</th><th>Dernière activité</th><th>Séries en tout</th><th>Niveau (XP)</th></tr></thead><tbody>' +
           R0.map((e) => { const pf = profilsProf[e.cle]; return '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td><td class="num">' + dt(e.der) + ' <small>(il y a ' + Math.floor((Date.now() - e.der) / 864e5) + ' j)</small></td><td class="num">' + e.n + '</td><td class="num">' + (pf ? (rangDe(pf[0]) + 1) + ' · ' + pf[0] + ' XP' : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>'
           : '<div class="card empty">Personne à relancer : tous les élèves concernés ont travaillé ces 14 derniers jours.</div>');
+      el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
+      el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
+      return;
+    }
+    if (o === 'expedition' && window.EXPEDITION) {
+      el.innerHTML = onglets + tableauExpedition();
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;
@@ -1744,7 +1750,7 @@
   const EXPE = window.EXPEDITION || null;
   const MISSION_N = 6;
   const leBoss = (t) => t.nomCourt.replace(/^L(e|a) /, 'l$1 '); // « affronter le Dénominateur Fou »
-  const nivExp = (niveau) => { const m = getMoi(), nc = m && niveauDeClasse(m.classe); return nc || niveau || store.get('niveau', null); };
+  const nivExp = (niveau) => { const st = store.get('niveau', null), m = getMoi(); return NIVEAUX.includes(niveau) ? niveau : NIVEAUX.includes(st) ? st : (m && niveauDeClasse(m.classe)) || null; };
   const regionsExp = (niv) => (EXPE && EXPE.niveaux[niv]) || null;
   // étoiles d'une mission : 3 sans erreur, 2 avec une erreur, 1 avec deux ; la porte calme en donne 2 au plus
   function etoilesMission(t) {
@@ -1806,16 +1812,24 @@
       return jouable ? '<a class="exp-lieu" href="#exp-' + g.id + '" style="left:' + g.x + 'px;top:' + g.y + 'px">' + inner + '</a>' : '<div class="exp-lieu bientot" style="left:' + g.x + 'px;top:' + g.y + 'px">' + inner + '</div>';
     }).join('');
     // prochaine mission conseillée
+    // la suite de la région jouée en dernier (sinon celle où l'élève a le plus avancé) ; rien de joué : l'élève choisit sa région
+    const suiteDe = (reg) => { const e = etatRegion(reg), i = e.et.findIndex((x) => !x);
+      return i >= 0 ? { reg, t: reg.missions[i], i } : e.bossOuvert && !e.boss ? { reg, t: reg.boss, boss: true } : null; };
+    const derniere = R.find((r) => r.id === store.get('expDerniere:' + idEleve(), null));
+    const commencees = R.filter((r) => etatRegion(r).cles > 0).sort((a, b) => etatRegion(b).cles - etatRegion(a).cles);
     let proch = null;
-    R.some((reg) => reg.missions.some((t, i) => { if (!etoilesMission(t)) { proch = { reg, t, i }; return true; } return false; }) || (reg.boss && etatRegion(reg).bossOuvert && !bossBattu(reg.boss) && (proch = { reg, t: reg.boss, boss: true })));
+    [derniere].concat(commencees).some((r) => r && (proch = suiteDe(r)));
     if (!proch && tot.finalOuvert && !tot.finalBattu) proch = { reg: { id: 'tour', nom: 'Tour du Gardien' }, t: tot.final, boss: true, final: true };
+    const rienFait = !tot.cles && !derniere;
     app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#', 'Expédition · ' + niv, 'La carte',
       '<div class="exp-compteurs"><span class="exp-c sombre">' + icoEtoile(true, 16) + tot.etoiles + '</span><span class="exp-c">' + icoCle + tot.cles + '</span></div>') +
       (cl ? '<p class="exp-classe-ligne">' + cl + '</p>' : '') +
       '<div class="exp-carte-zone">' + svg + labels + (tot.finalOuvert ? '<button class="exp-lieu tour ouverte" id="exp-final"><strong>Tour du Gardien</strong><small>' + (tot.finalBattu ? 'Gardien vaincu ★ · rejouer' : 'Ouverte ! Affronte le Gardien') + '</small></button>'
         : '<div class="exp-lieu tour"><strong>Tour du Gardien</strong><small>Boss final · ' + tot.bossRegions + ' boss sur ' + tot.nbRegions + ' battus</small></div>') + '</div>' +
-      (proch ? '<section class="exp-proch"><div><small>' + (proch.boss ? 'Le boss t’attend' : 'Prochaine mission') + '</small><strong>' + esc(proch.reg.nom.split(' ')[0]) + ' · ' + esc(proch.boss ? proch.t.nomCourt : 'Mission ' + (proch.i + 1) + ' : ' + proch.t.nomCourt) + '</strong></div>' +
-        (proch.final ? '<button class="btn btn-primary" id="exp-final2">Go</button>' : '<a class="btn btn-primary" href="#exp-' + proch.reg.id + '">Go</a>') + '</section>' : '<section class="exp-proch"><div><strong>Bravo, tout est terminé pour l’instant !</strong><small>De nouvelles régions arrivent bientôt.</small></div></section>') + '</div>';
+      (rienFait ? '<section class="exp-proch"><div><strong>Choisis ta première région sur la carte</strong><small>Commence par ce que tu préfères : nombres, géométrie, calcul ou données. Toutes les régions sont ouvertes.</small></div></section>'
+        : proch ? '<section class="exp-proch"><div><small>' + (proch.boss ? 'Le boss t’attend' : 'Prochaine mission') + '</small><strong>' + esc(proch.reg.nom.split(' ')[0]) + ' · ' + esc(proch.boss ? proch.t.nomCourt : 'Mission ' + (proch.i + 1) + ' : ' + proch.t.nomCourt) + '</strong></div>' +
+        (proch.final ? '<button class="btn btn-primary" id="exp-final2">Go</button>' : '<a class="btn btn-primary" href="#exp-' + proch.reg.id + '">Go</a>') + '</section>' : (tot.finalBattu ? '<section class="exp-proch"><div><strong>Bravo, tu as terminé l’expédition !</strong><small>Tu peux rejouer les missions pour gagner toutes les étoiles.</small></div></section>'
+        : '<section class="exp-proch"><div><strong>Continue sur la carte</strong><small>Choisis une autre région à explorer.</small></div></section>')) + '</div>';
     ['#exp-final', '#exp-final2'].forEach((sel) => { const bt = app.querySelector(sel); if (bt) bt.onclick = () => lancerExp(tot.final, 2); });
     window.scrollTo(0, 0);
     chargerAccueil(() => { if (app.querySelector('.exp-page') && location.hash === '#exp') vueCarteExp(); });
@@ -1850,7 +1864,7 @@
   }
   // Lancer une mission (porte : 1 calme, 2 normale, 3 risquée ; evt : coffre ou piège derrière la porte mystère)
   let expProchain = null;
-  function lancerExp(t, porte, evt) { expProchain = { evt: evt || null }; demarrer(t, porte); }
+  function lancerExp(t, porte, evt) { expProchain = { evt: evt || null }; if (t.exp.region !== 'tour') store.set('expDerniere:' + idEleve(), t.exp.region); demarrer(t, porte); }
   function debutExp() { // appelé par demarrer, avant la première question
     const t = S.t, evt = expProchain && expProchain.evt; expProchain = null;
     S.coeurs = 3; S.erreurs = 0;
@@ -1930,6 +1944,37 @@
     if (envoi) envoyer().then((etat) => { const el = document.getElementById('send'); if (!el) return;
       if (etat === 'ok') { el.textContent = 'Résultat envoyé à ton professeur.'; el.className = 'send ok'; } else { el.textContent = 'Pas de connexion : ton résultat sera envoyé plus tard.'; el.className = 'send wait'; } });
     S = null;
+  }
+  // Espace prof : progression de chaque élève dans l'Expédition (toutes périodes ; filtres Classe et Élève)
+  function tableauExpedition() {
+    if (!EXPE) return '';
+    const E = new Map(), dt = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    const theme = (id) => EXPE.themes.find((t) => t.id === id);
+    donneesProf.forEach((l) => {
+      if (!/^exp-/.test(l.themeId) || (F.classe && l.classe !== F.classe) || (F.q && !l.prenom.toLowerCase().includes(F.q))) return;
+      const t = theme(l.themeId); if (!t) return;
+      const e = E.get(l.cleEleve) || { cle: l.cleEleve, prenom: l.prenom, classe: l.classe, niv: t.exp.niv, et: {}, boss: {}, echecs: {}, n: 0, der: 0, derT: null };
+      E.set(l.cleEleve, e); e.n++; if (l.t > e.der) { e.der = l.t; e.derT = t; }
+      if (t.exp.type === 'boss') { if (+l.niveau === 3) e.boss[t.exp.region] = true; return; }
+      const ok = l.total === MISSION_N && l.score >= MISSION_N - 2, et = ok ? Math.min(l.score - (MISSION_N - 3), +l.niveau === 1 ? 2 : 3) : 0;
+      e.et[t.id] = Math.max(e.et[t.id] || 0, et);
+      if (!ok) e.echecs[t.id] = (e.echecs[t.id] || 0) + 1;
+    });
+    const R = [...E.values()].sort((a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr'));
+    const total = (e) => Object.values(e.et).reduce((a, b) => a + b, 0);
+    const parRegion = (e, rid) => { const reg = (EXPE.niveaux[e.niv] || []).find((r) => r.id === rid); if (!reg) return { et: 0, cles: 0 };
+      const ets = reg.missions.map((m) => e.et[m.id] || 0); return { et: ets.reduce((a, b) => a + b, 0), cles: ets.filter((x) => x > 0).length, n: reg.missions.length }; };
+    // missions où l'élève bloque : au moins 2 échecs et pas encore réussie
+    const bloque = (e) => Object.keys(e.echecs).filter((id) => e.echecs[id] >= 2 && !e.et[id]).map((id) => esc(theme(id).nomCourt) + ' <small>(' + e.echecs[id] + ' échecs)</small>').join('<br>');
+    const nbBoss = R.reduce((a, e) => a + Object.keys(e.boss).length, 0), finis = R.filter((e) => e.boss.tour).length, aider = R.filter((e) => bloque(e)).length;
+    return '<p class="jeu-note">Expédition des Grands Carreaux, depuis le début (le filtre Période ne s’applique pas). Pour chaque région : étoiles sur 15 et clés (missions réussies) ; ✓ = boss battu. « À aider » : missions ratées au moins 2 fois et pas encore réussies.</p>' +
+      '<div class="kpis"><div class="card kpi"><b>' + R.length + '</b><span>' + (R.length > 1 ? 'élèves ont commencé' : 'élève a commencé') + '</span></div><div class="card kpi"><b>' + nbBoss + '</b><span>boss battu' + (nbBoss > 1 ? 's' : '') + '</span></div><div class="card kpi"><b>' + finis + '</b><span>' + (finis > 1 ? 'ont vaincu' : 'a vaincu') + ' le Gardien</span></div><div class="card kpi"><b>' + aider + '</b><span>élève' + (aider > 1 ? 's' : '') + ' à aider</span></div></div>' +
+      (R.length ? '<div class="card tablewrap"><table class="bb-prof exp-prof"><thead><tr><th>Élève</th><th>Classe</th><th>★</th><th>À aider</th>' + EXPE.regions.map((g) => '<th style="color:' + g.c + '">' + esc(g.nom.split(' ').pop()) + '</th>').join('') +
+        '<th>Tour</th><th>Jouées</th><th>Dernière</th></tr></thead><tbody>' +
+        R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td><td class="num"><b>' + total(e) + '</b></td><td class="exp-aider">' + (bloque(e) || '') + '</td>' +
+          EXPE.regions.map((g) => { const r = parRegion(e, g.id); return '<td class="num">' + (r.cles ? r.et + ' ★ <small>· ' + r.cles + '/' + r.n + '</small>' : '·') + (e.boss[g.id] ? ' <span class="pill ok">✓</span>' : '') + '</td>'; }).join('') +
+          '<td class="num">' + (e.boss.tour ? '<span class="pill ok">✓</span>' : '·') + '</td><td class="num">' + e.n + '</td><td>' + (e.derT ? esc(e.derT.nomCourt) + ' <small>(' + dt(e.der) + ')</small>' : '') + '</td></tr>').join('') + '</tbody></table></div>'
+        : '<div class="card empty">Aucun élève n’a encore commencé l’Expédition pour ces filtres.</div>');
   }
   const svgPorte = (c, fond, motif) => '<svg width="56" height="70" viewBox="0 0 64 78" aria-hidden="true"><path d="M4 76 V30 a28 26 0 0 1 56 0 V76z" fill="' + c + '" stroke="#22223b" stroke-width="2.6"/><path d="M16 76 V34 a16 15 0 0 1 32 0 V76z" fill="' + fond + '" stroke="#22223b" stroke-width="2"/>' + (motif || '<circle cx="41" cy="56" r="3.5" fill="#22223b"/>') + '</svg>';
   // Trophées (profil) : un par boss battu
