@@ -1188,3 +1188,8 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
 .sb-zone:has(.c15) .sb-b { flex-wrap: nowrap; white-space: nowrap; padding: 4px 6px 5px 5px; min-height: 24px; gap: 3px; }
 .sb-zone .fig.c15 { width: 140px; flex: 0 0 140px; }
 .geo6 .c15-lab { font: 800 17px var(--f-body); fill: var(--ink); }
+
+/* ---------- identification demandée au lancement d'une série ---------- */
+.ident-pop .ident-boite { position: relative; width: min(440px, 100%); max-height: 92vh; overflow: auto; }
+.ident-pop .ident-fermer { position: absolute; top: 8px; right: 8px; z-index: 3; color: #fff; background: rgba(0,0,0,.35); border-radius: 50%; min-width: 34px; min-height: 34px; }
+.ident-pop form.ident { margin: 0; }

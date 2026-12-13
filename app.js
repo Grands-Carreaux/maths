@@ -789,13 +789,30 @@
   }
   function effacer(t) { const k = cleEnCours(t); if (k) store.del(k); }
   function reprendre(t, e) {
+    if (!getMoi()) { demanderMoi(() => reprendre(t, e)); return; }
     // le temps passé hors de la série n'est pas compté
     S = Object.assign({}, e, { t, repris: true, vus: new Set(e.vus), cats: new Set(e.cats || []), debut: Date.now() - e.ecoule });
     if (!S.ratt) S.ratt = { n: 0, ok: 0 };
     if (e.repondu) suivante(); else poser(e.q);
   }
 
+  // Identification demandée au moment de lancer une série (prénom + classe), dans une fenêtre par-dessus la page
+  function demanderMoi(action) {
+    const z = document.createElement('div');
+    z.className = 'cours-pop ident-pop'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true');
+    z.innerHTML = '<div class="ident-boite"><button class="btn btn-ghost mini ident-fermer" type="button" aria-label="Fermer">✕</button></div>';
+    const boite = z.firstChild;
+    boite.appendChild(formIdent(() => { fermer(); if (getMoi()) action(); }));
+    const fermer = () => { z.remove(); document.removeEventListener('keydown', esc_, true); };
+    const esc_ = (e) => { if (e.key === 'Escape') { e.preventDefault(); fermer(); } };
+    document.addEventListener('keydown', esc_, true);
+    boite.querySelector('.ident-fermer').onclick = fermer;
+    z.addEventListener('click', (e) => { if (e.target === z) fermer(); });
+    document.body.appendChild(z);
+    const f = z.querySelector('#id-prenom'); if (f) f.focus();
+  }
   function demarrer(t, lvl) {
+    if (!getMoi()) { demanderMoi(() => demarrer(t, lvl)); return; }
     S = { t, lvl, i: 0, n: t.n || C.nbQuestions, score: 0, serie: 0, meilleureSerie: 0, debut: Date.now(), vus: new Set(), cats: new Set(), hist: [], erreursSuite: 0, coursMontre: false, ratt: { n: 0, ok: 0 }, enRattrapage: false };
     if (t.sujet) { S.liste = t.sujet(); S.n = S.liste.length; }
     if (t.minutes) S.fin = Date.now() + t.minutes * 60000;

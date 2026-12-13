@@ -660,6 +660,12 @@ Cette mise à jour touche le **site** et le **script Google**.
 - **Script Google modifié** : conseils du prof pour la 6e et la 5e, étoiles calculées avec les règles douces pour les
   statistiques de classe, enregistrement du compagnon.
 
+### Identification au lancement d'une série
+
+- On peut ouvrir toutes les pages (Brevet blanc, exerciseurs…) sans être identifié. Au moment de lancer une série (« Lancer le
+  chrono », « Valider l'étape », « Commencer un sujet », un niveau d'exerciseur…), une fenêtre demande le prénom et la classe ;
+  la série démarre juste après. Plus aucune série ne peut être faite sans nom.
+
 ### Mise à jour de décembre 2026 : l'Expédition remplace « Au tableau ! »
 
 - Le script Google a changé (`apps-script/Code.gs`) : statistiques de l'Expédition pour l'accueil, suppression de tout ce qui
