@@ -3929,6 +3929,155 @@
   THEMES.find((t) => t.id === 'geometrie-6e').cours = { base: p('Droite (AB) : sans fin des deux côtés. Segment [AB] : limité par A et B. Demi-droite [AB) : commence en A (origine) et passe par B.') + p('∈ : appartient à ; ∉ : n’appartient pas à. Des points sont alignés s’ils sont sur une même droite.'),
     niv: { 2: p('Sécantes : un point d’intersection. Perpendiculaires (⊥) : sécantes avec un angle droit (codé). Parallèles (//) : pas sécantes.'),
       3: p('Deux droites perpendiculaires à une même droite sont parallèles.') + p('Si deux droites sont parallèles, toute perpendiculaire à l’une est perpendiculaire à l’autre.') + p('Deux droites parallèles à une même droite sont parallèles.') } };
+  /* =====================================================================
+     6e · CHAPITRE 3 : NOMBRES DÉCIMAUX (île 3 : écritures et rang ; île 7 : comparer, ranger, encadrer, intercaler)
+     ===================================================================== */
+  const dec6 = (m, d) => f6(m / P10(d));                                // m entier, d chiffres après la virgule
+  const tirerDec = (ent, d) => { let m; do { m = rnd(P10(d) * ent[0], P10(d) * ent[1]); } while (m % 10 === 0 && d > 0); return m; };
+  const NB_MOTS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'];
+  const UNITES_RANG = { 3: ['un', 'millier', 'milliers'], 2: ['une', 'centaine', 'centaines'], 1: ['une', 'dizaine', 'dizaines'], 0: ['une', 'unité', 'unités'], '-1': ['un', 'dixième', 'dixièmes'], '-2': ['un', 'centième', 'centièmes'], '-3': ['un', 'millième', 'millièmes'] };
+  const quantiteRang = (n, k) => (n === 1 ? UNITES_RANG[k][0] + ' ' + UNITES_RANG[k][1] : NB_MOTS[n] + ' ' + UNITES_RANG[k][2]);
+  function d3Rang() { // rang du chiffre en gras (souligné)
+    const d = rnd(1, 4), m = tirerDec([pick([1, 10, 100, 1000]), pick([99, 999, 9999])], d), s = String(m), L = s.length, ie = L - d;
+    let pos; do { pos = rnd(0, L - 1); } while (L - 1 - pos - d > 4);
+    const k = L - 1 - pos - d, nomR = (x) => (x >= 0 ? RANGS_E[x] : { '-1': 'dixièmes', '-2': 'centièmes', '-3': 'millièmes', '-4': 'dix-millièmes' }[x]);
+    let html = '', j = 0;
+    const ent = s.slice(0, ie), deci = s.slice(ie);
+    ent.split('').forEach((c, i) => { if (i && (ie - i) % 3 === 0) html += ' '; html += j === pos ? '<u class="souligne">' + c + '</u>' : c; j++; });
+    html += ',';
+    deci.split('').forEach((c) => { html += j === pos ? '<u class="souligne">' + c + '</u>' : c; j++; });
+    const voisins = [k + 1, k - 1, k + 2, k - 2, k + 3].filter((x) => x <= 7 && x >= -4 && x !== k).map(nomR);
+    return qcmUniq('d3-rang', 'Quel est le <strong>rang</strong> du chiffre souligné dans <strong class="nb-grand">' + html + '</strong> ?', 'chiffre des ' + nomR(k), voisins.slice(0, 3).map((x) => 'chiffre des ' + x),
+      'La virgule repère le chiffre des unités. À gauche : unités, dizaines, centaines… À droite : dixièmes, centièmes, millièmes…', [{ m: 'Le chiffre souligné est le chiffre des ' + nomR(k) + '.' }], 'Choisis :');
+  }
+  function d3Parties() {
+    const d = rnd(1, 3), m = tirerDec([2, 999], d), ent = Math.floor(m / P10(d)), dec = m % P10(d), entiere = Math.random() < 0.5;
+    return fnQ('Quelle est la <strong>partie ' + (entiere ? 'entière' : 'décimale') + '</strong> du nombre ' + dec6(m, d) + ' ?', entiere ? Q(ent) : decQ(dec / P10(d)),
+      'Un nombre est la somme de sa partie entière (avant la virgule) et de sa partie décimale (après la virgule).', [{ m: dec6(m, d) + ' = ' + f6(ent) + ' + ' + dec6(dec, d) }], 'd3-parties', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  function d3Ajouter() { // « on ajoute deux dixièmes au nombre A »
+    const m = tirerDec([10, 999], 3), k = pick([3, 2, 1, 0, -1, -2, -3]), n = rnd(1, 5), plus = Math.random() < 0.7 || Math.floor(m / P10(k + 3)) < n;
+    const r = m + (plus ? 1 : -1) * n * P10(k + 3);
+    return fnQ('On considère le nombre A = <strong>' + dec6(m, 3) + '</strong>. Quel nombre obtient-on en ' + (plus ? 'ajoutant ' : 'enlevant ') + '<strong>' + quantiteRang(n, k) + '</strong> ' + (plus ? 'au' : 'au') + ' nombre A ?',
+      decQ(r / 1000), 'On repère le chiffre du rang concerné, puis on ' + (plus ? 'ajoute' : 'enlève') + ' : attention aux retenues !', [{ m: quantiteRang(n, k) + ' = ' + f6(n * P10(k)) }, { m: dec6(m, 3) + (plus ? ' + ' : ' − ') + f6(n * P10(k)) + ' = ' + dec6(r, 3) }],
+      'd3-ajouter', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  function d3Mystere() {
+    if (Math.random() < 0.5) { // six chiffres, chiffres donnés (contrôle n°3)
+      const c = rnd(1, 9), dz = rnd(0, 9), u = rnd(0, 9), di = c, ce = rnd(0, 9), mi = rnd(1, 9), val = (c * 100000 + dz * 10000 + u * 1000 + di * 100 + ce * 10 + mi) / 1000;
+      return fnQ('Je suis un nombre décimal à six chiffres.<br>• Mon chiffre des millièmes est ' + mi + '.<br>• Mon chiffre des dixièmes et celui des centaines sont ' + c + '.<br>• Mon chiffre des unités est ' + u + '.<br>• Mon chiffre des dizaines est ' + dz + '.<br>• Mon chiffre des centièmes est ' + ce + '.<br><strong>Qui suis-je ?</strong>',
+        decQ(val), 'On remplit le tableau de numération rang par rang : centaines, dizaines, unités, puis dixièmes, centièmes, millièmes.', [{ m: 'Le nombre est ' + f6(val) + '.' }], 'd3-mystere6', { prefixe: '= ', clavier: ',', decimal: true }); }
+    const di = pick([2, 4, 6, 8]), u = di / 2, mi = u + di;
+    if (mi > 9) return d3Mystere();
+    const val = (u * 1000 + di * 100 + u * 10 + mi) / 1000;
+    return fnQ('Je suis un nombre décimal à quatre chiffres.<br>• Mon chiffre des dixièmes est ' + di + '.<br>• Mon chiffre des unités et celui des centièmes sont la moitié de celui des dixièmes.<br>• Mon chiffre des millièmes est la somme de celui des unités et de celui des dixièmes.<br><strong>Qui suis-je ?</strong>',
+      decQ(val), 'On trouve d’abord chaque chiffre, puis on les place.', [{ m: 'Unités et centièmes : ' + di + ' ÷ 2 = ' + u + ' ; millièmes : ' + u + ' + ' + di + ' = ' + mi }, { m: 'Le nombre est ' + f6(val) + '.' }], 'd3-mystere4', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  function d3Definitions() { // les définitions du « mot caché »
+    const a = rnd(1, 9), b = rnd(1, 9), c = rnd(1, 9), t = rnd(1, 6); let enonce, v, corr;
+    if (t === 1) { const m = rnd(1000, 99999); enonce = 'Nombre de dixièmes dans ' + dec6(m, 2); v = Math.floor(m / 10); corr = 'On garde les chiffres jusqu’au rang des dixièmes : ' + f6(v); }
+    else if (t === 2) { const n = rnd(11, 99); enonce = n + ' unités ' + a + ' dixième' + (a > 1 ? 's' : ''); v = n + a / 10; corr = n + ' + ' + f6(a / 10) + ' = ' + f6(v); }
+    else if (t === 3) { enonce = a + ' millième' + (a > 1 ? 's' : '') + ', ' + b + ' centième' + (b > 1 ? 's' : '') + ' et ' + c + ' dixième' + (c > 1 ? 's' : ''); v = (c * 100 + b * 10 + a) / 1000; corr = 'Dixièmes ' + c + ', centièmes ' + b + ', millièmes ' + a + ' : ' + f6(v); }
+    else if (t === 4) { const n = rnd(101, 999); enonce = f6(n) + ' centièmes'; v = n / 100; corr = f6(n) + ' centièmes = ' + F(n, 100) + ' = ' + f6(v); }
+    else if (t === 5) { const n = rnd(101, 999); enonce = F(n, '1 000'); v = n / 1000; corr = F(n, '1 000') + ' = ' + f6(v); }
+    else { enonce = F(a * 10 + b, 100) + ' + ' + F(c, '1 000'); v = (a * 100 + b * 10 + c) / 1000; corr = f6((a * 10 + b) / 100) + ' + ' + f6(c / 1000) + ' = ' + f6(v); }
+    return fnQ('Écris en écriture décimale : <strong>' + enonce + '</strong>', decQ(Math.round(v * 1000) / 1000), 'On place chaque chiffre à son rang dans le tableau de numération.', [{ m: corr }], 'd3-definitions', { prefixe: '= ', clavier: ',', decimal: true });
+  }
+  // île 7 : comparer, ranger, encadrer, intercaler
+  const SIGNES = ['&lt;', '&gt;', '='];
+  const signe6 = (a, b) => (a < b - 1e-12 ? 0 : a > b + 1e-12 ? 1 : 2);
+  function d7Comparer() {
+    const t = rnd(1, 6); let a, b, A, B;
+    if (t === 1) { const e = rnd(1, 99), x = rnd(1, 9); a = e + x / 10; b = e + (x - (x > 1 ? 1 : 0)) / 10 + rnd(1, 9) / 100; } // 15,1 / 15,09
+    else if (t === 2) { const e = rnd(1, 9), d = [rnd(1, 9), rnd(0, 9), rnd(1, 9)]; a = e + (d[0] * 100 + d[1] * 10 + d[2]) / 1000; b = e + (d[1] * 100 + d[0] * 10 + d[2]) / 1000; if (a === b) b += 0.001; } // 7,101 / 7,011
+    else if (t === 3) { const e = rnd(100, 499); a = e + rnd(10, 99) / 100; b = (e - 9 * pick([1, 10])) + rnd(10, 99) / 100; } // 132,45 / 123,46
+    else if (t === 4) { const e = rnd(1, 30), x = rnd(1, 9); a = e + x / 10; b = Math.random() < 0.5 ? a : e + x / 100; } // 4,5 / 4,50 ou 4,05
+    if (t <= 4) { if (Math.random() < 0.5) [a, b] = [b, a]; A = f6(a); B = f6(b); if (t === 4 && a === b) B = f6(b) + '0'; }
+    else if (t === 5) { const p = pick([[rnd(11, 99), 100, rnd(11, 99), 100], [7, 10, 7, 100], [rnd(11, 99), 100, rnd(1, 9), 10], [rnd(11, 99), 100, rnd(101, 999), 1000]]); if (p[0] === p[2] && p[1] === p[3]) p[2]++;
+      a = p[0] / p[1]; b = p[2] / p[3]; A = F(p[0], p[1]); B = F(p[2], f6(p[3])); }
+    else { const e = rnd(2, 9), x = rnd(1, 9), y = rnd(1, 9); a = e + x / 10; b = e + y / 100 + (Math.random() < 0.5 ? rnd(1, 9) / 10 : 0); A = e + ' + ' + F(x, 10); B = e + ' + ' + (b * 100 % 100 >= 10 ? F(Math.round((b - e) * 100), 100) : F(y, 100)); b = e + (b * 100 % 100 >= 10 ? Math.round((b - e) * 100) / 100 : y / 100); }
+    const r = signe6(a, b);
+    return fnQcm('d7-comparer', 'Compare : <strong>' + A + ' … ' + B + '</strong>', SIGNES, r, 'On compare d’abord les parties entières, puis les dixièmes, puis les centièmes… On peut ajouter des 0 à la fin de la partie décimale.',
+      [{ m: f6(a) + ' ' + SIGNES[r] + ' ' + f6(b) }], 'Choisis le bon signe :');
+  }
+  function d7Ranger() {
+    const e = rnd(0, 9), base = shuffle([e + rnd(1, 9) / 10, e + rnd(1, 99) / 100, e + rnd(1, 999) / 1000, e + 1 + rnd(0, 9) / 100, e + rnd(1, 9) / 10 + rnd(1, 9) / 1000]).map((x) => Math.round(x * 1000) / 1000);
+    const L = [...new Set(base)].slice(0, 5); if (L.length < 4) return d7Ranger();
+    const t = rnd(1, 3), croiss = Math.random() < 0.6;
+    if (t <= 2) { const min = t === 1, v = min ? Math.min(...L) : Math.max(...L);
+      return qcmUniq('d7-extreme', 'Quel est le <strong>plus ' + (min ? 'petit' : 'grand') + '</strong> de ces nombres ? <strong>' + L.map(f6).join(' ; ') + '</strong>', f6(v), L.filter((x) => x !== v).map(f6),
+        'On compare chiffre par chiffre, de la gauche vers la droite (en complétant avec des 0).', [{ m: 'Rangement croissant : ' + L.slice().sort((x, y) => x - y).map(f6).join(' &lt; ') }], 'Choisis :'); }
+    const bon = L.slice().sort((x, y) => (croiss ? x - y : y - x)).map(f6).join(croiss ? ' &lt; ' : ' &gt; ');
+    const parLongueur = L.slice().sort((x, y) => (String(x).length - String(y).length) * (croiss ? 1 : -1) || (croiss ? x - y : y - x)).map(f6).join(croiss ? ' &lt; ' : ' &gt; ');
+    const commeEntiers = L.slice().sort((x, y) => { const p = +String(x).split('.')[1] || 0, q = +String(y).split('.')[1] || 0; return (Math.floor(x) - Math.floor(y) || p - q) * (croiss ? 1 : -1); }).map(f6).join(croiss ? ' &lt; ' : ' &gt; ');
+    const melange = shuffle(L.slice()).map(f6).join(croiss ? ' &lt; ' : ' &gt; ');
+    return qcmUniq('d7-ranger', 'Quel rangement est dans l’ordre <strong>' + (croiss ? 'croissant' : 'décroissant') + '</strong> ?', bon, [parLongueur, commeEntiers, melange, L.slice().sort((x, y) => (croiss ? y - x : x - y)).map(f6).join(croiss ? ' &lt; ' : ' &gt; ')],
+      'Croissant : du plus petit au plus grand. Attention : 4,9 est plus grand que 4,88 (4,90 &gt; 4,88).', [{ m: bon }], 'Choisis :');
+  }
+  function d7Encadrer() {
+    const t = rnd(1, 4);
+    if (t === 1) { const d = rnd(1, 2), m = tirerDec([1, 99], d), x = m / P10(d), suit = Math.random() < 0.5;
+      return fnQ('Complète avec un <strong>nombre entier</strong> : ' + (suit ? f6(x) + ' &lt; <span class="trou">?</span>' : '<span class="trou">?</span> &lt; ' + f6(x)) + ' (l’entier qui ' + (suit ? 'suit' : 'précède') + ')', Q(suit ? Math.floor(x) + 1 : Math.floor(x)),
+        'Les entiers qui encadrent ' + f6(x) + ' sont ' + Math.floor(x) + ' et ' + (Math.floor(x) + 1) + '.', [{ m: Math.floor(x) + ' &lt; ' + f6(x) + ' &lt; ' + (Math.floor(x) + 1) }], 'd7-entier', { prefixe: '? = ', clavier: '' }); }
+    if (t === 2) { const k = rnd(1, 3), n = rnd(P10(k) + 1, 99 * P10(k)), x = n / P10(k); if (n % P10(k) === 0) return d7Encadrer();
+      return fnQ('Encadre par deux entiers consécutifs : <span class="trou">?</span> &lt; ' + F(f6(n), f6(P10(k))) + ' &lt; …<br>Quel est l’entier de gauche ?', Q(Math.floor(x)), 'On écrit d’abord la fraction en écriture décimale.',
+        [{ m: F(f6(n), f6(P10(k))) + ' = ' + f6(x) }, { m: Math.floor(x) + ' &lt; ' + f6(x) + ' &lt; ' + (Math.floor(x) + 1) }], 'd7-consecutifs', { prefixe: '? = ', clavier: '' }); }
+    const pres = t === 3 ? 1 : 2, m = tirerDec([1, 99], 3), x = m / 1000; if (m % P10(3 - pres) === 0) return d7Encadrer();
+    const bas = Math.floor(m / P10(3 - pres)) / P10(pres), haut = Math.round((bas + 1 / P10(pres)) * 1000) / 1000, gauche = Math.random() < 0.6;
+    return fnQ('Donne un encadrement <strong>au ' + (pres === 1 ? 'dixième' : 'centième') + '</strong> de ' + f6(x) + ' : ' + (gauche ? '<span class="trou">?</span> &lt; ' + f6(x) + ' &lt; …' : '… &lt; ' + f6(x) + ' &lt; <span class="trou">?</span>'),
+      decQ(gauche ? bas : haut), 'Au ' + (pres === 1 ? 'dixième' : 'centième') + ' : les deux nombres ont ' + pres + ' chiffre' + (pres > 1 ? 's' : '') + ' après la virgule et se suivent.', [{ m: f6(bas) + ' &lt; ' + f6(x) + ' &lt; ' + f6(haut) }], 'd7-encadrement', { prefixe: '? = ', clavier: ',', decimal: true });
+  }
+  function d7Intercaler() {
+    const t = rnd(1, 3);
+    if (t === 1) { const d = rnd(1, 2), m = tirerDec([1, 50], d), a = m / P10(d), b = (m + 1) / P10(d), bon = Math.round((a + rnd(1, 9) / P10(d + 1)) * 1e4) / 1e4;
+      const faux = [Math.round((b + rnd(1, 9) / P10(d + 1)) * 1e4) / 1e4, Math.round((a - rnd(1, 9) / P10(d + 1)) * 1e4) / 1e4, Math.round((a + 1 / P10(d - 1 >= 0 ? d - 1 : 0) * (d ? 1 : 0) + 0.5 / P10(d)) * 1e4) / 1e4].filter((x) => x > 0 && (x <= a || x >= b));
+      return qcmUniq('d7-intercaler', 'Quel nombre peut-on <strong>intercaler</strong> entre ' + f6(a) + ' et ' + f6(b) + ' ?', f6(bon), faux.map(f6),
+        'Entre deux décimaux, on peut toujours intercaler un nombre : on ajoute un chiffre après la virgule (' + f6(a) + ' = ' + f6(a) + '0).', [{ m: f6(a) + ' &lt; ' + f6(bon) + ' &lt; ' + f6(b) }], 'Choisis :'); }
+    if (t === 2) { const n = rnd(10, 999), d = rnd(1, 3), plusGrand = Math.random() < 0.5;
+      const v = plusGrand ? n - 1 / P10(d) : n + 1 / P10(d);
+      return fnQ('Quel est le plus ' + (plusGrand ? 'grand' : 'petit') + ' nombre décimal ' + (plusGrand ? 'inférieur' : 'supérieur') + ' à ' + n + ' ayant <strong>' + NB_MOTS[d] + ' chiffre' + (d > 1 ? 's' : '') + '</strong> après la virgule ?', decQ(Math.round(v * 1e4) / 1e4),
+        'On écrit ' + n + ' avec ' + d + ' chiffre' + (d > 1 ? 's' : '') + ' après la virgule, puis on ' + (plusGrand ? 'enlève' : 'ajoute') + ' ' + f6(1 / P10(d)) + '.', [{ m: n + ' = ' + n + ',' + '0'.repeat(d) + ' ; ' + n + ',' + '0'.repeat(d) + (plusGrand ? ' − ' : ' + ') + f6(1 / P10(d)) + ' = ' + f6(v) }], 'd7-defi', { prefixe: '= ', clavier: ',', decimal: true }); }
+    return d7VraiFaux();
+  }
+  function d7VraiFaux() {
+    const t = rnd(1, 7); let txt, vrai, why;
+    if (t === 1) { const a = rnd(100, 999) / 10; txt = 'Aucun nombre décimal ne peut s’intercaler entre ' + f6(a) + ' et ' + f6(a + 0.1) + '.'; vrai = false; why = 'Faux : par exemple ' + f6(a) + ' &lt; ' + f6(a + 0.05) + ' &lt; ' + f6(a + 0.1) + '.'; }
+    else if (t === 2) { const a = rnd(100, 999) / 10, n = Math.floor(a) + 1, b = Math.random() < 0.5 ? Math.round((a + 0.1) * 10) / 10 : n + rnd(0, 1) + rnd(1, 9) / 10;
+      txt = 'Aucun nombre entier ne peut s’intercaler entre ' + f6(a) + ' et ' + f6(b) + '.'; vrai = n >= b; why = vrai ? 'Vrai : le premier entier après ' + f6(a) + ' est ' + n + ', qui n’est pas plus petit que ' + f6(b) + '.' : 'Faux : ' + f6(a) + ' &lt; ' + n + ' &lt; ' + f6(b) + '.'; }
+    else if (t === 3) { const x = rnd(11, 59), y = rnd(101, 599); vrai = x / 10 > y / 100; txt = x + ' dixièmes est supérieur à ' + y + ' centièmes.'; why = x + ' dixièmes = ' + f6(x / 10) + ' et ' + y + ' centièmes = ' + f6(y / 100) + ' : ' + (vrai ? 'vrai.' : 'faux.'); }
+    else if (t === 4) { const e = rnd(1, 9), x = rnd(1, 9), eg = Math.random() < 0.5; txt = f6(e + x / 10) + (eg ? '0' : '') + ' est égal à ' + (eg ? f6(e + x / 10) : e + ',0' + x) + '.'; vrai = eg; why = eg ? 'Vrai : on peut ajouter un 0 à la fin de la partie décimale.' : 'Faux : ' + e + ',0' + x + ' &lt; ' + f6(e + x / 10) + ' (0 dixième contre ' + x + ' dixièmes).'; }
+    else if (t === 5) { const a = rnd(10, 90) / 10; txt = 'Il n’existe qu’un seul nombre décimal entre ' + f6(a) + ' et ' + f6(a + 0.2) + '.'; vrai = false; why = 'Faux : ' + f6(a + 0.1) + ', mais aussi ' + f6(a + 0.05) + ', ' + f6(a + 0.15) + '… il y en a une infinité.'; }
+    else if (t === 6) { const m = rnd(1001, 9999), x = m / 1000, bas = Math.floor(m / 100) / 10, faux = Math.random() < 0.5, b2 = faux ? Math.round((bas - 0.1) * 10) / 10 : bas;
+      txt = 'Un encadrement au dixième de ' + f6(x) + ' est ' + f6(b2) + ' &lt; ' + f6(x) + ' &lt; ' + f6(Math.round((bas + 0.1) * 10) / 10) + '.'; vrai = !faux && m % 100 !== 0; if (m % 100 === 0) return d7VraiFaux(); why = 'Au dixième : ' + f6(bas) + ' &lt; ' + f6(x) + ' &lt; ' + f6(Math.round((bas + 0.1) * 10) / 10) + (vrai ? ' : vrai.' : ' : les deux nombres doivent se suivre, donc faux.'); }
+    else { const e = rnd(10, 90), xs = shuffle([e + rnd(1, 9) / 10, e + rnd(1, 99) / 100, e + rnd(1, 9) / 10 + rnd(1, 9) / 100]).map((v) => Math.round(v * 100) / 100); if (new Set(xs).size < 3) return d7VraiFaux();
+      txt = xs.map(f6).join(' &lt; ') + '.'; vrai = xs[0] < xs[1] && xs[1] < xs[2]; why = 'Dans l’ordre croissant : ' + xs.slice().sort((a, b) => a - b).map(f6).join(' &lt; ') + (vrai ? ' : vrai.' : ' : faux.'); }
+    return qcmUniq('d7-vraifaux', 'Vrai ou faux ? <strong>' + txt + '</strong>', vrai ? 'Vrai' : 'Faux', [vrai ? 'Faux' : 'Vrai'], 'Pour justifier, on compare chiffre par chiffre, ou on cherche un contre-exemple.', [{ m: why }], 'Ta réponse :');
+  }
+  const BOSS_6E_3 = {
+    virgule: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="La Virgule Vagabonde : une grosse virgule avec des yeux">' +
+      '<path d="M52 20 C 92 14, 112 50, 92 84 C 80 104, 58 122, 36 126 C 52 112, 60 100, 58 90 C 34 86, 26 62, 34 42 C 38 30, 44 22, 52 20 Z" fill="#3a5bd9" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="56" cy="48" r="10" fill="#fff"/><circle cx="80" cy="48" r="10" fill="#fff"/><circle cx="58" cy="50" r="4.5" fill="#22223b"/><circle cx="78" cy="50" r="4.5" fill="#22223b"/>' +
+      '<path d="M56 70 q12 8 24 0" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><text x="104" y="30" font-weight="900" font-size="15" fill="#ffb703">0,1</text><text x="8" y="40" font-weight="900" font-size="15" fill="#9be3bd">3,14</text></svg>',
+    dragon: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Dragon Rangeur : un dragon dont le dos est fait de nombres rangés">' +
+      '<path d="M20 100 Q40 60 70 70 Q100 80 116 44 L124 52 Q110 96 70 92 Q44 90 30 112 Z" fill="#3a5bd9" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M44 66 l6 -16 l6 14 M64 70 l6 -18 l6 18 M86 74 l6 -20 l6 18" fill="#ffb703" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="114" cy="46" r="13" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><circle cx="117" cy="43" r="4" fill="#fff"/><circle cx="118" cy="43" r="2" fill="#22223b"/>' +
+      '<path d="M126 52 l6 4 l-6 2" fill="#e5484d"/><text x="30" y="126" font-weight="900" font-size="12" fill="#fff">1,2 &lt; 1,28 &lt; 1,8</text></svg>'
+  };
+  const D6 = { rang: d3Rang, parties: d3Parties, ajouter: d3Ajouter, mystere: d3Mystere, defs: d3Definitions, comparer: d7Comparer, ranger: d7Ranger, encadrer: d7Encadrer, intercaler: d7Intercaler, vf: d7VraiFaux };
+  THEMES.push({
+    id: 'decimaux-6e', classes: ['6e'], domaine: 'Nombres entiers et décimaux', titre: 'Nombres décimaux',
+    resume: 'Rang des chiffres, écritures, nombres mystères ; comparer, ranger, encadrer, intercaler.', consigne: 'Nombres décimaux', clavier: ',',
+    niveaux: [
+      { nom: 'Écritures et rang des chiffres', gen: () => pick([D6.rang, D6.parties, D6.ajouter, D6.defs, S6.fracDec, S6.decFrac])() },
+      { nom: 'Comparer et ranger', gen: () => pick([D6.comparer, D6.comparer, D6.ranger, D6.mystere, D6.vf])() },
+      { nom: 'Encadrer et intercaler', gen: () => pick([D6.encadrer, D6.encadrer, D6.intercaler, D6.vf, D6.ajouter])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'decimaux-6e').cours = { base: p('Un nombre décimal s’écrit avec une fraction décimale (dénominateur 10, 100, 1 000…). Il est la somme de sa partie entière et de sa partie décimale : 832,326 = 832 + 0,326.'),
+    niv: { 1: p('Après la virgule : dixièmes, centièmes, millièmes, dix-millièmes.') + ex('45,67 = ' + F('4 567', 100)),
+      2: p('Pour comparer : parties entières d’abord, puis dixièmes, centièmes… On peut ajouter des 0 : 4,9 = 4,90 &gt; 4,88.'),
+      3: p('Entre deux décimaux, on peut toujours en intercaler un autre : 6,15 &lt; 6,155 &lt; 6,16.') + p('Encadrement au dixième de 7,386 : 7,3 &lt; 7,386 &lt; 7,4.') } };
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -4012,7 +4161,12 @@
       { nom: 'Appartient ou pas ?', tiers: [[G6.appartient], [G6.appartient], [G6.appartient]] },
       { nom: 'Alignés et intersections', tiers: [[G6.inter], [G6.inter], [G6.inter, G6.appartient]] }],
       boss: { nom: 'La Pieuvre des Droites', svg: 'pieuvre', replique: '« Mes bras sont des segments, des demi-droites… Sauras-tu les nommer sans te tromper ? »' } },
-    { id: 'c03', num: 3, dom: 'nombres', nom: 'Nombres décimaux 1', sous: 'Écritures, rang des chiffres' },
+    { id: 'c03', num: 3, dom: 'nombres', nom: 'Nombres décimaux 1', sous: 'Écritures, rang, nombres mystères', lien: 'decimaux-6e', missions: [
+      { nom: 'Le rang des chiffres', tiers: [[D6.rang, D6.parties], [D6.rang, S6.rangD], [D6.rang, S6.rangD, D6.parties]] },
+      { nom: 'Ajouter ou enlever un rang', tiers: [[D6.ajouter], [D6.ajouter], [D6.ajouter, D6.defs]] },
+      { nom: 'Les différentes écritures', tiers: [[S6.fracDec, D6.defs], [S6.decFrac, S6.decompD, D6.defs], [S6.somme, S6.decompF, S6.decFrac]] },
+      { nom: 'Nombres mystères', tiers: [[D6.mystere], [D6.mystere, S6.qui], [D6.mystere, D6.defs]] }],
+      boss: { nom: 'La Virgule Vagabonde', svg: 'virgule', replique: '« Je saute d’un chiffre à l’autre… Sans moi, plus personne ne sait où sont les unités ! »' } },
     { id: 'c04', num: 4, dom: 'geometrie', nom: 'Perpendiculaires et parallèles', sous: 'Symboles, tracés, propriétés', lien: 'geometrie-6e', missions: [
       { nom: 'Sécantes, parallèles, perpendiculaires', tiers: [[G6.nature], [G6.nature], [G6.nature, G6.notation]] },
       { nom: 'Les symboles // et ⊥', tiers: [[G6.notation], [G6.notation], [G6.notation]] },
@@ -4021,7 +4175,12 @@
       boss: { nom: 'L’Équerre Géante', svg: 'equerre', replique: '« Angle droit ou pas ? Parallèles ou sécantes ? Je ne pardonne aucune erreur de codage ! »' } },
     { id: 'c05', num: 5, dom: 'nombres', nom: 'Fractions partage', sous: 'Écriture, repérage, égalité' },
     { id: 'c06', num: 6, dom: 'geometrie', nom: 'Les angles', sous: 'Nature, mesure' },
-    { id: 'c07', num: 7, dom: 'nombres', nom: 'Nombres décimaux 2', sous: 'Comparer, ranger, encadrer' },
+    { id: 'c07', num: 7, dom: 'nombres', nom: 'Nombres décimaux 2', sous: 'Comparer, ranger, encadrer', lien: 'decimaux-6e', missions: [
+      { nom: 'Comparer deux décimaux', tiers: [[D6.comparer], [D6.comparer], [D6.comparer, D6.vf]] },
+      { nom: 'Ranger des nombres', tiers: [[D6.ranger], [D6.ranger], [D6.ranger, D6.vf]] },
+      { nom: 'Encadrer', tiers: [[D6.encadrer], [D6.encadrer], [D6.encadrer, D6.vf]] },
+      { nom: 'Intercaler et défis', tiers: [[D6.intercaler], [D6.intercaler, D6.vf], [D6.intercaler, D6.vf]] }],
+      boss: { nom: 'Le Dragon Rangeur', svg: 'dragon', replique: '« Sur mon dos, les nombres sont toujours bien rangés. Range-les aussi vite que moi ! »' } },
     { id: 'c08', num: 8, dom: 'calcul', nom: 'Addition, soustraction, multiplication', sous: 'Techniques et problèmes' },
     { id: 'c09', num: 9, dom: 'calcul', nom: 'Divisions', sous: 'Euclidienne et décimale' },
     { id: 'c10', num: 10, dom: 'geometrie', nom: 'Cercles', sous: 'Vocabulaire, construction' },
@@ -4032,7 +4191,7 @@
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });

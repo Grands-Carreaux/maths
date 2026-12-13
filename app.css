@@ -1113,3 +1113,6 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
 .enonce .g6-figs figure { margin: 0; flex: 1; max-width: 120px; text-align: center; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); padding: 2px; }
 .enonce .g6-figs svg { width: 100%; height: auto; display: block; }
 .enonce .g6-figs figcaption { font-size: 12px; font-weight: 800; }
+/* ---------- 6e : nombres décimaux ---------- */
+.enonce u.souligne { text-decoration: underline 3px #e5484d; text-underline-offset: 4px; color: #e5484d; }
+.enonce .nb-grand { font-size: 1.25em; letter-spacing: .04em; white-space: nowrap; }

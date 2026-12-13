@@ -585,6 +585,15 @@ Cette mise à jour touche le **site** et le **script Google**.
   des trois figures montre la perpendiculaire ou la parallèle à (d) passant par A) ; utiliser les trois propriétés (conclusion
   ou propriété à choisir, raisonnement « on sait que / or / donc » dans la correction). Boss : l'Équerre Géante.
   Les tracés à la règle et à l'équerre restent sur papier : le site travaille la reconnaissance et le raisonnement.
+- **Île 3 · Nombres décimaux 1** (chapitre 3) : le rang des chiffres (chiffre souligné, partie entière et partie décimale) ;
+  ajouter ou enlever un rang (« on ajoute deux dixièmes à A ») ; les différentes écritures ; nombres mystères (comme le
+  contrôle n°3) et définitions du « mot caché ». Boss : la Virgule Vagabonde.
+- **Île 7 · Nombres décimaux 2** (fiche du manuel et vrai ou faux du chapitre 3) : comparer (pièges 15,1 / 15,09 ;
+  fractions décimales), ranger (plus petit, plus grand, ordre croissant ou décroissant), encadrer (entier qui suit ou précède,
+  entiers consécutifs, au dixième, au centième), intercaler et défis (« le plus grand décimal inférieur à 83 avec un chiffre
+  après la virgule »), vrai ou faux. Boss : le Dragon Rangeur.
+- **Exerciseur « Nombres décimaux »** (6e, tuile Nombres et calculs) : ★ écritures et rang ; ★★ comparer et ranger ;
+  ★★★ encadrer et intercaler.
 - **Exerciseur « Droites, segments, parallèles »** (6e, tuile Espace et géométrie) : ★ vocabulaire et notations ;
   ★★ appartenance et droites particulières ; ★★★ propriétés et constructions.
 - **Le compagnon (tous les niveaux)** : à la première visite de l'Expédition, il se présente ; l'élève choisit son nom dans
