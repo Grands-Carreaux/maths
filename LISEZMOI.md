@@ -614,6 +614,11 @@ Cette mise à jour touche le **site** et le **script Google**.
   barres) ; lire une abscisse sur une demi-droite graduée (y compris sans voir 0) et l'écrire « entier + fraction » ;
   placer un point (fraction à mettre au bon dénominateur) ; fractions égales, alphabet codé (24 parts entre 0 et 1),
   Joe l'escargot. Boss : Joe l'Escargot Géant. Exerciseur « Fractions partage » (6e, Nombres et calculs).
+- **Île 10 · Distance et cercle** (chapitre 9, fiche, contrôle n°9, révisions) : vocabulaire du cercle sur une figure (centre,
+  rayon, diamètre, corde, arc) ; rayon et diamètre (chèvre attachée, cercles alignés dans un grand cercle, cercles
+  emboîtés) ; milieu d'un segment et distance d'un point à une droite ; « à moins de / à plus de » avec deux cercles.
+  Boss : le Compas Tournoyant. Exerciseur « Distance et cercle » (6e, Espace et géométrie). Les tracés au compas restent
+  sur papier.
 - **Île 11 · Fractions** (chapitre 11) : fractions égales (compléter, « la fraction égale à 2/7 de dénominateur 14 »,
   laquelle est égale ?) ; comparer à 1 ; comparer deux fractions (même dénominateur, puis à mettre au même dénominateur) ;
   ranger ; fraction quotient (4 × 7/4 = 7 ; 3 × … = 10). Boss : la Pizza Mangeuse de Parts. Exerciseur « Fractions :

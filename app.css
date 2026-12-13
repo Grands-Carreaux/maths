@@ -1154,3 +1154,8 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
 .geo6 .c5-rouge { fill: #e5484d; }
 .geo6 .c5-lettre { font: 800 12px var(--f-body); fill: var(--ink); }
 .geo6 .c5-fl { fill: var(--ink); }
+
+/* ---------- 6e · cercle ---------- */
+.geo6 .c10-c { fill: none; stroke: #d6336c; stroke-width: 2; }
+.geo6 .c10-c2 { fill: none; stroke: #e8590c; stroke-width: 2; }
+.geo6 .c10-pt { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 4; }

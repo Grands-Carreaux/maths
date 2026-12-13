@@ -4832,6 +4832,124 @@
     niv: { 2: p('Sur une demi-droite graduée, on compte les parts d’une unité (le dénominateur), puis le nombre de parts depuis 0 (le numérateur). ' + F(7, 3) + ' = 2 + ' + F(1, 3) + '.'),
       3: p('Pour placer ' + F(3, 4) + ' sur une graduation en douzièmes : ' + F(3, 4) + ' = ' + F(9, 12) + '.') } };
 
+  /* =====================================================================
+     6e · CHAPITRE 9 « DISTANCE ET CERCLE » (île 10)
+     ===================================================================== */
+  const cercle10 = (O, R, cls) => '<circle cx="' + r1(O[0]) + '" cy="' + r1(O[1]) + '" r="' + r1(R) + '" class="' + (cls || 'c10-c') + '"/>';
+  // --- vocabulaire du cercle sur une figure ---
+  function c10Vocab() {
+    const O = [160, 95], R = 74, [Oc, P1, P2, P3, P4, P5] = nomsG(6);
+    const a1 = rnd(0, 359), a2 = a1 + rnd(50, 80), a4 = a2 + rnd(100, 140), a5 = a4 + rnd(50, 90);
+    const P = { [P1]: pt6(O, a1, R), [P2]: pt6(O, a2, R), [P3]: pt6(O, a2 + 180, R), [P4]: pt6(O, a4, R), [P5]: pt6(O, a5, R) };
+    const angs = [a1, a2, a2 + 180, a4, a5]; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) { const e = ecart6(angs[i], angs[j]); if (Math.min(e, 360 - e) < 28) return c10Vocab(); }
+    let s = cercle10(O, R) + ligne6(O, P[P1], 'g6-noir') + ligne6(P[P2], P[P3], 'g6-noir') + ligne6(P[P4], P[P5], 'g6-noir') + point6(O, Oc, a1 + 180);
+    [[P1, a1], [P2, a2], [P3, a2 + 180], [P4, a4], [P5, a5]].forEach(([n, a]) => { s += point6(P[n], n, a); });
+    const fig = '</p>' + svgG(320, 190, s, 'Un cercle, un rayon, un diamètre et une corde') + '<p class="txt">';
+    const cas = pick(['rayon', 'diametre', 'corde', 'centre', 'quel']);
+    if (cas === 'centre') return qcmUniq('c10-vocab', 'Quel point est le <strong>centre</strong> du cercle ?' + fig, Oc, [P1, P2, P4],
+      'Le centre est le point situé à la même distance de tous les points du cercle.', [{ m: Oc + ' est le centre : ' + Oc + P1 + ' = ' + Oc + P2 + ' = …' }], 'Choisis :');
+    if (cas === 'quel') return qcmUniq('c10-vocab', 'Quel segment est un <strong>diamètre</strong> du cercle ?' + fig, '[' + P2 + P3 + ']', ['[' + P4 + P5 + ']', '[' + Oc + P1 + ']', '[' + P1 + P2 + ']'],
+      'Un diamètre relie deux points du cercle en passant par le centre.', [{ m: '[' + P2 + P3 + '] passe par le centre ' + Oc + ' : c’est un diamètre.' }], 'Choisis :');
+    const seg = { rayon: '[' + Oc + P1 + ']', diametre: '[' + P3 + P2 + ']', corde: '[' + P4 + P5 + ']' }[cas], bon = { rayon: 'un rayon', diametre: 'un diamètre', corde: 'une corde' }[cas];
+    const autres = cas === 'diametre' ? ['un rayon', 'un arc de cercle', 'le centre'] : ['un rayon', 'un diamètre', 'une corde', 'un arc de cercle'].filter((x) => x !== bon);
+    return qcmUniq('c10-vocab', 'Complète : le segment <strong>' + seg + '</strong> est … du cercle.' + fig, bon, autres,
+      'Rayon : du centre à un point du cercle. Diamètre : deux points du cercle, en passant par le centre. Corde : deux points du cercle.', [{ m: seg + ' est ' + bon + '.' }], 'Choisis :');
+  }
+  const VOCAB_10 = [
+    ['Un cercle est l’ensemble des points situés…', 'à la même distance d’un point, le centre', ['sur une même droite', 'à l’intérieur d’un carré', 'à 1 cm les uns des autres']],
+    ['Le diamètre d’un cercle est égal à…', '2 × le rayon', ['le rayon + 2', 'la moitié du rayon', '3 × le rayon']],
+    ['Le milieu d’un diamètre est…', 'le centre du cercle', ['un point du cercle', 'une corde', 'un arc de cercle']],
+    ['Quand on trace un cercle, l’écartement du compas correspond…', 'au rayon', ['au diamètre', 'à une corde', 'au périmètre']],
+    ['Une portion de cercle comprise entre deux de ses points s’appelle…', 'un arc de cercle', ['une corde', 'un rayon', 'un diamètre']],
+    ['Un segment qui relie deux points du cercle s’appelle…', 'une corde', ['un rayon', 'un arc', 'un centre']],
+    ['Le milieu I du segment [AB] est…', 'sur [AB] et à la même distance de A et de B', ['n’importe quel point à égale distance de A et B', 'le point A', 'à 1 cm de A']],
+    ['La distance d’un point A à une droite (d) se mesure…', 'sur la perpendiculaire à (d) passant par A', ['sur n’importe quel segment entre A et (d)', 'sur la parallèle à (d) passant par A', 'avec un rapporteur']]
+  ];
+  const c10Def = () => { const [e, b, a] = pick(VOCAB_10); return qcmUniq('c10-def', e, b, a, 'Revois le tableau du cours : centre, rayon, diamètre, corde, arc.', [{ m: 'Réponse : ' + b + '.' }], 'Choisis :'); };
+  // --- rayon et diamètre ---
+  function c10RD(niv) {
+    const cas = niv === 1 ? rnd(1, 2) : niv === 2 ? rnd(1, 4) : rnd(3, 6);
+    if (cas <= 2) { const x = niv === 1 ? ent8(rnd(1, 15)) : nb8(1, 15, 1), deR = cas === 1, r = deR ? mul8(ent8(2), x) : x, D = deR ? r : mul8(ent8(2), x), val = deR ? D : x;
+      return nbQ8('Un cercle a pour ' + (deR ? 'rayon ' + dS(x) : 'diamètre ' + dS(D)) + ' cm. Quel est son <strong>' + (deR ? 'diamètre' : 'rayon') + '</strong> ?', val,
+        'Diamètre = 2 × rayon (et rayon = diamètre ÷ 2).', [{ m: deR ? '2 × ' + dS(x) + ' = ' + dS(D) + ' cm' : dS(D) + ' ÷ 2 = ' + dS(x) + ' cm' }], 'c10-rd', { suffixe: 'cm' }); }
+    if (cas === 3) { const c = nb8(1, 9, 1), C = mul8(ent8(2), c);
+      return nbQ8('Une chèvre est attachée à un piquet par une corde de ' + dS(c) + ' m. L’herbe qu’elle peut brouter forme un disque. Quel est le <strong>diamètre</strong> de ce disque ?', C,
+        'La corde est le rayon du disque.', [{ m: 'Rayon = ' + dS(c) + ' m, donc diamètre = 2 × ' + dS(c) + ' = ' + dS(C) + ' m' }], 'c10-rd', { suffixe: 'm' }); }
+    if (cas === 4) { const c = rnd(2, 9), d = nb8(1, 12, 1), ok = d[0] <= c * 10;
+      if (Math.abs(d[0] - c * 10) < 3) return c10RD(niv);
+      return qcmUniq('c10-chevre', 'Une chèvre est attachée au point A par une corde de ' + c + ' m. Une touffe d’herbe est à ' + dS(d) + ' m de A. La chèvre peut-elle la manger ?', ok ? 'Oui' : 'Non', [ok ? 'Non' : 'Oui', 'On ne peut pas savoir'],
+        'La chèvre peut atteindre tous les points à ' + c + ' m ou moins de A (un disque de rayon ' + c + ' m).', [{ m: dS(d) + (ok ? ' ≤ ' : ' > ') + c + ' : ' + (ok ? 'oui, elle peut la manger.' : 'non, c’est trop loin.') }], 'Choisis :'); }
+    if (cas === 5) { const n = rnd(2, 4), r = rnd(1, 3), L = 2 * r * n, O = [160, 92], R = 78, k = R / n;
+      let s = cercle10(O, R) + ligne6([O[0] - R, O[1]], [O[0] + R, O[1]], 'g6-noir');
+      for (let i = 0; i < n; i++) s += cercle10([O[0] - R + k * (2 * i + 1), O[1]], k);
+      s += point6([O[0] - R, O[1]], 'A', 180) + point6([O[0] + R, O[1]], 'B', 0);
+      const grand = Math.random() < 0.4;
+      return fnQ(n + ' petits cercles identiques sont alignés sur le diamètre [AB] du grand cercle. AB = <strong>' + L + ' cm</strong>. Quel est le rayon ' + (grand ? 'du <strong>grand</strong> cercle' : 'd’un <strong>petit</strong> cercle') + ' ?</p>' + svgG(320, 185, s, 'Des cercles alignés dans un grand cercle') + '<p class="txt">', Q(grand ? L / 2 : r),
+        grand ? '[AB] est un diamètre du grand cercle : rayon = AB ÷ 2.' : 'Les ' + n + ' petits diamètres mis bout à bout font AB.', grand ? [{ m: L + ' ÷ 2 = ' + L / 2 + ' cm' }] : [{ m: 'Diamètre d’un petit cercle : ' + L + ' ÷ ' + n + ' = ' + 2 * r + ' cm' }, { m: 'Rayon : ' + 2 * r + ' ÷ 2 = ' + r + ' cm' }], 'c10-alignes', { suffixe: 'cm' }); }
+    const L = pick([8, 12, 16, 20, 24, 32]), etape = rnd(2, 3), rep = L / Math.pow(2, etape);
+    return fnQ('On trace le cercle de diamètre [AB], avec AB = ' + L + ' cm ; C est son centre. On trace ensuite le cercle de diamètre [CB]' + (etape === 3 ? ' ; D est son centre. Puis on trace le cercle de diamètre [DB]' : '') + '. Quel est le <strong>rayon</strong> du dernier cercle tracé ?', Q(rep),
+      'À chaque étape, le nouveau diamètre est la moitié du précédent.', [{ m: 'CB = ' + L + ' ÷ 2 = ' + L / 2 + ' cm' + (etape === 3 ? ' ; DB = ' + L / 4 + ' cm' : '') }, { m: 'Rayon du dernier cercle : ' + L / Math.pow(2, etape - 1) + ' ÷ 2 = ' + rep + ' cm' }], 'c10-etapes', { suffixe: 'cm' });
+  }
+  const c10RD1 = () => c10RD(1), c10RD2 = () => c10RD(2), c10RD3 = () => c10RD(3);
+  // --- milieu et distance à une droite ---
+  function c10Milieu() {
+    const x = nb8(2, 15, 1), sens = Math.random() < 0.5, L = mul8(ent8(2), x), [A, B, I] = nomsG(3);
+    return nbQ8(I + ' est le milieu du segment [' + A + B + '] et ' + (sens ? A + B + ' = ' + dS(L) : A + I + ' = ' + dS(x)) + ' cm. Combien mesure <strong>' + (sens ? A + I : A + B) + '</strong> ?', sens ? x : L,
+      'Le milieu est à égale distance des extrémités : ' + A + I + ' = ' + I + B + ' = ' + A + B + ' ÷ 2.', [{ m: sens ? dS(L) + ' ÷ 2 = ' + dS(x) + ' cm' : '2 × ' + dS(x) + ' = ' + dS(L) + ' cm' }], 'c10-milieu', { suffixe: 'cm' });
+  }
+  function c10Distance() {
+    const t = rnd(-10, 10), u = unit6(t), n = unit6(t + 90), Hp = [160 + rnd(-30, 30), 150], h = rnd(24, 44) * 2.5, A = [Hp[0] + h * n[0], Hp[1] + h * n[1]], sc = 25;
+    const [Na, Nh, M1, M2, M3] = nomsG(5), offs = shuffle([-rnd(65, 115), rnd(45, 70), rnd(100, 125)]);
+    const P = { [Nh]: Hp, [M1]: [Hp[0] + offs[0] * u[0], Hp[1] + offs[0] * u[1]], [M2]: [Hp[0] + offs[1] * u[0], Hp[1] + offs[1] * u[1]], [M3]: [Hp[0] + offs[2] * u[0], Hp[1] + offs[2] * u[1]] };
+    const lg = (Q) => Math.round(Math.hypot(Q[0] - A[0], Q[1] - A[1]) / sc * 10) / 10;
+    const [E0, E1] = coupe6(Hp, u, 8, 10, 312, 182);
+    let s = ligne6(E0, E1, 'g6-noir') + '<text x="' + r1(E0[0] + 4) + '" y="' + r1(E0[1] - 8) + '" class="g6-nomd">(d)</text>' + angleDroit(Hp, u, unit6(t + 90), 10) + ligne6(A, Hp, 'g6-noir') + point6(A, Na, t + 90);
+    [M1, M2, M3].forEach((k) => { s += '<line x1="' + r1(A[0]) + '" y1="' + r1(A[1]) + '" x2="' + r1(P[k][0]) + '" y2="' + r1(P[k][1]) + '" class="c10-pt"/>'; });
+    Object.keys(P).forEach((k) => { s += point6(P[k], k, t - 90); });
+    const fig = '</p>' + svgG(320, 190, s, 'Un point et une droite') + '<p class="txt">';
+    if (Math.random() < 0.5) return qcmUniq('c10-dist', 'Quel segment donne la <strong>distance du point ' + Na + ' à la droite (d)</strong> ?' + fig, '[' + Na + Nh + ']', [M1, M2, M3].map((k) => '[' + Na + k + ']'),
+      'La distance d’un point à une droite se mesure sur la perpendiculaire : c’est le plus court chemin.', [{ m: '[' + Na + Nh + '] est perpendiculaire à (d) : ' + Nh + ' est le pied de la perpendiculaire.' }], 'Choisis :');
+    const mes = [Nh, M1, M2, M3].map((k) => k === Nh ? Na + Nh + ' = ' + dS([Math.round(lg(Hp) * 10), 1]) + ' cm' : Na + k + ' = ' + dS([Math.round(lg(P[k]) * 10), 1]) + ' cm');
+    return nbQ8('On a mesuré : ' + shuffle(mes).join(' ; ') + '.<br>Quelle est la <strong>distance du point ' + Na + ' à la droite (d)</strong> ?' + fig, [Math.round(lg(Hp) * 10), 1],
+      'La distance de ' + Na + ' à (d) est la longueur du segment perpendiculaire à (d) : c’est la plus petite.', [{ m: '[' + Na + Nh + '] est perpendiculaire à (d) : la distance est ' + Na + Nh + ' = ' + dS([Math.round(lg(Hp) * 10), 1]) + ' cm.' }], 'c10-dist2', { suffixe: 'cm' });
+  }
+  // --- zones : à moins de / à plus de ---
+  function c10Zones() {
+    const sc = 14, rA = rnd(3, 5), rB = rnd(rA, 6), A = [118, 98], B = [A[0] + rnd(5, 7) * sc, 98], RA = rA * sc, RB = rB * sc;
+    const noms = shuffle(['M', 'N', 'P', 'R', 'S', 'T', 'U', 'V', 'W', 'Z']), pts = [];
+    let essais = 0;
+    while (pts.length < 8 && essais++ < 3000) { const p = [rnd(15, 305), rnd(15, 182)], dA = Math.hypot(p[0] - A[0], p[1] - A[1]) / sc, dB = Math.hypot(p[0] - B[0], p[1] - B[1]) / sc;
+      if (Math.abs(dA - rA) < 0.45 || Math.abs(dB - rB) < 0.45 || dA < 1.9 || dB < 1.9 || pts.some((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 40 || Math.hypot(p[0] - A[0], p[1] - A[1]) < 34 || Math.hypot(p[0] - B[0], p[1] - B[1]) < 34)) continue;
+      const cat = (dA < rA ? 'a' : 'A') + (dB < rB ? 'b' : 'B'); if (pts.filter((q) => q.cat === cat).length >= 2) continue; pts.push({ p, cat, n: noms[pts.length] }); }
+    const cats = [...new Set(pts.map((q) => q.cat))]; if (cats.length < 4) return c10Zones();
+    const cible = pick(cats), bon = pick(pts.filter((q) => q.cat === cible)), autres = shuffle(pts.filter((q) => q.cat !== cible)).slice(0, 3).map((q) => q.n);
+    let s = cercle10(A, RA) + cercle10(B, RB, 'c10-c2') + croix6(A[0], A[1]) + etiq(A[0], A[1], 'A', 0, 16) + croix6(B[0], B[1]) + etiq(B[0], B[1], 'B', 0, 16);
+    pts.forEach((q) => { s += croix6(r1(q.p[0]), r1(q.p[1])) + etiq(r1(q.p[0]), r1(q.p[1]), q.n, 9, -5); });
+    const txt = (c) => 'à ' + (c[0] === 'a' ? 'moins' : 'plus') + ' de ' + rA + ' cm de A et à ' + (c[1] === 'b' ? 'moins' : 'plus') + ' de ' + rB + ' cm de B';
+    return qcmUniq('c10-zones', 'Le cercle de centre A a pour rayon ' + rA + ' cm, celui de centre B a pour rayon ' + rB + ' cm.<br>Quel point est situé <strong>' + txt(cible) + '</strong> ?</p>' + svgG(320, 195, s, 'Deux cercles et des points') + '<p class="txt">', bon.n, autres,
+      'À moins de ' + rA + ' cm de A : à l’intérieur du cercle de centre A. À plus de ' + rA + ' cm : à l’extérieur.', [{ m: bon.n + ' est ' + (cible[0] === 'a' ? 'à l’intérieur' : 'à l’extérieur') + ' du cercle de centre A et ' + (cible[1] === 'b' ? 'à l’intérieur' : 'à l’extérieur') + ' du cercle de centre B.' }], 'Choisis :');
+  }
+  const BOSS_6E_8 = {
+    compas: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Compas Tournoyant">' +
+      '<circle cx="66" cy="70" r="50" fill="none" stroke="#14866d" stroke-width="4" stroke-dasharray="8 6"/><path d="M66 22 L40 112 M66 22 L94 112" stroke="#14866d" stroke-width="8" stroke-linecap="round"/>' +
+      '<circle cx="66" cy="22" r="12" fill="#14866d" stroke="#fff" stroke-width="3"/><path d="M40 112 l-3 12 M94 112 l2 12" stroke="#22223b" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="60" cy="52" r="7" fill="#fff"/><circle cx="74" cy="52" r="7" fill="#fff"/><circle cx="61" cy="53" r="3" fill="#22223b"/><circle cx="73" cy="53" r="3" fill="#22223b"/>' +
+      '<path d="M58 66 q8 6 16 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><text x="112" y="30" text-anchor="middle" font-size="15" font-weight="900" fill="#ffb703">r</text></svg>'
+  };
+  const C10 = { vocab: c10Vocab, def: c10Def, rd1: c10RD1, rd2: c10RD2, rd3: c10RD3, milieu: c10Milieu, distance: c10Distance, zones: c10Zones };
+  THEMES.push({
+    id: 'cercle-6e', classes: ['6e'], domaine: 'Géométrie', titre: 'Distance et cercle',
+    resume: 'Milieu d’un segment ; distance d’un point à une droite ; centre, rayon, diamètre, corde ; à moins de / à plus de.', consigne: 'Distance et cercle',
+    niveaux: [
+      { nom: 'Vocabulaire du cercle', gen: () => pick([C10.vocab, C10.vocab, C10.def, C10.rd1])() },
+      { nom: 'Milieu, distance, rayon', gen: () => pick([C10.milieu, C10.distance, C10.rd2, C10.rd2])() },
+      { nom: 'Zones et figures', gen: () => pick([C10.zones, C10.zones, C10.rd3, C10.distance])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'cercle-6e').cours = { base: p('Un cercle de centre O : tous ses points sont à la même distance de O. Rayon : du centre à un point du cercle. Diamètre : deux points du cercle en passant par le centre. Corde : deux points du cercle.'),
+    niv: { 2: p('Diamètre = 2 × rayon. Le milieu I de [AB] : AI = IB = AB ÷ 2. La distance d’un point à une droite se mesure sur la perpendiculaire.'),
+      3: p('À moins de r cm de A : à l’intérieur du cercle de centre A et de rayon r. À plus de r cm : à l’extérieur.') } };
+
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -4957,7 +5075,12 @@
       { nom: 'L’égalité de la division', tiers: [[D9.verif, D9.calc1], [D9.dividende, D9.verif], [D9.dividende, D9.egalite]] },
       { nom: 'Problèmes de partage', intro: 'Lis bien la question : faut-il le quotient, le reste… ou une boîte de plus ?', tiers: [[D9.pb1], [D9.pb1, D9.pb2], [D9.pb2, D9.pb3]] }],
       boss: { nom: 'L’Ogre Partageur', svg: 'ogre', replique: '« Je partage tout en parts égales… et je garde le reste pour moi ! »' } },
-    { id: 'c10', num: 10, dom: 'geometrie', nom: 'Cercles', sous: 'Vocabulaire, construction' },
+    { id: 'c10', num: 10, dom: 'geometrie', nom: 'Distance et cercle', sous: 'Milieu, distance, cercle', lien: 'cercle-6e', missions: [
+      { nom: 'Le vocabulaire du cercle', intro: 'Rayon, diamètre, corde, arc… et le centre au milieu de tout ça !', tiers: [[C10.def, C10.vocab], [C10.vocab], [C10.vocab, C10.def]] },
+      { nom: 'Rayon et diamètre', tiers: [[C10.rd1], [C10.rd2], [C10.rd3, C10.rd2]] },
+      { nom: 'Milieu et distance à une droite', tiers: [[C10.milieu], [C10.milieu, C10.distance], [C10.distance]] },
+      { nom: 'À moins de… à plus de…', intro: 'À moins de 4 cm de A : à l’intérieur du cercle de centre A et de rayon 4 cm.', tiers: [[C10.zones], [C10.zones, C10.rd3], [C10.zones]] }],
+      boss: { nom: 'Le Compas Tournoyant', svg: 'compas', replique: '« Je trace des cercles partout ! Sauras-tu retrouver mon centre, mon rayon et mon diamètre ? »' } },
     { id: 'c11', num: 11, dom: 'nombres', nom: 'Fractions', sous: 'Égalité, comparaison, quotient', lien: 'fractions-6e', missions: [
       { nom: 'Fractions égales', intro: 'On multiplie (ou on divise) le numérateur ET le dénominateur par le même nombre !', tiers: [[F11.egal], [F11.egal, F11.laquelle], [F11.laquelle, F11.egal]] },
       { nom: 'Plus petit ou plus grand que 1 ?', tiers: [[F11.un], [F11.un, F11.cmp1], [F11.cmp1, F11.un]] },
@@ -4970,7 +5093,7 @@
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7, BOSS_6E_8), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });
