@@ -4078,6 +4078,253 @@
     niv: { 1: p('Après la virgule : dixièmes, centièmes, millièmes, dix-millièmes.') + ex('45,67 = ' + F('4 567', 100)),
       2: p('Pour comparer : parties entières d’abord, puis dixièmes, centièmes… On peut ajouter des 0 : 4,9 = 4,90 &gt; 4,88.'),
       3: p('Entre deux décimaux, on peut toujours en intercaler un autre : 6,15 &lt; 6,155 &lt; 6,16.') + p('Encadrement au dixième de 7,386 : 7,3 &lt; 7,386 &lt; 7,4.') } };
+  /* =====================================================================
+     6e · CHAPITRE « LES ANGLES » (île 6)
+     ===================================================================== */
+  const chap6 = (s) => '<span class="chap6">' + s + '</span>';
+  const chapT = (s) => s[0] + s[1] + '̂' + s[2]; // texte brut (zone de réponse) : AB̂C
+  const pt6 = (V, d, r) => { const u = unit6(d); return [V[0] + r * u[0], V[1] + r * u[1]]; };
+  const ecart6 = (d1, d2) => ((d2 - d1) % 360 + 360) % 360;
+  // secteur coloré de la direction d1 vers d2 (sens inverse des aiguilles d'une montre)
+  const secteur6 = (V, d1, d2, r, cls) => { const s = ecart6(d1, d2), a = pt6(V, d1, r), b = pt6(V, d2, r);
+    return '<path d="M' + r1(V[0]) + ' ' + r1(V[1]) + ' L' + r1(a[0]) + ' ' + r1(a[1]) + ' A' + r + ' ' + r + ' 0 ' + (s > 180 ? 1 : 0) + ' 0 ' + r1(b[0]) + ' ' + r1(b[1]) + ' Z" class="' + (cls || 'a6-sect') + '"/>'; };
+  const mesure6 = (V, d1, d2, r, val, cls) => { const e = ecart6(d1, d2), m = pt6(V, d1 + e / 2, Math.min(70, Math.max(r + 15, 13 / Math.sin(e * Math.PI / 360)))); return '<text x="' + r1(m[0]) + '" y="' + r1(m[1] + 4) + '" text-anchor="middle" class="' + (cls || 'a6-mes') + '">' + val + '</text>'; };
+  const point6 = (P, n, dirLab) => { const u = unit6(dirLab), x = r1(P[0]), y = r1(P[1]); return croix6(x, y) + etiq(x, y, n, r1(14 * u[0]), r1(14 * u[1] + 5)); };
+  const lab6 = (d, autres) => { const pl = Math.min(...autres.map((o) => ecart6(d, o) || 360)), mo = Math.min(...autres.map((o) => ecart6(o, d) || 360)); return pl >= mo ? d + 90 : d - 90; };
+  const demi6 = (V, d, L, cls) => ligne6(V, pt6(V, d, L), cls || 'g6-noir');
+  const NATURES = ['aigu', 'droit', 'obtus', 'plat'];
+  const natureDe = (m) => (m < 90 ? 'aigu' : m === 90 ? 'droit' : m < 180 ? 'obtus' : 'plat');
+  const PRENOMS6 = ['Léo', 'Inès', 'Sami', 'Lina', 'Noah', 'Jade', 'Adam', 'Maya'];
+  const RAPPEL_NAT = 'Aigu : moins de 90°. Droit : 90°. Obtus : entre 90° et 180°. Plat : 180°.';
+
+  // --- Mission 1 : nommer un angle ---
+  function angNommer() {
+    let s, bon, autres, V, A, B;
+    if (Math.random() < 0.6) { // éventail de trois demi-droites
+      const [S, X, Y, Z] = nomsG(4), d0 = rnd(-8, 14), ds = [d0, d0 + rnd(38, 56)]; ds.push(ds[1] + rnd(38, 56));
+      const sym = Math.random() < 0.5, D = ds.map((d) => (sym ? 180 - d : d)), O = [160, 148], N = [X, Y, Z];
+      const [i, j] = pick([[0, 1], [1, 2], [0, 2]]), k = 3 - i - j, lo = Math.min(D[i], D[j]), hi = Math.max(D[i], D[j]);
+      s = secteur6(O, lo, hi, i + j === 2 ? 22 : 32);
+      D.forEach((d, n) => { s += demi6(O, d, 140) + point6(pt6(O, d, rnd(100, 122)), N[n], lab6(d, D)); });
+      s += point6(O, S, 270);
+      V = S; A = N[i]; B = N[j];
+      autres = [chap6(N[k] + S + N[j]), chap6(N[i] + S + N[k]), chap6(S + N[i] + N[j])];
+    } else { // triangle
+      const N = nomsG(3), P = [[rnd(30, 70), rnd(138, 160)], [rnd(250, 290), rnd(128, 160)], [rnd(110, 210), rnd(28, 50)]];
+      const G = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3], dir = (a, b) => Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180 / Math.PI;
+      const k = rnd(0, 2), i = (k + 1) % 3, j = (k + 2) % 3; let d1 = dir(P[k], P[i]), d2 = dir(P[k], P[j]); if (ecart6(d1, d2) > 180) [d1, d2] = [d2, d1];
+      s = secteur6(P[k], d1, d2, 24) + ligne6(P[0], P[1], 'g6-noir') + ligne6(P[1], P[2], 'g6-noir') + ligne6(P[2], P[0], 'g6-noir');
+      P.forEach((p, n) => { s += point6(p, N[n], dir(G, p)); });
+      V = N[k]; A = N[i]; B = N[j];
+      autres = [chap6(N[k] + N[i] + N[j]), chap6(N[i] + N[j] + N[k]), chap6(N[k] + N[j] + N[i])];
+    }
+    if (Math.random() < 0.5) [A, B] = [B, A];
+    bon = chap6(A + V + B);
+    return qcmUniq('a6-nommer', 'Comment s’appelle l’angle <strong>marqué en couleur</strong> ?</p>' + svgG(320, 185, s, 'Un angle marqué') + '<p class="txt">', bon, autres,
+      'On nomme un angle avec trois lettres et un chapeau : le sommet est toujours au milieu.', [{ m: 'Le sommet de l’angle marqué est ' + V + ' ; ses côtés passent par ' + A + ' et ' + B + '.' }, { m: 'L’angle s’appelle ' + bon + ' (ou ' + chap6(B + V + A) + ').' }], 'Choisis :');
+  }
+  function angSommet() {
+    const [R, S, T] = nomsG(3), nom = chap6(R + S + T);
+    if (Math.random() < 0.5) return qcmUniq('a6-sommet', 'Quel est le <strong>sommet</strong> de l’angle ' + nom + ' ?', S, [R, T, 'On ne peut pas savoir'],
+      'Le sommet est la lettre du milieu.', [{ m: 'Dans ' + nom + ', la lettre du milieu est ' + S + ' : le sommet est ' + S + '.' }], 'Choisis :');
+    return qcmUniq('a6-cotes', 'Quels sont les <strong>côtés</strong> de l’angle ' + nom + ' ?', '[' + S + R + ') et [' + S + T + ')', ['[' + R + S + ') et [' + T + S + ')', '[' + S + R + '] et [' + S + T + ']', '(' + R + S + ') et (' + S + T + ')'],
+      'Les côtés d’un angle sont deux demi-droites qui partent du sommet (la lettre du milieu).', [{ m: 'Le sommet est ' + S + ' : les côtés sont les demi-droites [' + S + R + ') et [' + S + T + ').' }], 'Choisis :');
+  }
+  const VOCAB_A = [
+    ['Un angle est formé par…', 'deux demi-droites de même origine', ['deux droites parallèles', 'deux segments sans point commun', 'trois points alignés']],
+    ['L’origine commune des deux côtés d’un angle s’appelle…', 'le sommet', ['le centre', 'le milieu', 'l’extrémité']],
+    ['Dans le nom d’un angle, le sommet s’écrit…', 'au milieu des trois lettres', ['en premier', 'en dernier', 'n’importe où']],
+    ['L’unité de mesure des angles est…', 'le degré (°)', ['le centimètre (cm)', 'le mètre (m)', 'le litre (L)']],
+    ['Un angle droit mesure…', '90°', ['180°', '100°', '45°']],
+    ['Un angle plat mesure…', '180°', ['90°', '360°', '100°']],
+    ['L’outil pour mesurer un angle est…', 'le rapporteur', ['la règle graduée', 'le compas', 'l’équerre']],
+    ['Pour mesurer un angle, on place le centre du rapporteur…', 'sur le sommet de l’angle', ['n’importe où sur un côté', 'au milieu de l’angle', 'au bout d’un côté']],
+    ['Pour mesurer un angle, on aligne un « zéro » du rapporteur avec…', 'un côté de l’angle', ['le sommet de l’angle', 'le bord de la feuille', 'le milieu de l’angle']],
+    ['Pour coder un angle droit, on dessine…', 'un petit carré', ['un petit arc de cercle', 'une croix', 'deux petits traits']],
+    ['Deux angles <strong>supplémentaires</strong> sont deux angles dont la somme des mesures est…', '180°', ['90°', '360°', '100°']],
+    ['Deux angles <strong>opposés par le sommet</strong>…', 'ont la même mesure', ['ont pour somme 90°', 'ont pour somme 360°', 'n’ont pas le même sommet']],
+    ['Un angle <strong>obtus</strong> mesure…', 'entre 90° et 180°', ['moins de 90°', 'exactement 90°', 'plus de 180°']],
+    ['Un angle <strong>aigu</strong> mesure…', 'moins de 90°', ['entre 90° et 180°', 'exactement 90°', 'exactement 180°']],
+    ['Un angle dont les côtés sont perpendiculaires est…', 'un angle droit', ['un angle aigu', 'un angle obtus', 'un angle plat']],
+    ['Si les points A, B et C sont alignés (B entre A et C), l’angle ABC est…', 'un angle plat', ['un angle droit', 'un angle aigu', 'un angle obtus']]
+  ];
+  const angVocab = () => { const [e, b, a] = pick(VOCAB_A); return qcmUniq('a6-vocab', e.replace('ABC', chap6('ABC')), b, a, 'Revois le cours : sommet, côtés, nature et mesure d’un angle.', [{ m: 'Réponse : ' + b + '.' }], 'Choisis :'); };
+
+  // --- Mission 2 : nature d'un angle ---
+  function angNatMes() {
+    const r = Math.random(), m = r < 0.3 ? pick([90, 90, 180, 180, 89, 91, 89.5, 90.5, 179.9, 179, 93.9, 12.3, 1, 0.5, 99.9, 100.1]) : r < 0.8 ? rnd(1, 179) : rnd(10, 1789) / 10;
+    const nat = natureDe(m);
+    return qcmUniq('a6-natmes', 'Un angle mesure <strong>' + f6(m) + '°</strong>. Quelle est sa nature ?', nat, NATURES.filter((n) => n !== nat),
+      RAPPEL_NAT, [{ m: f6(m) + '° ' + (nat === 'aigu' ? 'est plus petit que 90°' : nat === 'droit' ? 'c’est exactement 90°' : nat === 'obtus' ? 'est entre 90° et 180°' : 'c’est exactement 180°') + ' : l’angle est ' + nat + '.' }], 'Choisis :');
+  }
+  // un angle dessiné de mesure m ; renvoie le svg
+  function figAngle(noms, m, code) {
+    const [V, X, Y] = noms, O = [160, 95], d1 = rnd(0, 359), d2 = d1 + m;
+    let s = m === 90 ? angleDroit(O, unit6(d1), unit6(d2), 13) : secteur6(O, d1, d2, m > 150 ? 20 : 26);
+    s += demi6(O, d1, 86) + demi6(O, d2, 86) + point6(pt6(O, d1, 70), X, lab6(d1, [d2])) + point6(pt6(O, d2, 70), Y, lab6(d2, [d1])) + point6(O, V, d1 + m / 2 + 180);
+    return svgG(320, 190, s, 'Un angle');
+  }
+  function angNatFig() {
+    const nat = pick(['aigu', 'aigu', 'obtus', 'obtus', 'droit', 'plat']), m = nat === 'aigu' ? rnd(20, 70) : nat === 'obtus' ? rnd(110, 162) : nat === 'droit' ? 90 : 180;
+    const N = nomsG(3), nom = chap6(N[1] + N[0] + N[2]);
+    return qcmUniq('a6-natfig', 'Quelle est la nature de l’angle ' + nom + ' ?</p>' + figAngle(N, m) + '<p class="txt">', nat, NATURES.filter((n) => n !== nat),
+      'On compare l’angle à un angle droit (le coin de l’équerre). ' + RAPPEL_NAT,
+      [{ m: nat === 'droit' ? 'Le petit carré code un angle droit.' : nat === 'plat' ? 'Les trois points sont alignés : l’angle est plat.' : 'L’ouverture est ' + (nat === 'aigu' ? 'plus petite' : 'plus grande') + ' que celle d’un angle droit : l’angle est ' + nat + '.' }], 'Choisis :');
+  }
+  function angEstimer() {
+    let m; do { m = rnd(3, 33) * 5; } while (Math.abs(m - 90) < 15);
+    const N = nomsG(3), nom = chap6(N[1] + N[0] + N[2]), autres = [];
+    [180 - m, m + 40, m - 40, m + 60, m - 60, m + 80, m - 80].forEach((v) => { if (v >= 10 && v <= 170 && autres.every((a) => Math.abs(a - v) >= 25) && Math.abs(v - m) >= 30) autres.push(v); });
+    return qcmUniq('a6-estimer', 'Sans rapporteur, quelle est la mesure de l’angle ' + nom + ' ?</p>' + figAngle(N, m) + '<p class="txt">', m + '°', autres.slice(0, 3).map((v) => v + '°'),
+      'On regarde d’abord la nature de l’angle : aigu (moins de 90°) ou obtus (plus de 90°).', [{ m: 'L’angle est ' + natureDe(m) + ' : sa mesure est ' + (m < 90 ? 'plus petite' : 'plus grande') + ' que 90°.' }, { m: chap6(N[1] + N[0] + N[2]) + ' = ' + m + '°' }], 'Choisis :');
+  }
+
+  // --- Mission 3 : le rapporteur ---
+  const RAP6 = { O: [160, 166], R: 130 };
+  function rapporteur6() {
+    const O = RAP6.O, R = RAP6.R;
+    let s = '<path d="M' + (O[0] - R) + ' ' + O[1] + ' A' + R + ' ' + R + ' 0 0 1 ' + (O[0] + R) + ' ' + O[1] + ' Z" class="a6-rap"/><rect x="' + (O[0] - R - 5) + '" y="' + O[1] + '" width="' + (2 * R + 10) + '" height="10" class="a6-rap"/>', g = '', t = '';
+    for (let a = 0; a <= 180; a++) { const L = a % 10 === 0 ? 13 : a % 5 === 0 ? 9 : 5, p = pt6(O, a, R), q = pt6(O, a, R - L); g += 'M' + r1(p[0]) + ' ' + r1(p[1]) + 'L' + r1(q[0]) + ' ' + r1(q[1]); }
+    for (let a = 0; a <= 180; a += 10) { const p = pt6(O, a, R - 21), q = pt6(O, a, R - 34); t += '<text x="' + r1(p[0]) + '" y="' + r1(p[1] + 3) + '" text-anchor="middle" class="a6-ext">' + a + '</text><text x="' + r1(q[0]) + '" y="' + r1(q[1] + 3) + '" text-anchor="middle" class="a6-int">' + (180 - a) + '</text>'; }
+    const ri = R - 42;
+    return s + '<path d="' + g + '" class="a6-grad"/>' + t + '<path d="M' + (O[0] - ri) + ' ' + O[1] + ' A' + ri + ' ' + ri + ' 0 0 1 ' + (O[0] + ri) + ' ' + O[1] + '" class="a6-grad2"/>' +
+      '<line x1="' + O[0] + '" y1="' + (O[1] - 7) + '" x2="' + O[0] + '" y2="' + (O[1] + 7) + '" class="a6-centre"/>';
+  }
+  const svgRap = (corps, label) => '<svg class="fig geo6 rap6" viewBox="0 0 320 196" role="img" aria-label="' + label + '">' + corps + '</svg>';
+  // angle de sommet V (au centre, ou décalé), côtés dans les directions dA et dB
+  function figRap(noms, V, dA, dB) {
+    const [S, A, B] = noms, lo = ecart6(dA, dB) <= 180 ? dA : dB, hi = lo === dA ? dB : dA;
+    return svgRap(rapporteur6() + secteur6(V, lo, hi, 20, 'a6-sect') + demi6(V, dA, 150, 'a6-cote') + demi6(V, dB, 150, 'a6-cote') +
+      point6(pt6(V, dA, 141), A, Math.abs(Math.sin(dA * Math.PI / 180)) < 0.3 ? 270 : dA) +
+      point6(pt6(V, dB, 141), B, Math.abs(Math.sin(dB * Math.PI / 180)) < 0.3 ? 90 : lab6(dB, [dA])) + point6(V, S, 270), 'Un angle et un rapporteur');
+  }
+  const lectureTxt = (dA, m) => [{ m: 'Le côté posé sur le bord du rapporteur passe par le 0 de la graduation ' + (dA === 0 ? 'extérieure (noire)' : 'intérieure (rose)') + '.' }, { m: 'On lit sur cette graduation, dans l’ordre croissant : ' + m + '°.' }, { m: 'Vérification : l’angle est ' + natureDe(m) + (m === 90 ? '.' : ', ' + m + '° est bien ' + (m < 90 ? 'plus petit' : 'plus grand') + ' que 90°.') }];
+  function angLire(pas) {
+    const m = rnd(1, 170 / pas) * pas, cote = pick([0, 180]), N = nomsG(3), nom = N[1] + N[0] + N[2];
+    return fnQ('Le rapporteur est bien placé. Quelle est la mesure de l’angle ' + chap6(nom) + ' ?</p>' + figRap(N, RAP6.O, cote, cote === 0 ? m : 180 - m) + '<p class="txt">', Q(m),
+      'On part du 0 qui est sur un côté de l’angle et on lit sur la même graduation jusqu’à l’autre côté.', lectureTxt(cote, m), 'a6-lire', { prefixe: chapT(nom) + ' = ', suffixe: '°' });
+  }
+  const angLire10 = () => angLire(10), angLire5 = () => angLire(5);
+  function angPiege() {
+    let m; do { m = rnd(2, 34) * 5; } while (Math.abs(m - 90) < 15);
+    const cote = pick([0, 180]), N = nomsG(3), nom = chap6(N[1] + N[0] + N[2]), fig = figRap(N, RAP6.O, cote, cote === 0 ? m : 180 - m);
+    if (Math.random() < 0.5) return qcmUniq('a6-piege', 'Quelle est la mesure de l’angle ' + nom + ' ?</p>' + fig + '<p class="txt">', m + '°', [(180 - m) + '°', (m + 10) + '°', (m - 10) + '°'],
+      'Attention à la graduation : on part du 0 posé sur un côté de l’angle.', lectureTxt(cote, m), 'Choisis :');
+    const qui = pick(PRENOMS6);
+    return qcmUniq('a6-erreur', qui + ' a mesuré <strong>' + (180 - m) + '°</strong> pour l’angle ' + nom + '. C’est faux. Pourquoi ?</p>' + fig + '<p class="txt">', 'Mauvaise graduation : l’angle mesure ' + m + '°.',
+      ['Bonne graduation, mais l’angle mesure ' + (190 - m) + '°.', 'Il fallait mettre le centre du rapporteur sur ' + N[1] + '.', 'Un angle ne se mesure pas avec un rapporteur.'],
+      'On vérifie toujours avec la nature de l’angle : un angle ' + natureDe(m) + ' ne peut pas mesurer ' + (180 - m) + '°.', lectureTxt(cote, m), 'Choisis :');
+  }
+  function angMalPlace() {
+    const N = nomsG(3), nom = chap6(N[1] + N[0] + N[2]), m = rnd(5, 26) * 5, qui = pick(PRENOMS6), cas = pick(['centre', 'zero']);
+    let fig;
+    if (cas === 'centre') { const dx = pick([-1, 1]) * rnd(28, 42), V = [RAP6.O[0] + dx, RAP6.O[1]], dA = dx < 0 ? 0 : 180; fig = figRap(N, V, dA, dA === 0 ? m : 180 - m); }
+    else { const d1 = pick([rnd(14, 28), 180 - rnd(14, 28)]), m2 = Math.min(m, 150); fig = figRap(N, RAP6.O, d1, d1 < 90 ? d1 + m2 : d1 - m2); }
+    const opts = { centre: 'Le centre du rapporteur n’est pas sur le sommet ' + N[0] + '.', zero: 'Aucun « zéro » du rapporteur n’est sur un côté de l’angle.' };
+    return qcmUniq('a6-malplace', qui + ' veut mesurer l’angle ' + nom + ', mais le rapporteur est mal placé. Quelle est l’erreur ?</p>' + fig + '<p class="txt">', opts[cas],
+      [opts[cas === 'centre' ? 'zero' : 'centre'], 'Le rapporteur est à l’envers : il faut le retourner.', 'Il faut lire la graduation intérieure.'],
+      'Pour mesurer un angle : 1) le centre du rapporteur sur le sommet ; 2) un « zéro » sur un côté ; 3) on lit dans l’ordre croissant.', [{ m: opts[cas] }], 'Choisis :');
+  }
+  function angTracer() {
+    let m; do { m = rnd(4, 32) * 5; } while (Math.abs(m - 90) < 15);
+    const O = RAP6.O, dx = pick([0, 180]), bon = dx === 0 ? m : 180 - m, piege = 180 - bon, pos = [bon, piege];
+    shuffle([bon + 10, bon - 10, bon + 20, bon - 20, piege + 10, piege - 10]).forEach((v) => { if (pos.length < 4 && v >= 8 && v <= 172 && pos.every((p) => Math.abs(p - v) >= 9)) pos.push(v); });
+    const L = shuffle(['A', 'B', 'C', 'D']);
+    let s = rapporteur6() + demi6(O, dx, 150, 'a6-cote') + croix6(O[0], O[1]) + '<text x="' + O[0] + '" y="' + (O[1] + 24) + '" text-anchor="middle" class="g6-nom">O</text>' +
+      '<text x="' + (dx === 0 ? 306 : 14) + '" y="' + (O[1] - 7) + '" text-anchor="middle" class="g6-nomd">x</text>';
+    pos.forEach((a, i) => { const p = pt6(O, a, RAP6.R + 5), q = pt6(O, a, RAP6.R + 16); s += '<circle cx="' + r1(p[0]) + '" cy="' + r1(p[1]) + '" r="3.5" class="a6-rep"/><text x="' + r1(q[0]) + '" y="' + r1(q[1] + 5) + '" text-anchor="middle" class="a6-repn">' + L[i] + '</text>'; });
+    return qcmUniq('a6-tracer', 'On veut tracer l’angle ' + chap6('xOy') + ' de <strong>' + m + '°</strong>. Par quel repère doit passer la demi-droite [Oy) ?</p>' + svgRap(s, 'Un rapporteur posé sur [Ox)') + '<p class="txt">', L[0], L.slice(1),
+      'On part du 0 qui est sur [Ox) et on compte ' + m + '° sur la même graduation.', [{ m: '[Ox) passe par le 0 de la graduation ' + (dx === 0 ? 'extérieure (noire)' : 'intérieure (rose)') + ' : on lit ' + m + ' sur cette graduation, au repère ' + L[0] + '.' }, { m: 'Le repère ' + L[1] + ' donnerait un angle de ' + (180 - m) + '° : c’est le piège de la mauvaise graduation.' }], 'Choisis :');
+  }
+
+  // --- Mission 4 : calculer avec des angles ---
+  function angSuppl() {
+    const [A, T, B, D] = nomsG(4), t = rnd(-10, 10), O = [160, 132]; let phi; do { phi = rnd(25, 155); } while (Math.abs(phi - 90) < 10);
+    const dB = t, dA = t + 180, dD = t + phi, donneDroite = Math.random() < 0.5, g = donneDroite ? phi : 180 - phi, rep = 180 - g;
+    const asked = donneDroite ? A + T + D : D + T + B;
+    let s = (donneDroite ? secteur6(O, dB, dD, 24) + mesure6(O, dB, dD, 24, g + '°') + secteur6(O, dD, dA, 18, 'a6-sect2') + mesure6(O, dD, dA, 18, '?', 'a6-mes2')
+      : secteur6(O, dD, dA, 24) + mesure6(O, dD, dA, 24, g + '°') + secteur6(O, dB, dD, 18, 'a6-sect2') + mesure6(O, dB, dD, 18, '?', 'a6-mes2'));
+    s += ligne6(pt6(O, dA, 150), pt6(O, dB, 150), 'g6-noir') + demi6(O, dD, 128) + point6(pt6(O, dA, 122), A, t - 90) + point6(pt6(O, dB, 122), B, t - 90) + point6(pt6(O, dD, 106), D, lab6(dD, [dA, dB])) + point6(O, T, t - 90);
+    const donne = donneDroite ? D + T + B : A + T + D;
+    return fnQ('Les points ' + A + ', ' + T + ' et ' + B + ' sont alignés. Calcule la mesure de l’angle ' + chap6(asked) + '.</p>' + svgG(320, 180, s, 'Un angle plat partagé en deux') + '<p class="txt">', Q(rep),
+      'Deux angles qui forment ensemble un angle plat sont supplémentaires : leur somme vaut 180°.', [{ m: A + ', ' + T + ' et ' + B + ' sont alignés : ' + chap6(A + T + B) + ' est un angle plat, il mesure 180°.' }, { m: chap6(asked) + ' = 180° − ' + chap6(donne) + ' = 180° − ' + g + '° = ' + rep + '°' }],
+      'a6-suppl', { prefixe: chapT(asked) + ' = ', suffixe: '°' });
+  }
+  function angTrois() {
+    const [E, G, F, H, I] = nomsG(5), t = rnd(-8, 8), O = [160, 132]; let a, b; do { a = rnd(20, 70); b = rnd(20, 70); } while (180 - a - b < 30);
+    const dF = t, dE = t + 180, dH = t + 180 - a, dI = t + b, rep = 180 - a - b;
+    let s = secteur6(O, dH, dE, 26) + mesure6(O, dH, dE, 26, a + '°') + secteur6(O, dF, dI, 26) + mesure6(O, dF, dI, 26, b + '°') + secteur6(O, dI, dH, 18, 'a6-sect2') + mesure6(O, dI, dH, 18, '?', 'a6-mes2');
+    s += ligne6(pt6(O, dE, 150), pt6(O, dF, 150), 'g6-noir') + demi6(O, dH, 125) + demi6(O, dI, 125) + point6(pt6(O, dE, 124), E, t - 90) + point6(pt6(O, dF, 124), F, t - 90) + point6(pt6(O, dH, 104), H, lab6(dH, [dE, dF, dI])) + point6(pt6(O, dI, 104), I, lab6(dI, [dE, dF, dH])) + point6(O, G, t - 90);
+    const asked = H + G + I;
+    return fnQ('Les points ' + E + ', ' + G + ' et ' + F + ' sont alignés. Calcule la mesure de l’angle ' + chap6(asked) + '.</p>' + svgG(320, 180, s, 'Un angle plat partagé en trois') + '<p class="txt">', Q(rep),
+      'Les trois angles forment ensemble un angle plat : leur somme vaut 180°.', [{ m: chap6(E + G + F) + ' est un angle plat : ' + a + '° + ' + chap6(asked) + ' + ' + b + '° = 180°' }, { m: chap6(asked) + ' = 180° − ' + a + '° − ' + b + '° = ' + rep + '°' }],
+      'a6-trois', { prefixe: chapT(asked) + ' = ', suffixe: '°' });
+  }
+  function angDroit() {
+    const [M, C, Qn, P, N] = nomsG(5), t = rnd(-6, 6), O = [160, 140], a = rnd(15, 60), dQ = t, dM = t + 180, dP = t + a, dN = t + a + 90;
+    const choix = pick(['QCN', 'MCN', 'MCP']), asked = { QCN: Qn + C + N, MCN: M + C + N, MCP: M + C + P }[choix], rep = { QCN: a + 90, MCN: 90 - a, MCP: 180 - a }[choix];
+    const zone = { QCN: [dQ, dN], MCN: [dN, dM], MCP: [dP, dM] }[choix];
+    let s = secteur6(O, dQ, dP, 30) + mesure6(O, dQ, dP, 30, a + '°') + angleDroit(O, unit6(dP), unit6(dN), 13) + secteur6(O, zone[0], zone[1], 20, 'a6-sect2') + mesure6(O, zone[0], zone[1], 20, '?', 'a6-mes2');
+    s += ligne6(pt6(O, dM, 150), pt6(O, dQ, 150), 'g6-noir') + demi6(O, dP, 130) + demi6(O, dN, 125) + point6(pt6(O, dM, 124), M, t - 90) + point6(pt6(O, dQ, 124), Qn, t - 90) + point6(pt6(O, dP, 110), P, lab6(dP, [dM, dQ, dN])) + point6(pt6(O, dN, 108), N, lab6(dN, [dM, dQ, dP])) + point6(O, C, t - 90);
+    const lig = { QCN: [{ m: chap6(asked) + ' = ' + chap6(Qn + C + P) + ' + ' + chap6(P + C + N) + ' = ' + a + '° + 90° = ' + rep + '°' }],
+      MCN: [{ m: chap6(M + C + Qn) + ' est plat (180°) et ' + chap6(P + C + N) + ' est droit (90°).' }, { m: chap6(asked) + ' = 180° − 90° − ' + a + '° = ' + rep + '°' }],
+      MCP: [{ m: chap6(M + C + Qn) + ' est plat : ' + chap6(asked) + ' et ' + chap6(P + C + Qn) + ' sont supplémentaires.' }, { m: chap6(asked) + ' = 180° − ' + a + '° = ' + rep + '°' }] }[choix];
+    return fnQ('Les points ' + M + ', ' + C + ' et ' + Qn + ' sont alignés. Calcule la mesure de l’angle ' + chap6(asked) + '.</p>' + svgG(320, 180, s, 'Un angle droit et un angle plat') + '<p class="txt">', Q(rep),
+      'Un angle droit mesure 90°, un angle plat 180°. On ajoute ou on soustrait les mesures connues.', lig, 'a6-droit', { prefixe: chapT(asked) + ' = ', suffixe: '°' });
+  }
+  function angAlignes() {
+    const [J, K, L, M] = nomsG(4), t = rnd(-6, 6), O = [160, 130], somme = Math.random() < 0.5 ? 180 : 180 + pick([-1, 1]) * rnd(2, 12);
+    const x = rnd(95, Math.min(145, somme - 25)), y = somme - x, dJ = t + 180, dM = t + 180 - x, dL = t + 180 - somme, ali = somme === 180;
+    let s = secteur6(O, dM, dJ, 22) + mesure6(O, dM, dJ, 22, x + '°') + secteur6(O, dL, dM, 30) + mesure6(O, dL, dM, 30, y + '°');
+    s += demi6(O, dJ, 150) + demi6(O, dL, 150) + demi6(O, dM, 125) + point6(pt6(O, dJ, 124), J, t - 90) + point6(pt6(O, dL, 124), L, dL - 90) + point6(pt6(O, dM, 104), M, lab6(dM, [dJ, dL])) + point6(O, K, t - 90);
+    return qcmUniq('a6-alignes', 'Les points <strong>' + J + ', ' + K + ' et ' + L + '</strong> sont-ils alignés ? (La figure n’est pas forcément exacte : calcule !)</p>' + svgG(320, 175, s, 'Deux angles côte à côte') + '<p class="txt">', ali ? 'Oui' : 'Non', [ali ? 'Non' : 'Oui', 'On ne peut pas savoir'],
+      'Les points sont alignés si l’angle ' + chap6(J + K + L) + ' est plat, c’est-à-dire s’il mesure 180°.', [{ m: chap6(J + K + L) + ' = ' + x + '° + ' + y + '° = ' + somme + '°' }, { m: ali ? 'C’est 180° : l’angle est plat, les points sont alignés.' : somme + '° ≠ 180° : l’angle n’est pas plat, les points ne sont pas alignés.' }], 'Choisis :');
+  }
+  function angOpposes() {
+    const [A, B, C, D, O] = nomsG(5), V = [160, 95], al = rnd(-25, 25); let x; do { x = rnd(35, 145); } while (Math.abs(x - 90) < 12);
+    const dA = al, dB = al + 180, dC = al + x, dD = al + x + 180;
+    let s = secteur6(V, dA, dC, 24) + mesure6(V, dA, dC, 24, x + '°');
+    const base0 = ligne6(pt6(V, dA, 92), pt6(V, dB, 92), 'g6-noir') + ligne6(pt6(V, dC, 92), pt6(V, dD, 92), 'g6-noir') + point6(pt6(V, dA, 74), A, lab6(dA, [dA, dB, dC, dD])) + point6(pt6(V, dB, 74), B, lab6(dB, [dA, dB, dC, dD])) + point6(pt6(V, dC, 74), C, lab6(dC, [dA, dB, dC, dD])) + point6(pt6(V, dD, 74), D, lab6(dD, [dA, dB, dC, dD]));
+    const nomQ = Math.random() < 0.35, choix = pick(['BOD', 'BOD', 'AOD', 'BOC']), libre = !nomQ && choix === 'BOC' ? dD + (180 - x) / 2 : dC + (180 - x) / 2;
+    const base = base0 + point6(V, O, libre);
+    const enonce = 'Les droites (' + A + B + ') et (' + C + D + ') se coupent en ' + O + '.';
+    if (nomQ) {
+      const bon = Math.random() < 0.5 ? chap6(B + O + D) : chap6(D + O + B);
+      return qcmUniq('a6-oppnom', enonce + ' Quel angle est <strong>opposé par le sommet</strong> à l’angle ' + chap6(A + O + C) + ' ?</p>' + svgG(320, 190, s + base, 'Deux droites sécantes') + '<p class="txt">', bon, [chap6(A + O + D), chap6(B + O + C), chap6(O + B + D)],
+        'Deux angles opposés par le sommet ont le même sommet et des côtés dans le prolongement l’un de l’autre.', [{ m: '[' + O + B + ') prolonge [' + O + A + ') et [' + O + D + ') prolonge [' + O + C + ') : ' + bon + ' est opposé par le sommet à ' + chap6(A + O + C) + '.' }], 'Choisis :');
+    }
+    const asked = { BOD: B + O + D, AOD: A + O + D, BOC: B + O + C }[choix], rep = choix === 'BOD' ? x : 180 - x;
+    const zone = { BOD: [dB, dD], AOD: [dD, dA + 360], BOC: [dC, dB] }[choix];
+    s += secteur6(V, zone[0], zone[1], 17, 'a6-sect2') + mesure6(V, zone[0], zone[1], 17, '?', 'a6-mes2');
+    const lig = choix === 'BOD' ? [{ m: chap6(A + O + C) + ' et ' + chap6(asked) + ' sont opposés par le sommet : ils ont la même mesure.' }, { m: chap6(asked) + ' = ' + x + '°' }]
+      : [{ m: (choix === 'AOD' ? C + ', ' + O + ' et ' + D : A + ', ' + O + ' et ' + B) + ' sont alignés : ' + chap6(asked) + ' et ' + chap6(A + O + C) + ' sont supplémentaires.' }, { m: chap6(asked) + ' = 180° − ' + x + '° = ' + rep + '°' }];
+    return fnQ(enonce + ' Calcule la mesure de l’angle ' + chap6(asked) + '.</p>' + svgG(320, 190, s + base, 'Deux droites sécantes') + '<p class="txt">', Q(rep),
+      'Deux angles opposés par le sommet ont la même mesure. Deux angles qui forment un angle plat sont supplémentaires (180°).', lig, 'a6-opposes', { prefixe: chapT(asked) + ' = ', suffixe: '°' });
+  }
+
+  const BOSS_6E_4 = {
+    rapporteur: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Grand Rapporteur : un rapporteur géant avec un œil">' +
+      '<path d="M8 104 A58 58 0 0 1 124 104 Z" fill="#14866d" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="4" y="104" width="124" height="12" rx="3" fill="#0f6b56" stroke="#fff" stroke-width="2.5"/>' +
+      '<path d="M66 50 v-8 M86.5 54.5 l4 -7 M45.5 54.5 l-4 -7 M101.5 69 l7 -4 M30.5 69 l-7 -4 M106 89 h8 M26 89 h-8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<circle cx="66" cy="84" r="15" fill="#fff"/><circle cx="69" cy="86" r="7" fill="#22223b"/><circle cx="71" cy="83" r="2" fill="#fff"/>' +
+      '<path d="M52 66 l26 -4" stroke="#22223b" stroke-width="4" stroke-linecap="round"/><path d="M66 104 L118 20" stroke="#ffb703" stroke-width="5" stroke-linecap="round"/><circle cx="66" cy="104" r="5" fill="#ffb703"/>' +
+      '<text x="30" y="98" font-size="12" font-weight="900" fill="#ffb703">0</text><text x="100" y="98" font-size="12" font-weight="900" fill="#ffb703">°</text></svg>'
+  };
+  const A6 = { nommer: angNommer, sommet: angSommet, vocab: angVocab, natMes: angNatMes, natFig: angNatFig, estimer: angEstimer, lire10: angLire10, lire5: angLire5, piege: angPiege, malPlace: angMalPlace, tracer: angTracer,
+    suppl: angSuppl, trois: angTrois, droit: angDroit, alignes: angAlignes, opposes: angOpposes };
+  THEMES.push({
+    id: 'angles-6e', classes: ['6e'], domaine: 'Géométrie', titre: 'Les angles',
+    resume: 'Nommer un angle ; aigu, droit, obtus, plat ; lire un rapporteur ; angles supplémentaires et opposés par le sommet.', consigne: 'Les angles',
+    niveaux: [
+      { nom: 'Nommer et reconnaître', gen: () => pick([A6.nommer, A6.nommer, A6.sommet, A6.vocab, A6.natMes, A6.natFig])() },
+      { nom: 'Mesurer avec le rapporteur', gen: () => pick([A6.lire10, A6.lire5, A6.lire5, A6.piege, A6.tracer, A6.estimer, A6.malPlace])() },
+      { nom: 'Calculer avec des angles', gen: () => pick([A6.suppl, A6.trois, A6.droit, A6.alignes, A6.opposes])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'angles-6e').cours = { base: p('Un angle est formé par deux demi-droites de même origine : le <strong>sommet</strong>. Les deux demi-droites sont les <strong>côtés</strong>.') + p('On le nomme avec trois lettres et un chapeau, le sommet au milieu : ' + chap6('ABC') + ' a pour sommet B.') + p(RAPPEL_NAT),
+    niv: { 2: p('Rapporteur : 1) le centre sur le sommet ; 2) un « zéro » sur un côté ; 3) on lit dans l’ordre croissant, sur la graduation qui part de ce zéro. On vérifie avec la nature de l’angle.'),
+      3: p('Deux angles supplémentaires : leur somme vaut 180°. Si A, B, C sont alignés, ' + chap6('ABC') + ' est plat.') + p('Deux angles opposés par le sommet ont la même mesure.') } };
+
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -4174,7 +4421,12 @@
       { nom: 'Utiliser les propriétés', tiers: [[G6.props], [G6.props], [G6.props]] }],
       boss: { nom: 'L’Équerre Géante', svg: 'equerre', replique: '« Angle droit ou pas ? Parallèles ou sécantes ? Je ne pardonne aucune erreur de codage ! »' } },
     { id: 'c05', num: 5, dom: 'nombres', nom: 'Fractions partage', sous: 'Écriture, repérage, égalité' },
-    { id: 'c06', num: 6, dom: 'geometrie', nom: 'Les angles', sous: 'Nature, mesure' },
+    { id: 'c06', num: 6, dom: 'geometrie', nom: 'Les angles', sous: 'Nature, mesure, calculs', lien: 'angles-6e', missions: [
+      { nom: 'Nommer un angle', intro: 'Un angle se nomme avec trois lettres et un chapeau : le sommet est toujours au milieu !', tiers: [[A6.vocab, A6.sommet], [A6.nommer, A6.sommet], [A6.nommer]] },
+      { nom: 'Aigu, droit, obtus ou plat ?', tiers: [[A6.natFig], [A6.natMes, A6.natFig], [A6.natMes, A6.estimer]] },
+      { nom: 'Le rapporteur', intro: 'Pars toujours du zéro posé sur un côté de l’angle, et vérifie avec la nature de l’angle.', tiers: [[A6.lire10], [A6.lire5, A6.tracer], [A6.piege, A6.tracer, A6.malPlace]] },
+      { nom: 'Calculer des angles', tiers: [[A6.suppl], [A6.suppl, A6.trois, A6.opposes], [A6.droit, A6.alignes, A6.opposes]] }],
+      boss: { nom: 'Le Grand Rapporteur', svg: 'rapporteur', replique: '« Je mesure tout au degré près ! Mais toi, sauras-tu lire la bonne graduation ? »' } },
     { id: 'c07', num: 7, dom: 'nombres', nom: 'Nombres décimaux 2', sous: 'Comparer, ranger, encadrer', lien: 'decimaux-6e', missions: [
       { nom: 'Comparer deux décimaux', tiers: [[D6.comparer], [D6.comparer], [D6.comparer, D6.vf]] },
       { nom: 'Ranger des nombres', tiers: [[D6.ranger], [D6.ranger], [D6.ranger, D6.vf]] },
@@ -4191,7 +4443,7 @@
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });

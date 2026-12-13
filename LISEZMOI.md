@@ -592,6 +592,14 @@ Cette mise à jour touche le **site** et le **script Google**.
   fractions décimales), ranger (plus petit, plus grand, ordre croissant ou décroissant), encadrer (entier qui suit ou précède,
   entiers consécutifs, au dixième, au centième), intercaler et défis (« le plus grand décimal inférieur à 83 avec un chiffre
   après la virgule »), vrai ou faux. Boss : le Dragon Rangeur.
+- **Île 6 · Les angles** (chapitre « Angles ») : nommer un angle (trois lettres et un chapeau, sommet au milieu ; sommet
+  et côtés) ; aigu, droit, obtus ou plat (à partir d'une mesure comme 179,9° ou d'un dessin ; estimer une mesure sans
+  rapporteur) ; le rapporteur dessiné à l'écran avec ses deux graduations (lire une mesure, piège de la mauvaise graduation,
+  « Saïd a mesuré 70°… pourquoi est-ce faux ? », rapporteur mal placé, choisir le bon repère pour tracer un angle) ; calculer
+  (angles supplémentaires, trois angles sur une droite, angle droit + angle, points alignés ou non par le calcul, angles
+  opposés par le sommet). Boss : le Grand Rapporteur. Les tracés au rapporteur restent sur papier.
+- **Exerciseur « Les angles »** (6e, tuile Espace et géométrie) : ★ nommer et reconnaître ; ★★ mesurer avec le rapporteur ;
+  ★★★ calculer avec des angles.
 - **Exerciseur « Nombres décimaux »** (6e, tuile Nombres et calculs) : ★ écritures et rang ; ★★ comparer et ranger ;
   ★★★ encadrer et intercaler.
 - **Exerciseur « Droites, segments, parallèles »** (6e, tuile Espace et géométrie) : ★ vocabulaire et notations ;

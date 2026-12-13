@@ -1116,3 +1116,25 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
 /* ---------- 6e : nombres décimaux ---------- */
 .enonce u.souligne { text-decoration: underline 3px #e5484d; text-underline-offset: 4px; color: #e5484d; }
 .enonce .nb-grand { font-size: 1.25em; letter-spacing: .04em; white-space: nowrap; }
+
+/* ---------- 6e · les angles ---------- */
+.chap6 { position: relative; display: inline-block; padding-top: .3em; line-height: 1; white-space: nowrap; }
+.chap6::before { content: ''; position: absolute; left: 8%; right: 8%; top: .02em; height: .32em; background: currentColor;
+  clip-path: polygon(0 100%, 50% 0, 100% 100%, 90% 100%, 50% 30%, 10% 100%); }
+.enonce .fig.rap6 { max-width: 400px; max-height: 44vh; }
+.geo6 .a6-sect { fill: #f4a261; fill-opacity: .6; stroke: #e76f51; stroke-width: 1.2; }
+.geo6 .a6-sect2 { fill: #74c0fc; fill-opacity: .5; stroke: #1c7ed6; stroke-width: 1.2; }
+.geo6 .a6-mes { font: 800 12px var(--f-body); fill: #c2410c; }
+.geo6 .a6-mes2 { font: 900 13px var(--f-body); fill: #1971c2; }
+.geo6 .a6-rap { fill: #dbe4ff; fill-opacity: .55; stroke: #3a5bd9; stroke-width: 1.3; }
+.geo6 .a6-grad, .geo6 .a6-grad2 { fill: none; stroke: #3a5bd9; stroke-width: .8; }
+.geo6 .a6-ext { font: 700 9px var(--f-body); fill: var(--ink); }
+.geo6 .a6-int { font: 700 7.5px var(--f-body); fill: #d6336c; }
+.geo6 .a6-cote { stroke: #e8590c; stroke-width: 2.6; stroke-linecap: round; }
+.geo6 .a6-centre { stroke: var(--ink); stroke-width: 1.5; }
+.geo6 .a6-rep { fill: #2b8a3e; }
+.geo6 .a6-repn { font: 900 14px var(--f-body); fill: #2b8a3e; }
+@media (prefers-color-scheme: dark) {
+  .geo6 .a6-mes { fill: #ffa94d; } .geo6 .a6-mes2 { fill: #74c0fc; } .geo6 .a6-int { fill: #f783ac; }
+  .geo6 .a6-rap { fill: #3a5bd9; fill-opacity: .18; } .geo6 .a6-repn, .geo6 .a6-rep { fill: #69db7c; }
+}
