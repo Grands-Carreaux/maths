@@ -18,7 +18,7 @@
     automatismes4: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>'
   };
   const DOMAINES = [
-    { id: 'nombres', nom: 'Nombres et calculs', c: '#3a5bd9', forme: '50%', sous: ['Nombres entiers et décimaux', 'Nombres relatifs', 'Fractions', 'Calcul littéral', 'Arithmétique'] },
+    { id: 'nombres', nom: 'Nombres et calculs', c: '#3a5bd9', forme: '50%', sous: ['Nombres entiers et décimaux', 'Opérations', 'Nombres relatifs', 'Fractions', 'Calcul littéral', 'Arithmétique'] },
     { id: 'geometrie', nom: 'Espace et géométrie', c: '#14866d', forme: '0', sous: ['Géométrie'] },
     { id: 'grandeurs', nom: 'Grandeurs et mesures', c: '#e8590c', forme: '30%', sous: [] },
     { id: 'donnees', nom: 'Données et fonctions', c: '#8338ec', forme: '12%', sous: ['Proportionnalité', 'Fonctions', 'Statistiques', 'Probabilités'] },

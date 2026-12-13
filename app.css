@@ -1138,3 +1138,19 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
   .geo6 .a6-mes { fill: #ffa94d; } .geo6 .a6-mes2 { fill: #74c0fc; } .geo6 .a6-int { fill: #f783ac; }
   .geo6 .a6-rap { fill: #3a5bd9; fill-opacity: .18; } .geo6 .a6-repn, .geo6 .a6-rep { fill: #69db7c; }
 }
+
+/* ---------- 6e · opérations posées ---------- */
+.enonce table.pose8 { margin: 8px auto; border-collapse: collapse; font: 700 23px/1.25 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink); }
+.pose8 td { width: 1.05em; min-width: 1.05em; text-align: center; padding: 1px 0; }
+.pose8 td.v8 { width: .45em; min-width: .45em; }
+.pose8 td.o8 { width: 1.4em; color: #8338ec; }
+.pose8 tr.res8 td { border-top: 2.5px solid var(--ink); }
+.pose8 td.t8 { color: #e5484d; outline: 2px dashed #e5484d; outline-offset: -3px; border-radius: 6px; }
+
+/* ---------- 6e · fractions partage ---------- */
+.geo6 .c5-on { fill: #74c0fc; stroke: var(--ink); stroke-width: 1.5; }
+.geo6 .c5-off { fill: var(--surface, #fff); stroke: var(--ink); stroke-width: 1.5; }
+.geo6 .c5-ent { font: 800 14px var(--f-body); fill: var(--ink); }
+.geo6 .c5-rouge { fill: #e5484d; }
+.geo6 .c5-lettre { font: 800 12px var(--f-body); fill: var(--ink); }
+.geo6 .c5-fl { fill: var(--ink); }

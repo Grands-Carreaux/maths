@@ -598,6 +598,29 @@ Cette mise à jour touche le **site** et le **script Google**.
   « Saïd a mesuré 70°… pourquoi est-ce faux ? », rapporteur mal placé, choisir le bon repère pour tracer un angle) ; calculer
   (angles supplémentaires, trois angles sur une droite, angle droit + angle, points alignés ou non par le calcul, angles
   opposés par le sommet). Boss : le Grand Rapporteur. Les tracés au rapporteur restent sur papier.
+- **Île 8 · Addition, soustraction, multiplication** (chapitre 8) : vocabulaire (somme, différence, produit, termes,
+  facteurs ; « la différence des termes 7,1 et 5,4 ») ; additions et soustractions de décimaux, opérations posées à
+  trous (« quel chiffre à la place du ? »), piège des virgules mal alignées et des retenues oubliées ; multiplier des
+  décimaux (placer la virgule : 127 × 24 = 3 048 donc 12,7 × 2,4 = 30,48) ; problèmes (choisir l'opération, achats,
+  années de naissance, monnaie rendue, hauteur d'une tour, tours de terrain, clôture, bénéfice des badges).
+  Boss : le Golem des Retenues.
+- **Île 9 · Divisions** (chapitre 7 et fiche de problèmes) : dividende, diviseur, quotient, reste ; l'égalité
+  Dividende = Quotient × Diviseur + Reste (et « le reste est-il trop grand ? ») ; calculer quotient et reste ;
+  retrouver le dividende ; problèmes de partage (chaises, sachets, cartons, œufs, invitations, palettes, carrelage),
+  avec le piège « combien en faut-il pour tout ranger ? » (le quotient + 1). Boss : l'Ogre Partageur.
+  La division décimale n'est pas encore là : elle viendra avec le chapitre correspondant.
+- **Île 5 · Fractions partage** (chapitre 5, fiche, contrôle n°5, dominos) : partie colorée d'une figure (carrés, disques,
+  barres, et deux unités pour des fractions plus grandes que 1 comme 7/4) ;
+  barres) ; lire une abscisse sur une demi-droite graduée (y compris sans voir 0) et l'écrire « entier + fraction » ;
+  placer un point (fraction à mettre au bon dénominateur) ; fractions égales, alphabet codé (24 parts entre 0 et 1),
+  Joe l'escargot. Boss : Joe l'Escargot Géant. Exerciseur « Fractions partage » (6e, Nombres et calculs).
+- **Île 11 · Fractions** (chapitre 11) : fractions égales (compléter, « la fraction égale à 2/7 de dénominateur 14 »,
+  laquelle est égale ?) ; comparer à 1 ; comparer deux fractions (même dénominateur, puis à mettre au même dénominateur) ;
+  ranger ; fraction quotient (4 × 7/4 = 7 ; 3 × … = 10). Boss : la Pizza Mangeuse de Parts. Exerciseur « Fractions :
+  égalité, comparaison, quotient » (6e, tuile Nombres et calculs). L'île 8 reçoit aussi les problèmes d'addition et de
+  soustraction (essence, monnaie, pique-nique, marché, hauteurs des sommets).
+- **Exerciseurs « Addition, soustraction, multiplication » et « Division euclidienne »** (6e, tuile Nombres et calculs,
+  nouvelle rubrique « Opérations »).
 - **Exerciseur « Les angles »** (6e, tuile Espace et géométrie) : ★ nommer et reconnaître ; ★★ mesurer avec le rapporteur ;
   ★★★ calculer avec des angles.
 - **Exerciseur « Nombres décimaux »** (6e, tuile Nombres et calculs) : ★ écritures et rang ; ★★ comparer et ranger ;

@@ -4325,6 +4325,513 @@
     niv: { 2: p('Rapporteur : 1) le centre sur le sommet ; 2) un « zéro » sur un côté ; 3) on lit dans l’ordre croissant, sur la graduation qui part de ce zéro. On vérifie avec la nature de l’angle.'),
       3: p('Deux angles supplémentaires : leur somme vaut 180°. Si A, B, C sont alignés, ' + chap6('ABC') + ' est plat.') + p('Deux angles opposés par le sommet ont la même mesure.') } };
 
+  /* =====================================================================
+     6e · CHAPITRE « ADDITION, SOUSTRACTION, MULTIPLICATION » (île 8) ; « DIVISIONS » (île 9)
+     Les décimaux sont des couples [m, d] : m entier, d chiffres après la virgule (calculs exacts).
+     ===================================================================== */
+  const str8 = (m, d) => { let s = String(Math.abs(m)); if (d > 0) { s = s.padStart(d + 1, '0'); s = s.slice(0, -d) + ',' + s.slice(-d); } return (m < 0 ? M : '') + s; };
+  const red8 = ([m, d]) => { while (d > 0 && m % 10 === 0) { m /= 10; d--; } return [m, d]; };
+  const dS = (x) => { const [m, d] = red8(x), s = str8(m, d), [e, f] = s.split(','); return e.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (f != null ? ',' + f : ''); };
+  const nb8 = (eMin, eMax, d) => { let m; do { m = rnd(eMin * P10(d), eMax * P10(d) - 1); } while (d > 0 && m % 10 === 0); return [m, d]; };
+  const meme8 = (a, b) => { const d = Math.max(a[1], b[1]); return [a[0] * P10(d - a[1]), b[0] * P10(d - b[1]), d]; };
+  const add8 = (a, b) => { const [x, y, d] = meme8(a, b); return red8([x + y, d]); };
+  const sub8 = (a, b) => { const [x, y, d] = meme8(a, b); return red8([x - y, d]); };
+  const mul8 = (a, b) => red8([a[0] * b[0], a[1] + b[1]]);
+  const ans8 = (x) => { const [m, d] = red8(x); return Q(m, P10(d)); };
+  const nbQ8 = (enonce, x, texte, lignes, cat, opts) => fnQ(enonce, ans8(x), texte, lignes, cat, Object.assign({ clavier: ',', decimal: true }, opts || {}));
+  const ent8 = (n) => [n, 0];
+  // nombre court (2 ou 3 chiffres) : 12,7 ; 2,4 ; 0,245 ; 1,05…
+  const court8 = () => { let m; do { m = Math.random() < 0.5 ? rnd(11, 99) : rnd(101, 999); } while (m % 10 === 0); return [m, rnd(0, 3)]; };
+  // opération posée : lignes alignées sur la virgule ; trou = { r, k } (k-ième chiffre de la ligne r) affiché « ? »
+  function pose8(lignes, op, trou) {
+    const S = lignes.map((x) => str8(x[0], x[1])), E = Math.max(...S.map((s) => s.split(',')[0].length)), D = Math.max(...S.map((s) => (s.split(',')[1] || '').length));
+    let h = '<table class="pose8" aria-label="Opération posée">';
+    S.forEach((s, r) => {
+      const [e, f] = s.split(','), cells = []; let k = 0;
+      const cel = (c) => { if (c === '') return '<td></td>'; const t = trou && trou.r === r && trou.k === k ? '<td class="t8">?</td>' : '<td>' + c + '</td>'; k++; return t; };
+      for (let i = 0; i < E - e.length; i++) cells.push('<td></td>');
+      e.split('').forEach((c) => cells.push(cel(c)));
+      if (D) { cells.push('<td class="v8">' + (f != null ? ',' : '') + '</td>'); for (let i = 0; i < D; i++) cells.push(f != null && i < f.length ? cel(f[i]) : '<td></td>'); }
+      h += '<tr' + (r === S.length - 1 ? ' class="res8"' : '') + '><td class="o8">' + (r === 1 ? op : r === S.length - 1 ? '=' : '') + '</td>' + cells.join('') + '</tr>';
+    });
+    return '</p>' + h + '</table><p class="txt">';
+  }
+  const chiffres8 = (x) => str8(x[0], x[1]).replace(/[,−]/g, '');
+
+  // --- Île 8 · mission 1 : vocabulaire ---
+  const VOCAB_O = [
+    ['Le résultat d’une <strong>addition</strong> s’appelle…', 'la somme', ['la différence', 'le produit', 'le quotient']],
+    ['Le résultat d’une <strong>soustraction</strong> s’appelle…', 'la différence', ['la somme', 'le produit', 'le reste']],
+    ['Le résultat d’une <strong>multiplication</strong> s’appelle…', 'le produit', ['la somme', 'la différence', 'le facteur']],
+    ['Les nombres que l’on additionne s’appellent…', 'les termes', ['les facteurs', 'les produits', 'les diviseurs']],
+    ['Les nombres que l’on multiplie s’appellent…', 'les facteurs', ['les termes', 'les sommes', 'les restes']],
+    ['Les nombres que l’on soustrait s’appellent…', 'les termes', ['les facteurs', 'les produits', 'les quotients']],
+    ['Pour poser une addition de nombres décimaux, on aligne…', 'les virgules', ['les derniers chiffres à droite', 'les premiers chiffres à gauche', 'rien du tout']],
+    ['Pour poser une multiplication de décimaux, …', 'on pose les nombres sans tenir compte des virgules', ['on aligne les virgules', 'on enlève les chiffres après la virgule', 'on arrondit les deux nombres']],
+    ['Dans un produit, le nombre de chiffres après la virgule est…', 'le total des chiffres après la virgule des facteurs', ['le plus grand nombre de chiffres après la virgule des facteurs', 'toujours 2', 'celui du premier facteur']],
+    ['On commence un calcul posé (addition, soustraction)…', 'par la droite', ['par la gauche', 'par le milieu', 'par le plus grand chiffre']]
+  ];
+  const o8Vocab = () => { const [e, b, a] = pick(VOCAB_O); return qcmUniq('o8-vocab', e, b, a, 'Addition → somme (des termes). Soustraction → différence (des termes). Multiplication → produit (des facteurs).', [{ m: 'Réponse : ' + b + '.' }], 'Choisis :'); };
+  function o8Phrase() {
+    const t = pick(['somme', 'différence', 'produit']), a = nb8(5, 90, 1), b = t === 'produit' ? ent8(rnd(2, 9)) : nb8(1, Math.floor(a[0] / 10), 1);
+    const A = dS(a), B = dS(b), sig = { somme: '+', différence: '−', produit: '×' }[t];
+    const bon = A + ' ' + sig + ' ' + B, autres = [A + ' + ' + B, A + ' − ' + B, A + ' × ' + B, B + ' − ' + A].filter((x) => x !== bon);
+    const quoi = t === 'produit' ? 'Le produit des facteurs ' : 'La ' + t + ' des termes ';
+    return qcmUniq('o8-phrase', quoi + A + ' et ' + B + ' s’écrit…', bon, autres.slice(0, 3), 'Somme → +. Différence → −. Produit → ×.', [{ m: (t === 'produit' ? 'Un produit' : t === 'somme' ? 'Une somme' : 'Une différence') + ' se calcule avec ' + sig + ' : ' + bon }], 'Choisis :');
+  }
+  function o8PhraseCalc() {
+    const t = pick(['somme', 'différence', 'produit']);
+    let a, b, r;
+    if (t === 'produit') { a = nb8(1, 20, 1); b = ent8(rnd(2, 5)); r = mul8(a, b); }
+    else if (t === 'somme') { a = nb8(10, 90, 1); b = nb8(1, 30, 1); r = add8(a, b); }
+    else { a = nb8(5, 20, 1); do { b = nb8(1, 15, 1); } while (b[0] >= a[0]); r = sub8(a, b); }
+    const sig = { somme: '+', différence: '−', produit: '×' }[t];
+    return nbQ8('Calcule ' + (t === 'produit' ? 'le produit des facteurs ' : 'la ' + t + ' des termes ') + '<strong>' + dS(a) + '</strong> et <strong>' + dS(b) + '</strong>.', r,
+      'On écrit d’abord le calcul en ligne, puis on le fait de tête.', [{ m: dS(a) + ' ' + sig + ' ' + dS(b) + ' = ' + dS(r) }], 'o8-phrasecalc');
+  }
+  // --- mission 2 : additions et soustractions ---
+  function o8Add(dur) {
+    const a = dur ? nb8(10, 999, rnd(0, 2)) : nb8(1, 99, rnd(0, 1)); let b; do { b = dur ? nb8(1, 99, rnd(1, 3)) : nb8(1, 50, rnd(1, 2)); } while (b[1] === a[1] && !dur && Math.random() < 0.5);
+    const r = add8(a, b);
+    return nbQ8('Calcule (pose l’addition sur ton brouillon) : <strong>' + dS(a) + ' + ' + dS(b) + '</strong>', r,
+      'On aligne les virgules, on peut compléter avec des 0, on commence par la droite sans oublier les retenues.', [{ m: dS(a) + ' + ' + dS(b) + ' = ' + dS(r) }], 'o8-add');
+  }
+  function o8Sous(dur) {
+    let a, b; do { a = dur ? nb8(20, 999, rnd(0, 2)) : nb8(5, 99, rnd(0, 1)); b = dur ? nb8(1, 99, rnd(1, 3)) : nb8(1, 60, rnd(1, 2)); } while (sub8(a, b)[0] <= 0);
+    const r = sub8(a, b);
+    return nbQ8('Calcule (pose la soustraction sur ton brouillon) : <strong>' + dS(a) + ' − ' + dS(b) + '</strong>', r,
+      'On aligne les virgules et on complète avec des 0 pour avoir autant de chiffres après la virgule (' + dS(a) + ' = ' + str8(...meme8(a, b).slice(0, 1), Math.max(a[1], b[1])) + ').', [{ m: dS(a) + ' − ' + dS(b) + ' = ' + dS(r) }], 'o8-sous');
+  }
+  const o8AddF = () => o8Add(false), o8AddD = () => o8Add(true), o8SousF = () => o8Sous(false), o8SousD = () => o8Sous(true);
+  function o8Trou() {
+    const plus = Math.random() < 0.55; let a, b, c;
+    do { a = nb8(10, 999, rnd(0, 2)); b = nb8(1, 99, rnd(1, 2)); c = plus ? add8(a, b) : sub8(a, b); } while (c[0] <= 0);
+    const L = [red8(a), red8(b), c], r = rnd(0, 2), k = rnd(0, chiffres8(L[r]).length - 1), rep = +chiffres8(L[r])[k];
+    return fnQ('Quel chiffre faut-il écrire à la place du <strong>?</strong> pour que l’opération soit juste ?' + pose8(L, plus ? '+' : '−', { r, k }), Q(rep),
+      'On regarde la colonne du ? : on refait le calcul de cette colonne en tenant compte des retenues.', [{ m: 'L’opération complète : ' + dS(L[0]) + (plus ? ' + ' : ' − ') + dS(L[1]) + ' = ' + dS(L[2]) }, { m: 'Le chiffre caché est ' + rep + '.' }],
+      'o8-trou', { prefixe: '? = ' });
+  }
+  // somme « sans les retenues » (piège)
+  function sansRetenue8(a, b) { const [x, y, d] = meme8(a, b), X = String(x), Y = String(y), n = Math.max(X.length, Y.length); let s = '';
+    for (let i = 0; i < n; i++) { const u = +(X[X.length - 1 - i] || 0) + +(Y[Y.length - 1 - i] || 0); s = (u % 10) + s; } return red8([+s, d]); }
+  function o8Piege() {
+    const a = nb8(10, 99, rnd(0, 1)), b = nb8(10, 99, 2), r = add8(a, b);
+    const mal = red8([a[0] + b[0], Math.max(a[1], b[1])]), sr = sansRetenue8(a, b), autres = [dS(mal), dS(sr), dS(add8(r, [1, 1])), dS(add8(r, [10, 0]))].filter((x) => x !== dS(r));
+    return qcmUniq('o8-piege', 'Quel est le résultat de <strong>' + dS(a) + ' + ' + dS(b) + '</strong> ?', dS(r), autres.slice(0, 3),
+      'Attention : on aligne les virgules (pas les derniers chiffres) et on n’oublie pas les retenues.', [{ m: dS(a) + ' + ' + dS(b) + ' = ' + dS(r) }, { m: dS(mal) + ' : on a aligné les derniers chiffres au lieu des virgules.' }], 'Choisis :');
+  }
+  // --- mission 3 : multiplier des décimaux ---
+  function o8Virgule() {
+    let a, b, p; do { a = court8(); b = court8(); p = a[0] * b[0]; } while (p % 10 === 0 || a[1] + b[1] < 1 || a[1] + b[1] > 6);
+    const d = a[1] + b[1], bon = dS([p, d]), autres = [d - 1, d + 1, d - 2, d + 2].filter((k) => k >= 0 && k !== d).map((k) => dS([p, k]));
+    return qcmUniq('o8-virgule', 'Sans les virgules : ' + dS([a[0], 0]) + ' × ' + dS([b[0], 0]) + ' = ' + dS([p, 0]) + '.<br>Combien vaut <strong>' + dS(a) + ' × ' + dS(b) + '</strong> ?', bon, autres.slice(0, 3),
+      'On compte les chiffres après la virgule des deux facteurs, et on en met autant au résultat (en ajoutant des 0 devant si besoin).', [{ m: dS(a) + ' a ' + a[1] + ' chiffre' + (a[1] > 1 ? 's' : '') + ' après la virgule, ' + dS(b) + ' en a ' + b[1] + ' : le résultat en a ' + d + '.' }, { m: dS(a) + ' × ' + dS(b) + ' = ' + bon }], 'Choisis :');
+  }
+  function o8NbDec() {
+    let a, b; do { a = court8(); b = court8(); } while ((a[0] * b[0]) % 10 === 0 || a[1] + b[1] < 1);
+    return fnQ('Combien de chiffres après la virgule aura le résultat de <strong>' + dS(a) + ' × ' + dS(b) + '</strong> ?', Q(a[1] + b[1]),
+      'On additionne les nombres de chiffres après la virgule des deux facteurs.', [{ m: a[1] + ' + ' + b[1] + ' = ' + (a[1] + b[1]) }, { m: dS(a) + ' × ' + dS(b) + ' = ' + dS(mul8(a, b)) }], 'o8-nbdec', { prefixe: '', suffixe: 'chiffre(s)' });
+  }
+  function o8Mult(dur) {
+    let a, b; if (dur) { a = nb8(1, 30, 2); b = nb8(1, 9, 1); } else { a = nb8(1, 20, 1); b = ent8(rnd(2, 9)); }
+    const r = mul8(a, b);
+    return nbQ8('Calcule (pose la multiplication sur ton brouillon) : <strong>' + dS(a) + ' × ' + dS(b) + '</strong>', r,
+      'On multiplie sans les virgules, puis on place la virgule : autant de chiffres après la virgule que dans les deux facteurs réunis.', [{ m: dS([a[0], 0]) + ' × ' + dS([b[0], 0]) + ' = ' + dS([a[0] * b[0], 0]) }, { m: dS(a) + ' × ' + dS(b) + ' = ' + dS(r) }], 'o8-mult');
+  }
+  const o8MultF = () => o8Mult(false), o8MultD = () => o8Mult(true);
+  // --- mission 4 : problèmes ---
+  function o8Operation() {
+    const cas = rnd(1, 5); let e, bon, autres, op;
+    if (cas === 1) { const n = rnd(3, 12), x = dS(nb8(1, 9, 2)); e = 'Combien pèsent ' + n + ' pains de ' + x + ' kg chacun ?'; bon = n + ' × ' + x; autres = [n + ' + ' + x, x + ' − ' + n, x + ' ÷ ' + n]; op = 'Plusieurs fois la même quantité : on multiplie.'; }
+    else if (cas === 2) { const n = rnd(4, 8), s = dS(nb8(40, 110, 1)); e = 'J’ai ' + n + ' notes dont la somme fait ' + s + ' points. Quelle est ma moyenne ?'; bon = s + ' ÷ ' + n; autres = [n + ' + ' + s, n + ' × ' + s, n + ' ÷ ' + s]; op = 'On partage le total en ' + n + ' parts égales : on divise.'; }
+    else if (cas === 3) { const k = dS(nb8(1, 6, 1)), p = dS(nb8(1, 9, 2)); e = 'Jérémy achète ' + k + ' kg d’abricots à ' + p + ' € le kilogramme. Combien paie-t-il ?'; bon = k + ' × ' + p; autres = [k + ' + ' + p, p + ' − ' + k, p + ' ÷ ' + k]; op = 'Prix d’un kilogramme × nombre de kilogrammes : on multiplie.'; }
+    else if (cas === 4) { const a = nb8(1, 4, 1), b = nb8(5, 15, 1); e = 'Je raccourcis de ' + dS(a) + ' cm un segment qui mesure ' + dS(b) + ' cm. Combien mesure le segment obtenu ?'; bon = dS(b) + ' − ' + dS(a); autres = [dS(a) + ' − ' + dS(b), dS(a) + ' × ' + dS(b), dS(b) + ' + ' + dS(a)]; op = 'Raccourcir, c’est enlever : on soustrait (le plus grand moins le plus petit).'; }
+    else { const a = dS(nb8(10, 40, 2)), b = dS(nb8(5, 30, 2)); e = 'J’achète un pantalon à ' + a + ' € et un pull à ' + b + ' €. Combien ai-je payé ?'; bon = a + ' + ' + b; autres = [a + ' × ' + b, a + ' − ' + b, a + ' ÷ ' + b]; op = 'On réunit deux prix : on additionne.'; }
+    return qcmUniq('o8-operation', e + '<br><em>Choisis l’opération, sans faire le calcul.</em>', bon, autres, 'On se demande ce que l’on fait : réunir (+), enlever (−), répéter (×) ou partager (÷).', [{ m: op }, { m: 'Calcul : ' + bon }], 'Quelle opération ?');
+  }
+  function o8Probleme(niv) {
+    const cas = niv === 1 ? rnd(1, 3) : niv === 2 ? rnd(3, 6) : rnd(5, 8);
+    if (cas === 1) { const a = nb8(10, 40, 2), b = nb8(8, 30, 2), r = add8(a, b);
+      return nbQ8('Au centre commercial, j’achète un pantalon à ' + dS(a) + ' € et un pull à ' + dS(b) + ' €. Combien ai-je payé ?', r, 'On additionne les deux prix.', [{ m: dS(a) + ' + ' + dS(b) + ' = ' + dS(r) + ' €' }], 'o8-pb', { suffixe: '€' }); }
+    if (cas === 2) { const y = rnd(1500, 1950), a = rnd(40, 99);
+      return nbQ8('Une tortue géante est née en ' + y + ' et a vécu ' + a + ' ans. En quelle année est-elle morte ?', ent8(y + a), 'Année de naissance + âge = année de la mort.', [{ m: y + ' + ' + a + ' = ' + (y + a) }], 'o8-pb', { prefixe: 'En ' }); }
+    if (cas === 3) { const y = rnd(1700, 2020), a = rnd(60, 200);
+      return nbQ8('Un vieux chêne a été abattu en ' + y + ', à l’âge de ' + a + ' ans. En quelle année a-t-il poussé ?', ent8(y - a), 'On remonte le temps : on soustrait l’âge.', [{ m: y + ' − ' + a + ' = ' + (y - a) }], 'o8-pb', { prefixe: 'En ' }); }
+    if (cas === 4) { const n = rnd(2, 4), p = nb8(0, 2, 2), g = nb8(1, 5, 2), achats = add8(mul8(ent8(n), p), g), B = [Math.floor(achats[0] / P10(achats[1]) / 5) * 5 + pick([5, 10]), 0], r = sub8(B, achats);
+      if (p[0] < 50) return o8Probleme(niv);
+      return nbQ8('Slimane achète ' + n + ' baguettes à ' + dS(p) + ' € l’une et un gâteau à ' + dS(g) + ' €. Il paie avec un billet de ' + B[0] + ' €. Combien la boulangère lui rend-elle ?', r,
+        'On calcule d’abord le prix total des achats, puis on l’enlève du billet.', [{ m: 'Achats : ' + n + ' × ' + dS(p) + ' + ' + dS(g) + ' = ' + dS(achats) + ' €' }, { m: 'Monnaie : ' + B[0] + ' − ' + dS(achats) + ' = ' + dS(r) + ' €' }], 'o8-pb', { suffixe: '€' }); }
+    if (cas === 5) { const n = rnd(90, 165), h = nb8(3, 6, 2), r = mul8(ent8(n), h);
+      return nbQ8('Une tour a ' + n + ' étages. Chaque étage mesure ' + dS(h) + ' m de haut. Quelle est la hauteur de la tour ?', r, 'Nombre d’étages × hauteur d’un étage.', [{ m: n + ' × ' + dS(h) + ' = ' + dS(r) + ' m' }], 'o8-pb', { suffixe: 'm' }); }
+    if (cas === 6) { const c = nb8(10, 40, 2), k = rnd(2, 4), r = mul8(ent8(4 * k), c);
+      return nbQ8('Advija court autour d’un terrain carré de ' + dS(c) + ' m de côté. Elle fait ' + k + ' tours. Quelle distance a-t-elle parcourue ?', r, 'Un tour = le périmètre du carré = 4 × côté.', [{ m: 'Un tour : 4 × ' + dS(c) + ' = ' + dS(mul8(ent8(4), c)) + ' m' }, { m: k + ' tours : ' + k + ' × ' + dS(mul8(ent8(4), c)) + ' = ' + dS(r) + ' m' }], 'o8-pb', { suffixe: 'm' }); }
+    if (cas === 7) { const L = rnd(8, 20) * 10, l = rnd(5, L / 10 - 1) * 10, e = nb8(2, 5, 1), per = 2 * (L + l), r = mul8(ent8(2), sub8(ent8(per), e));
+      return nbQ8('Un éleveur clôture une prairie rectangulaire de ' + L + ' m de long et ' + l + ' m de large. Il laisse une entrée de ' + dS(e) + ' m sans fil, et il met <strong>deux tours</strong> de fil de fer. Quelle longueur de fil utilise-t-il ?', r,
+        'Fais un schéma : périmètre du rectangle, moins l’entrée, puis deux tours.', [{ m: 'Périmètre : 2 × (' + L + ' + ' + l + ') = ' + per + ' m' }, { m: 'Sans l’entrée : ' + per + ' − ' + dS(e) + ' = ' + dS(sub8(ent8(per), e)) + ' m' }, { m: 'Deux tours : 2 × ' + dS(sub8(ent8(per), e)) + ' = ' + dS(r) + ' m' }], 'o8-pb', { suffixe: 'm' }); }
+    const n = rnd(3, 12) * 100 + pick([0, 50]), p = nb8(1, 3, 1), v = add8(p, nb8(1, 2, 1)), offerts = Math.floor(n / 100), recette = mul8(ent8(n + offerts), v), cout = mul8(ent8(n), p), r = sub8(recette, cout);
+    return nbQ8('L’association sportive commande ' + n + ' badges à ' + dS(p) + ' € l’unité. L’imprimeur en offre en plus un par centaine commandée. Tous les badges sont revendus ' + dS(v) + ' € l’unité. Quel est le bénéfice ?', r,
+      'Bénéfice = argent de la vente − prix payé à l’imprimeur.', [{ m: 'Badges offerts : ' + offerts + ', donc ' + (n + offerts) + ' badges vendus.' }, { m: 'Vente : ' + (n + offerts) + ' × ' + dS(v) + ' = ' + dS(recette) + ' € ; achat : ' + n + ' × ' + dS(p) + ' = ' + dS(cout) + ' €' }, { m: 'Bénéfice : ' + dS(recette) + ' − ' + dS(cout) + ' = ' + dS(r) + ' €' }], 'o8-pb', { suffixe: '€' });
+  }
+  const o8Pb1 = () => o8Probleme(1), o8Pb2 = () => o8Probleme(2), o8Pb3 = () => o8Probleme(3);
+
+  // --- Île 9 : division euclidienne ---
+  const div9 = (a, b) => [Math.floor(a / b), a % b];
+  const tirage9 = (niv) => { const b = niv === 1 ? rnd(2, 10) : niv === 2 ? rnd(3, 15) : rnd(11, 30), q = niv === 1 ? rnd(2, 12) : niv === 2 ? rnd(12, 99) : rnd(25, 250), r = rnd(niv === 1 ? 0 : 1, b - 1); return [b * q + r, b, q, r]; };
+  const egal9 = (a, b, q, r) => dS(ent8(a)) + ' = ' + dS(ent8(b)) + ' × ' + dS(ent8(q)) + ' + ' + r;
+  function d9Vocab() {
+    if (Math.random() < 0.4) { const [e, b, a] = pick([
+      ['Dans une division euclidienne, le reste doit toujours être…', 'plus petit que le diviseur', ['plus grand que le diviseur', 'égal au quotient', 'plus grand que le dividende']],
+      ['La division euclidienne s’écrit…', 'Dividende = Quotient × Diviseur + Reste', ['Diviseur = Quotient × Dividende + Reste', 'Quotient = Dividende × Diviseur + Reste', 'Reste = Dividende × Quotient']],
+      ['On fait une division euclidienne pour partager…', 'en parts égales une quantité qu’on ne peut pas couper', ['un nombre en deux nombres décimaux', 'une longueur en centimètres', 'un nombre en sa partie entière et sa partie décimale']],
+      ['Le nombre que l’on partage s’appelle…', 'le dividende', ['le diviseur', 'le quotient', 'le reste']],
+      ['Si le reste est 0, on dit que…', 'la division « tombe juste »', ['la division est fausse', 'le quotient est 0', 'le diviseur est 0']]]);
+      return qcmUniq('d9-vocab', e, b, a, 'Dividende = Quotient × Diviseur + Reste, avec un reste plus petit que le diviseur.', [{ m: 'Réponse : ' + b + '.' }], 'Choisis :'); }
+    let a, b, q, r; do { [a, b, q, r] = tirage9(2); } while (new Set([a, b, q, r]).size < 4 || r === 0);
+    const role = pick(['dividende', 'diviseur', 'quotient', 'reste']), x = { dividende: a, diviseur: b, quotient: q, reste: r }[role];
+    return qcmUniq('d9-role', 'Dans la division euclidienne de ' + dS(ent8(a)) + ' par ' + b + ', on obtient : <strong>' + egal9(a, b, q, r) + '</strong>.<br>Que représente le nombre <strong>' + dS(ent8(x)) + '</strong> ?', 'le ' + role, ['le dividende', 'le diviseur', 'le quotient', 'le reste'].filter((s) => s !== 'le ' + role),
+      'Dividende = Quotient × Diviseur + Reste.', [{ m: dS(ent8(a)) + ' est le dividende, ' + b + ' le diviseur, ' + q + ' le quotient et ' + r + ' le reste.' }], 'Choisis :');
+  }
+  function d9Egalite() {
+    let a, b, q, r; do { [a, b, q, r] = tirage9(2); } while (r === 0 || q < 3 || b * r + q === a);
+    const bon = egal9(a, b, q, r), autres = [dS(ent8(a)) + ' = ' + b + ' × ' + (q - 1) + ' + ' + (r + b), dS(ent8(b)) + ' = ' + dS(ent8(a)) + ' × ' + q + ' + ' + r, dS(ent8(a)) + ' = ' + b + ' × ' + q + ' − ' + r];
+    return qcmUniq('d9-egalite', 'Quelle égalité traduit la <strong>division euclidienne</strong> de ' + dS(ent8(a)) + ' par ' + b + ' ?', bon, autres,
+      'Dividende = Quotient × Diviseur + Reste, et le reste doit être plus petit que le diviseur.', [{ m: dS(ent8(a)) + ' ÷ ' + b + ' : quotient ' + q + ', reste ' + r + ' (' + r + ' < ' + b + ').' }, { m: 'Attention : ' + autres[0] + ' est juste, mais le reste ' + (r + b) + ' est plus grand que ' + b + '.' }], 'Choisis :');
+  }
+  function d9Verif() {
+    let a, b, q, r; do { [a, b, q, r] = tirage9(rnd(1, 2)); } while (q < 3);
+    const cas = pick(['ok', 'reste', 'faux']), qui = pick(PRENOMS6);
+    const ecrit = cas === 'ok' ? [q, r] : cas === 'reste' ? [q - 1, r + b] : [q, r + pick([1, 2, -1].filter((k) => r + k >= 0 && r + k < b && k !== 0))];
+    if (ecrit[1] == null || Number.isNaN(ecrit[1])) return d9Verif();
+    const bon = { ok: 'Oui, c’est juste', reste: 'Non : le reste est trop grand', faux: 'Non : le calcul est faux' }[cas];
+    return qcmUniq('d9-verif', qui + ' écrit : <strong>' + dS(ent8(a)) + ' = ' + b + ' × ' + ecrit[0] + ' + ' + ecrit[1] + '</strong>.<br>Est-ce la division euclidienne de ' + dS(ent8(a)) + ' par ' + b + ' ?', bon, ['Oui, c’est juste', 'Non : le reste est trop grand', 'Non : le calcul est faux'].filter((s) => s !== bon),
+      'On vérifie deux choses : le calcul (quotient × diviseur + reste) et le reste plus petit que le diviseur.', [{ m: b + ' × ' + ecrit[0] + ' + ' + ecrit[1] + ' = ' + dS(ent8(b * ecrit[0] + ecrit[1])) + (b * ecrit[0] + ecrit[1] === a ? ' : le calcul est juste.' : ' ≠ ' + dS(ent8(a)) + ' : le calcul est faux.') }, { m: 'La bonne égalité : ' + egal9(a, b, q, r) }], 'Choisis :');
+  }
+  function d9Calcul(niv) {
+    const [a, b, q, r] = tirage9(niv), quoi = Math.random() < 0.55 ? 'quotient' : 'reste';
+    return fnQ('On effectue la division euclidienne de <strong>' + dS(ent8(a)) + '</strong> par <strong>' + b + '</strong>. Quel est le <strong>' + quoi + '</strong> ?', Q(quoi === 'quotient' ? q : r),
+      'On cherche combien de fois ' + b + ' « va » dans ' + dS(ent8(a)) + ' (le quotient) ; ce qui reste est plus petit que ' + b + '.', [{ m: egal9(a, b, q, r) + ' (et ' + r + ' < ' + b + ')' }, { m: 'Quotient : ' + q + ' ; reste : ' + r + '.' }], 'd9-calcul', { prefixe: quoi === 'quotient' ? 'q = ' : 'r = ' });
+  }
+  const d9Calc1 = () => d9Calcul(1), d9Calc2 = () => d9Calcul(2), d9Calc3 = () => d9Calcul(3);
+  function d9Dividende() {
+    const [a, b, q, r] = tirage9(rnd(1, 3));
+    if (Math.random() < 0.6) return fnQ('Dans une division euclidienne, le diviseur est ' + b + ', le quotient est ' + q + ' et le reste est ' + r + '. Quel est le <strong>dividende</strong> ?', Q(a),
+      'Dividende = Quotient × Diviseur + Reste.', [{ m: q + ' × ' + b + ' + ' + r + ' = ' + dS(ent8(a)) }], 'd9-dividende');
+    return fnQ('Complète l’égalité de la division euclidienne de ' + dS(ent8(a)) + ' par ' + b + ' :<br><strong>' + dS(ent8(a)) + ' = ' + b + ' × … + ' + r + '</strong>', Q(q),
+      'On enlève le reste, puis on cherche combien de fois ' + b + ' va dans le résultat.', [{ m: dS(ent8(a)) + ' − ' + r + ' = ' + dS(ent8(a - r)) + ' et ' + dS(ent8(a - r)) + ' ÷ ' + b + ' = ' + q }, { m: egal9(a, b, q, r) }], 'd9-trou', { prefixe: '… = ' });
+  }
+  function d9Probleme(niv) {
+    const cas = niv === 1 ? pick(['chaises', 'chaisesR', 'sachets']) : niv === 2 ? pick(['sachetsR', 'cartons', 'oeufs', 'invit']) : pick(['oeufs', 'invit', 'palettes', 'carrelage', 'carreaux']);
+    const T = (n, b) => div9(n, b);
+    if (cas === 'chaises' || cas === 'chaisesR') { const k = rnd(4, 9), n = k * rnd(8, 15) + rnd(1, k - 1), [q, r] = T(n, k), R = cas === 'chaisesR';
+      return fnQ('Il y a ' + n + ' chaises à ranger en ' + k + ' rangées égales. ' + (R ? 'Combien de chaises resteront sans rangée ?' : 'Combien de chaises y aura-t-il dans chaque rangée ?'), Q(R ? r : q),
+        'On partage ' + n + ' en ' + k + ' parts égales : division euclidienne de ' + n + ' par ' + k + '.', [{ m: egal9(n, k, q, r) }, { m: R ? r + ' chaises restent sans rangée.' : q + ' chaises par rangée.' }], 'd9-pb'); }
+    if (cas === 'sachets' || cas === 'sachetsR') { const s = rnd(6, 15), n = s * rnd(8, 20) + rnd(1, s - 1), [q, r] = T(n, s), R = cas === 'sachetsR';
+      return fnQ('Pour une fête, on a ' + n + ' bonbons à mettre dans des sachets de ' + s + ' bonbons. ' + (R ? 'Combien restera-t-il de bonbons une fois les sachets pleins remplis ?' : 'Combien de sachets pleins peut-on faire ?'), Q(R ? r : q),
+        'Division euclidienne de ' + n + ' par ' + s + '.', [{ m: egal9(n, s, q, r) }, { m: R ? 'Il reste ' + r + ' bonbons.' : q + ' sachets pleins.' }], 'd9-pb'); }
+    if (cas === 'cartons') { const c = rnd(12, 30), n = c * rnd(20, 80) + rnd(1, c - 1), [q, r] = T(n, c);
+      return fnQ('Une usine fabrique ' + dS(ent8(n)) + ' boîtes de conserve. On les range dans des cartons de ' + c + ' boîtes. Combien de cartons <strong>complets</strong> peut-on remplir ?', Q(q),
+        'Division euclidienne de ' + dS(ent8(n)) + ' par ' + c + ' : le quotient donne les cartons complets.', [{ m: egal9(n, c, q, r) }, { m: q + ' cartons complets (et ' + r + ' boîtes en trop).' }], 'd9-pb'); }
+    if (cas === 'oeufs') { const c = pick([6, 10, 12, 30]), n = c * rnd(20, 150) + rnd(1, c - 1), [q, r] = T(n, c);
+      return fnQ('Dans une ferme, on a récolté ' + dS(ent8(n)) + ' œufs. On les range dans des boîtes de ' + c + ' œufs. Combien faut-il de boîtes pour ranger <strong>tous</strong> les œufs ?', Q(q + 1),
+        'Attention : il faut une boîte de plus pour les œufs qui restent !', [{ m: egal9(n, c, q, r) }, { m: q + ' boîtes pleines + 1 boîte pour les ' + r + ' derniers œufs = ' + (q + 1) + ' boîtes.' }], 'd9-pb'); }
+    if (cas === 'invit') { const c = rnd(12, 25), n = c * rnd(50, 150) + rnd(1, c - 1), [q, r] = T(n, c);
+      return fnQ('Un collège imprime ' + dS(ent8(n)) + ' invitations. Chaque élève peut en distribuer ' + c + ' au maximum. Combien d’élèves faut-il pour distribuer <strong>toutes</strong> les invitations ?', Q(q + 1),
+        'Il faut un élève de plus pour les invitations qui restent.', [{ m: egal9(n, c, q, r) }, { m: q + ' élèves en distribuent ' + c + ', et 1 élève de plus distribue les ' + r + ' dernières : ' + (q + 1) + ' élèves.' }], 'd9-pb'); }
+    if (cas === 'palettes') { const c = rnd(20, 30), p = rnd(10, 20), n = c * rnd(150, 600) + rnd(1, c - 1), [q, r] = T(n, c), pal = Math.ceil(q / p);
+      if (q % p === 0) return d9Probleme(niv);
+      return fnQ('Une usine range ' + dS(ent8(n)) + ' boîtes dans des cartons de ' + c + '. Seuls les cartons <strong>complets</strong> sont expédiés, sur des palettes de ' + p + ' cartons. Combien faut-il de palettes ?', Q(pal),
+        'D’abord les cartons complets (division par ' + c + '), puis les palettes (division par ' + p + ', sans oublier la palette incomplète).', [{ m: egal9(n, c, q, r) + ' : ' + q + ' cartons complets.' }, { m: egal9(q, p, Math.floor(q / p), q % p) + ' : ' + Math.floor(q / p) + ' palettes pleines + 1 = ' + pal + ' palettes.' }], 'd9-pb'); }
+    const cote = pick([20, 25, 30, 40, 50]), nl = rnd(6, 14), nL = rnd(nl + 1, 18), l = cote * nl, L = cote * nL, total = nl * nL;
+    if (cas === 'carreaux') return fnQ('On carrelle une salle rectangulaire de ' + L + ' cm sur ' + l + ' cm avec des carreaux carrés de ' + cote + ' cm de côté. Combien faut-il de carreaux en tout ?', Q(total),
+      'Nombre de carreaux sur la longueur × nombre de carreaux sur la largeur.', [{ m: 'Longueur : ' + L + ' ÷ ' + cote + ' = ' + nL + ' carreaux ; largeur : ' + l + ' ÷ ' + cote + ' = ' + nl + ' carreaux.' }, { m: 'En tout : ' + nL + ' × ' + nl + ' = ' + total + ' carreaux.' }], 'd9-pb');
+    const pq = pick([10, 12, 20, 25, 30]); if (total % pq === 0) return d9Probleme(niv);
+    const [q, r] = div9(total, pq);
+    return fnQ('Il faut ' + total + ' carreaux pour une salle de bain. Les carreaux sont vendus par paquets de ' + pq + '. Combien de paquets faut-il acheter ?', Q(q + 1),
+      'Division euclidienne, puis un paquet de plus pour les carreaux qui manquent.', [{ m: egal9(total, pq, q, r) }, { m: q + ' paquets ne suffisent pas (il manque ' + r + ' carreaux) : il faut ' + (q + 1) + ' paquets.' }], 'd9-pb');
+  }
+  const d9Pb1 = () => d9Probleme(1), d9Pb2 = () => d9Probleme(2), d9Pb3 = () => d9Probleme(3);
+
+  const BOSS_6E_5 = {
+    golem: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Golem des Retenues : un géant de pierre couvert de chiffres">' +
+      '<rect x="30" y="40" width="72" height="66" rx="14" fill="#8338ec" stroke="#fff" stroke-width="3"/><rect x="42" y="14" width="48" height="34" rx="10" fill="#8338ec" stroke="#fff" stroke-width="3"/>' +
+      '<rect x="12" y="50" width="20" height="40" rx="8" fill="#6a2bc4" stroke="#fff" stroke-width="2.5"/><rect x="100" y="50" width="20" height="40" rx="8" fill="#6a2bc4" stroke="#fff" stroke-width="2.5"/>' +
+      '<rect x="38" y="104" width="20" height="20" rx="5" fill="#6a2bc4" stroke="#fff" stroke-width="2.5"/><rect x="74" y="104" width="20" height="20" rx="5" fill="#6a2bc4" stroke="#fff" stroke-width="2.5"/>' +
+      '<circle cx="57" cy="30" r="6" fill="#ffb703"/><circle cx="75" cy="30" r="6" fill="#ffb703"/><path d="M56 41 h20" stroke="#22223b" stroke-width="3" stroke-linecap="round"/>' +
+      '<text x="66" y="68" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">+1</text><text x="66" y="94" text-anchor="middle" font-size="14" font-weight="900" fill="#ffb703">× −</text></svg>',
+    ogre: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="L’Ogre Partageur : un ogre avec une part de gâteau">' +
+      '<ellipse cx="66" cy="74" rx="48" ry="46" fill="#8338ec" stroke="#fff" stroke-width="3"/><path d="M30 40 l-8 -22 l18 12 M102 40 l8 -22 l-18 12" fill="#ffb703" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<circle cx="50" cy="60" r="10" fill="#fff"/><circle cx="82" cy="60" r="10" fill="#fff"/><circle cx="52" cy="62" r="4.5" fill="#22223b"/><circle cx="80" cy="62" r="4.5" fill="#22223b"/>' +
+      '<path d="M44 88 q22 16 44 0" fill="#22223b" stroke="#fff" stroke-width="2.5"/><path d="M52 90 l3 6 l3 -5 M74 90 l3 6 l3 -5" fill="#fff"/>' +
+      '<text x="66" y="40" text-anchor="middle" font-size="16" font-weight="900" fill="#ffb703">÷</text><text x="112" y="120" text-anchor="middle" font-size="13" font-weight="900" fill="#ffb703">r</text></svg>'
+  };
+  const O8 = { vocab: o8Vocab, phrase: o8Phrase, phraseCalc: o8PhraseCalc, addF: o8AddF, addD: o8AddD, sousF: o8SousF, sousD: o8SousD, trou: o8Trou, piege: o8Piege,
+    virgule: o8Virgule, nbDec: o8NbDec, multF: o8MultF, multD: o8MultD, operation: o8Operation, pb1: o8Pb1, pb2: o8Pb2, pb3: o8Pb3 };
+  const D9 = { vocab: d9Vocab, egalite: d9Egalite, verif: d9Verif, calc1: d9Calc1, calc2: d9Calc2, calc3: d9Calc3, dividende: d9Dividende, pb1: d9Pb1, pb2: d9Pb2, pb3: d9Pb3 };
+  THEMES.push({
+    id: 'operations-6e', classes: ['6e'], domaine: 'Opérations', titre: 'Addition, soustraction, multiplication',
+    resume: 'Somme, différence, produit ; calculs posés avec des décimaux ; placer la virgule d’un produit ; résoudre des problèmes.', consigne: 'Calculer',
+    niveaux: [
+      { nom: 'Vocabulaire et additions', gen: () => pick([O8.vocab, O8.phrase, O8.phraseCalc, O8.addF, O8.sousF, O8.trou])() },
+      { nom: 'Calculs posés et multiplications', gen: () => pick([O8.addD, O8.sousD, O8.trou, O8.piege, O8.virgule, O8.nbDec, O8.multF, O8.multD])() },
+      { nom: 'Résoudre des problèmes', gen: () => pick([O8.operation, O8.pb1, O8.pb2, O8.pb3, O8.pb3, O8.pbAS1, O8.pbAS2])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'operations-6e').cours = { base: p('Addition → somme (des termes). Soustraction → différence (des termes). Multiplication → produit (des facteurs).') + p('Addition et soustraction posées : on aligne les virgules, on commence par la droite, on n’oublie pas les retenues.'),
+    niv: { 2: p('Multiplication : on pose sans les virgules, puis le résultat a autant de chiffres après la virgule que les deux facteurs réunis. Exemple : 127 × 24 = 3 048, donc 12,7 × 2,4 = 30,48.'),
+      3: p('Réunir → +. Enlever, écart → −. Répéter la même quantité → ×. Partager en parts égales → ÷.') } };
+  THEMES.push({
+    id: 'division-6e', classes: ['6e'], domaine: 'Opérations', titre: 'Division euclidienne',
+    resume: 'Dividende, diviseur, quotient, reste ; l’égalité de la division euclidienne ; problèmes de partage.', consigne: 'Diviser',
+    niveaux: [
+      { nom: 'Vocabulaire et égalité', gen: () => pick([D9.vocab, D9.vocab, D9.egalite, D9.verif, D9.calc1])() },
+      { nom: 'Quotient et reste', gen: () => pick([D9.calc2, D9.calc2, D9.calc3, D9.dividende, D9.verif])() },
+      { nom: 'Problèmes de partage', gen: () => pick([D9.pb1, D9.pb2, D9.pb3, D9.pb3])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'division-6e').cours = { base: p('Division euclidienne : Dividende = Quotient × Diviseur + Reste, avec le reste <strong>plus petit que le diviseur</strong>.') + p('Exemple : 1 133 = 113 × 10 + 3.'),
+    niv: { 3: p('Lis bien la question : « combien de sachets pleins ? » → le quotient. « Combien en faut-il pour tout ranger ? » → le quotient + 1 s’il y a un reste.') } };
+
+  /* =====================================================================
+     6e · CHAPITRE « FRACTIONS : ÉGALITÉ, COMPARAISON, QUOTIENT » (île 11)
+     + problèmes d'addition et de soustraction (île 8)
+     ===================================================================== */
+  function o8PbAS(etape) {
+    const cas = rnd(1, 5);
+    if (cas === 1) { const a = nb8(20, 45, 2), b = nb8(5, 20, 1), r = add8(a, b);
+      return nbQ8('Un automobiliste met ' + dS(a) + ' L d’essence dans son réservoir. Il y avait déjà ' + dS(b) + ' L. Combien y a-t-il d’essence dans le réservoir maintenant ?', r, 'On réunit deux quantités : on additionne.', [{ m: dS(a) + ' + ' + dS(b) + ' = ' + dS(r) + ' L' }], 'o8-pbas', { suffixe: 'L' }); }
+    if (cas === 2) { const a = nb8(2, 5, 2), b = nb8(1, 3, 2), B = ent8(pick([10, 20])), r = sub8(B, add8(a, b));
+      return nbQ8('Maxime a ' + B[0] + ' €. Il achète un cahier à ' + dS(a) + ' € et un stylo à ' + dS(b) + ' €. Combien va-t-il recevoir en monnaie ?', r, 'On calcule le total des achats, puis on l’enlève de la somme donnée.', [{ m: 'Achats : ' + dS(a) + ' + ' + dS(b) + ' = ' + dS(add8(a, b)) + ' €' }, { m: 'Monnaie : ' + B[0] + ' − ' + dS(add8(a, b)) + ' = ' + dS(r) + ' €' }], 'o8-pbas', { suffixe: '€' }); }
+    if (cas === 3) { const c = nb8(1, 4, 2), e = nb8(0, 2, 2), s = nb8(3, 6, 2), tot = add8(add8(c, e), mul8(ent8(2), s)), fin = etape === 2 || Math.random() < 0.5, r = fin ? sub8(ent8(20), tot) : tot;
+      if (e[0] < 50 || tot[0] / P10(tot[1]) >= 20) return o8PbAS(etape);
+      return nbQ8('Pour un pique-nique, Jade achète un paquet de chips à ' + dS(c) + ' €, une bouteille d’eau à ' + dS(e) + ' € et 2 sandwichs à ' + dS(s) + ' € chacun. ' + (fin ? 'Elle paie avec un billet de 20 €. Combien lui reste-t-il ?' : 'Combien dépense-t-elle en tout ?'), r,
+        'Attention aux 2 sandwichs ! On additionne tous les achats' + (fin ? ', puis on enlève le total des 20 €.' : '.'), [{ m: 'Dépense : ' + dS(c) + ' + ' + dS(e) + ' + 2 × ' + dS(s) + ' = ' + dS(tot) + ' €' }].concat(fin ? [{ m: 'Reste : 20 − ' + dS(tot) + ' = ' + dS(r) + ' €' }] : []), 'o8-pbas', { suffixe: '€' }); }
+    if (cas === 4) { const a = nb8(20, 40, 2), b = nb8(10, 25, 2), p = nb8(8, 15, 2), fin = Math.random() < 0.6, g = add8(a, b), r = fin ? sub8(g, p) : g;
+      return nbQ8('Au marché, Léon gagne ' + dS(a) + ' € avec les pommes et ' + dS(b) + ' € avec les bananes. Il paie ensuite ' + dS(p) + ' € pour son emplacement. ' + (fin ? 'Combien lui reste-t-il ?' : 'Combien a-t-il gagné avant de payer l’emplacement ?'), r,
+        fin ? 'On additionne les gains, puis on enlève le prix de l’emplacement.' : 'On additionne les deux gains.', [{ m: 'Gains : ' + dS(a) + ' + ' + dS(b) + ' = ' + dS(g) + ' €' }].concat(fin ? [{ m: 'Reste : ' + dS(g) + ' − ' + dS(p) + ' = ' + dS(r) + ' €' }] : []), 'o8-pbas', { suffixe: '€' }); }
+    const M3 = shuffle([['le mont Fuji', 3776], ['le mont Elbrouz', 5642], ['le Kilimandjaro', 5895], ['le mont Blanc', 4806], ['l’Aconcagua', 6961], ['le Denali', 6190]]).slice(0, 3), [x, y] = M3[0][1] > M3[1][1] ? [M3[0], M3[1]] : [M3[1], M3[0]];
+    const liste = M3.map((m) => m[0][0].toUpperCase() + m[0].slice(1) + ' : ' + dS(ent8(m[1])) + ' m').join(' ; '), tot = Math.random() < 0.4;
+    const r = tot ? M3[0][1] + M3[1][1] + M3[2][1] : x[1] - y[1];
+    return nbQ8('Hauteurs de sommets : ' + liste + '. ' + (tot ? 'Si on additionne les trois hauteurs, quelle hauteur obtient-on ?' : 'De combien de mètres ' + x[0] + ' dépasse-t-il ' + y[0] + ' ?'), ent8(r),
+      tot ? 'On additionne les trois hauteurs.' : 'L’écart entre deux hauteurs : la plus grande moins la plus petite.', [{ m: tot ? M3.map((m) => dS(ent8(m[1]))).join(' + ') + ' = ' + dS(ent8(r)) + ' m' : dS(ent8(x[1])) + ' − ' + dS(ent8(y[1])) + ' = ' + dS(ent8(r)) + ' m' }], 'o8-pbas', { suffixe: 'm' });
+  }
+  const o8PbAS1 = () => o8PbAS(1), o8PbAS2 = () => o8PbAS(2);
+
+  // --- fractions ---
+  const fr11 = (n, d) => F(n, d);
+  const pgcd11 = (a, b) => (b ? pgcd11(b, a % b) : a);
+  const irr11 = (dMax) => { let n, d; do { d = rnd(2, dMax); n = rnd(1, 2 * d); } while (pgcd11(n, d) !== 1 || n === d); return [n, d]; };
+  function f11Egal() {
+    const [n, d] = irr11(9), k = rnd(2, 9), cas = rnd(1, 4);
+    if (cas <= 2) { const haut = cas === 1, trou = haut ? n * k : d * k;
+      return fnQ(fr11(n, d) + ' = ' + (haut ? fr11(TROU, d * k) : fr11(n * k, TROU)), Q(trou), 'On multiplie le numérateur et le dénominateur par le même nombre.',
+        [{ m: fr11(n, d) + ' = ' + fr11(n + ' × ' + k, d + ' × ' + k) + ' = ' + fr11(n * k, d * k) }], 'f11-egal', { prefixe: '? = ', clavier: '' }); }
+    if (cas === 3) { const haut = Math.random() < 0.5, trou = haut ? n : d;
+      return fnQ(fr11(n * k, d * k) + ' = ' + (haut ? fr11(TROU, d) : fr11(n, TROU)), Q(trou), 'On divise le numérateur et le dénominateur par le même nombre.',
+        [{ m: fr11(n * k, d * k) + ' = ' + fr11(n * k + ' ÷ ' + k, d * k + ' ÷ ' + k) + ' = ' + fr11(n, d) }], 'f11-egal', { prefixe: '? = ', clavier: '' }); }
+    const parDen = Math.random() < 0.5;
+    return fnQ('Quelle est la fraction égale à ' + fr11(n, d) + ' qui a pour ' + (parDen ? 'dénominateur ' + d * k : 'numérateur ' + n * k) + ' ?', Q(n * k, d * k),
+      (parDen ? d + ' × ' + k + ' = ' + d * k : n + ' × ' + k + ' = ' + n * k) + ' : on multiplie aussi l’autre nombre par ' + k + '.', [{ m: fr11(n, d) + ' = ' + fr11(n + ' × ' + k, d + ' × ' + k) + ' = ' + fr11(n * k, d * k) }], 'f11-egal2', { clavier: '/', prefixe: '' });
+  }
+  function f11Laquelle() {
+    const [n, d] = irr11(9), k = rnd(2, 9), bon = fr11(n * k, d * k), a = rnd(1, 6);
+    const autres = [fr11(n + a, d + a), fr11(d * k, n * k), fr11(n * k + 1, d * k), fr11(n * k, d * k + k), fr11(n + k, d * k)];
+    return qcmUniq('f11-laquelle', 'Quelle fraction est égale à ' + fr11(n, d) + ' ?', bon, shuffle(autres),
+      'Fractions égales : on multiplie (ou divise) le numérateur ET le dénominateur par le même nombre. Ajouter le même nombre ne marche pas !', [{ m: fr11(n, d) + ' = ' + fr11(n + ' × ' + k, d + ' × ' + k) + ' = ' + bon }], 'Choisis :');
+  }
+  const SIGNES11 = ['<', '>', '='];
+  const cmp11 = (a, b, c, d) => (a * d < b * c ? '<' : a * d > b * c ? '>' : '=');
+  function f11Un() {
+    const d = rnd(2, 40), n = pick([rnd(1, d - 1), rnd(d + 1, 3 * d), d, rnd(Math.max(1, d - 2), d + 2)]), s = cmp11(n, d, 1, 1);
+    return qcmUniq('f11-un', 'Complète avec <, > ou = : ' + fr11(n, d) + ' … 1', s, SIGNES11.filter((x) => x !== s),
+      'Numérateur plus petit que le dénominateur → plus petit que 1. Plus grand → plus grand que 1. Égaux → égal à 1.', [{ m: n + (s === '<' ? ' < ' : s === '>' ? ' > ' : ' = ') + d + ' donc ' + fr11(n, d) + ' ' + s + ' 1' }], 'Choisis le signe :');
+  }
+  function f11Comparer(niv) {
+    let a, b, c, d, k;
+    if (niv === 1) { b = rnd(3, 30); d = b; do { a = rnd(1, 2 * b); c = rnd(1, 2 * b); } while (a === c); }
+    else { b = rnd(2, 9); k = rnd(2, niv === 2 ? 5 : 9); d = b * k; do { a = rnd(1, 2 * b); c = rnd(1, 2 * d); } while (pgcd11(a, b) !== 1 || a * k === c && niv === 2); if (Math.random() < 0.5) [a, b, c, d] = [c, d, a, b]; }
+    const s = cmp11(a, b, c, d), m = Math.max(b, d), A = a * m / b, C = c * m / d;
+    return qcmUniq('f11-comparer', 'Complète avec <, > ou = : ' + fr11(a, b) + ' … ' + fr11(c, d), s, SIGNES11.filter((x) => x !== s),
+      b === d ? 'Même dénominateur : la plus grande fraction est celle qui a le plus grand numérateur.' : 'On écrit les deux fractions avec le même dénominateur, puis on compare les numérateurs.',
+      (b === d ? [] : [{ m: (b < d ? fr11(a, b) + ' = ' + fr11(A, m) : fr11(c, d) + ' = ' + fr11(C, m)) }]).concat([{ m: fr11(A, m) + ' ' + s + ' ' + fr11(C, m) + ' donc ' + fr11(a, b) + ' ' + s + ' ' + fr11(c, d) }]), 'Choisis le signe :');
+  }
+  const f11Cmp1 = () => f11Comparer(1), f11Cmp2 = () => f11Comparer(2), f11Cmp3 = () => f11Comparer(3);
+  function f11Ranger() {
+    const b = rnd(2, 6), m = b * pick([2, 3, 4]), dens = [b, m, m % (2 * b) === 0 ? 2 * b : m];
+    const fr = []; let essais = 0;
+    while (fr.length < 4 && essais++ < 200) { const de = pick(dens), nu = rnd(1, 2 * de); if (fr.every(([x, y]) => x * de !== nu * y)) fr.push([nu, de]); }
+    if (fr.length < 4) return f11Ranger();
+    const croissant = Math.random() < 0.6, tri = fr.slice().sort((p, q) => (croissant ? p[0] * q[1] - q[0] * p[1] : q[0] * p[1] - p[0] * q[1]));
+    const txt = (L) => L.map(([x, y]) => fr11(x, y)).join(croissant ? ' < ' : ' > ');
+    const faux = [tri.slice().reverse(), [tri[1], tri[0], tri[2], tri[3]], [tri[0], tri[2], tri[1], tri[3]], [tri[0], tri[1], tri[3], tri[2]], fr.slice().sort((p, q) => p[0] - q[0])].map(txt);
+    return qcmUniq('f11-ranger', 'Range dans l’ordre <strong>' + (croissant ? 'croissant' : 'décroissant') + '</strong> : ' + fr.map(([x, y]) => fr11(x, y)).join(' ; '), txt(tri), faux.filter((t) => t !== txt(tri)),
+      'On écrit toutes les fractions avec le même dénominateur (' + m + '), puis on range les numérateurs.', [{ m: fr.map(([x, y]) => fr11(x, y) + ' = ' + fr11(x * m / y, m)).join(' ; ') }, { m: txt(tri) }], 'Choisis :');
+  }
+  function f11Quotient(niv) {
+    const a = rnd(2, 12); let b; do { b = rnd(2, 25); } while (b === a || b % a === 0);
+    const cas = niv === 1 ? pick([1, 2]) : niv === 2 ? pick([2, 3, 4]) : pick([3, 4, 5]);
+    const prop = 'La fraction ' + fr11('b', 'a') + ' est le nombre qui, multiplié par a, donne b : a × ' + fr11('b', 'a') + ' = b.';
+    if (cas === 1) return fnQ(a + ' × ' + fr11(b, a) + ' = …', Q(b), prop, [{ m: a + ' × ' + fr11(b, a) + ' = ' + b }], 'f11-quot', { clavier: '' });
+    if (cas === 2) return fnQ(fr11(b, a) + ' × ' + a + ' = …', Q(b), prop, [{ m: fr11(b, a) + ' × ' + a + ' = ' + b }], 'f11-quot', { clavier: '' });
+    if (cas === 3) return fnQ('Complète par une fraction : ' + a + ' × … = ' + b, Q(b, a), prop, [{ m: a + ' × ' + fr11(b, a) + ' = ' + b }], 'f11-quotfr', { clavier: '/', prefixe: '… = ' });
+    if (cas === 4) return fnQ('Complète par une fraction : … × ' + a + ' = ' + b, Q(b, a), prop, [{ m: fr11(b, a) + ' × ' + a + ' = ' + b }], 'f11-quotfr', { clavier: '/', prefixe: '… = ' });
+    const n = rnd(2, 15), d = rnd(n + 2, 160);
+    return fnQ('Complète : ' + fr11(n, d) + ' × … = ' + n, Q(d), prop, [{ m: fr11(n, d) + ' × ' + d + ' = ' + n }], 'f11-quot2', { clavier: '', prefixe: '… = ' });
+  }
+  const f11Q1 = () => f11Quotient(1), f11Q2 = () => f11Quotient(2), f11Q3 = () => f11Quotient(3);
+  O8.pbAS1 = o8PbAS1; O8.pbAS2 = o8PbAS2;
+  const BOSS_6E_6 = {
+    pizza: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="La Pizza Mangeuse de Parts : une pizza découpée avec des yeux">' +
+      '<circle cx="66" cy="68" r="54" fill="#f4a261" stroke="#fff" stroke-width="3"/><circle cx="66" cy="68" r="44" fill="#e9c46a"/>' +
+      '<path d="M66 68 L66 14 M66 68 L113 95 M66 68 L19 95" stroke="#9c5a1a" stroke-width="3"/><path d="M66 68 L113 41 L120 68 Z" fill="#fff" fill-opacity=".9"/>' +
+      '<circle cx="46" cy="58" r="9" fill="#fff"/><circle cx="82" cy="58" r="9" fill="#fff"/><circle cx="48" cy="60" r="4" fill="#22223b"/><circle cx="80" cy="60" r="4" fill="#22223b"/>' +
+      '<path d="M50 84 q16 12 32 0" fill="none" stroke="#22223b" stroke-width="3.5" stroke-linecap="round"/><circle cx="40" cy="96" r="5" fill="#e63946"/><circle cx="90" cy="98" r="5" fill="#e63946"/><circle cx="66" cy="34" r="5" fill="#e63946"/>' +
+      '<text x="104" y="24" text-anchor="middle" font-size="16" font-weight="900" fill="#3a5bd9">¾</text></svg>'
+  };
+  const F11 = { egal: f11Egal, laquelle: f11Laquelle, un: f11Un, cmp1: f11Cmp1, cmp2: f11Cmp2, cmp3: f11Cmp3, ranger: f11Ranger, q1: f11Q1, q2: f11Q2, q3: f11Q3 };
+  THEMES.push({
+    id: 'fractions-6e', classes: ['6e'], domaine: 'Fractions', titre: 'Fractions : égalité, comparaison, quotient',
+    resume: 'Fractions égales ; comparer à 1 ; comparer et ranger des fractions ; a × b/a = b.', consigne: 'Fractions',
+    niveaux: [
+      { nom: 'Fractions égales', gen: () => pick([F11.egal, F11.egal, F11.laquelle, F11.q1])() },
+      { nom: 'Comparer des fractions', gen: () => pick([F11.un, F11.cmp1, F11.cmp2, F11.cmp3])() },
+      { nom: 'Ranger, fraction quotient', gen: () => pick([F11.ranger, F11.cmp3, F11.q2, F11.q3])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'fractions-6e').cours = { base: p('On ne change pas une fraction en multipliant (ou divisant) son numérateur et son dénominateur par un même nombre non nul.'),
+    niv: { 2: p('Numérateur < dénominateur : la fraction est inférieure à 1 (et supérieure à 1 si numérateur > dénominateur).') + p('Pour comparer, on met les fractions au même dénominateur, puis on compare les numérateurs.'),
+      3: p('Fraction quotient : a × ' + F('b', 'a') + ' = b. Exemple : 4 × ' + F(7, 4) + ' = 7.') } };
+
+  /* =====================================================================
+     6e · CHAPITRE 5 « FRACTIONS PARTAGE » (île 5)
+     ===================================================================== */
+  // figure partagée : n parts, k colorées
+  function figPart5(n, k) {
+    const grilles = { 4: [2, 2], 6: [2, 3], 8: [2, 4], 9: [3, 3], 10: [2, 5], 12: [3, 4], 15: [3, 5], 16: [4, 4], 20: [4, 5] };
+    const type = grilles[n] && Math.random() < 0.5 ? 'rect' : n <= 12 && Math.random() < 0.7 ? 'disque' : 'barre';
+    const on = shuffle([...Array(n).keys()]).slice(0, k), estOn = (i) => (type === 'barre' ? i < k : on.includes(i));
+    let s = '';
+    if (type === 'rect') { const [r, c] = grilles[n], w = 200 / c, h = 120 / r;
+      for (let i = 0; i < n; i++) s += '<rect x="' + r1(60 + (i % c) * w) + '" y="' + r1(10 + Math.floor(i / c) * h) + '" width="' + r1(w) + '" height="' + r1(h) + '" class="' + (estOn(i) ? 'c5-on' : 'c5-off') + '"/>'; }
+    else if (type === 'disque') { const O = [160, 72], R = 62;
+      for (let i = 0; i < n; i++) { const a = 90 - i * 360 / n, b = a - 360 / n, A = pt6(O, a, R), B = pt6(O, b, R);
+        s += n === 1 ? '<circle cx="160" cy="72" r="62" class="c5-on"/>' : '<path d="M160 72 L' + r1(A[0]) + ' ' + r1(A[1]) + ' A62 62 0 ' + (360 / n > 180 ? 1 : 0) + ' 1 ' + r1(B[0]) + ' ' + r1(B[1]) + ' Z" class="' + (estOn(i) ? 'c5-on' : 'c5-off') + '"/>'; } }
+    else { const w = 280 / n; for (let i = 0; i < n; i++) s += '<rect x="' + r1(20 + i * w) + '" y="50" width="' + r1(w) + '" height="40" class="' + (estOn(i) ? 'c5-on' : 'c5-off') + '"/>'; }
+    return '<svg class="fig geo6" viewBox="0 0 320 145" role="img" aria-label="Une figure partagée en parts égales">' + s + '</svg>';
+  }
+  // deux unités côte à côte : la première entièrement colorée, la seconde avec k parts sur n
+  function figPart5x2(n, k) {
+    const type = Math.random() < 0.5 ? 'disque' : 'rect', grilles = { 4: [2, 2], 6: [2, 3], 8: [2, 4], 9: [3, 3] };
+    let s = '';
+    [n, k].forEach((kk, u) => {
+      const on = shuffle([...Array(n).keys()]).slice(0, kk), dx = u * 155;
+      s += '<g class="c5-unite">';
+      if (type === 'disque' || !grilles[n]) { const O = [85 + dx, 72], R = 58;
+        for (let i = 0; i < n; i++) { const a = 90 - i * 360 / n, b = a - 360 / n, A = pt6(O, a, R), B = pt6(O, b, R);
+          s += '<path d="M' + O[0] + ' 72 L' + r1(A[0]) + ' ' + r1(A[1]) + ' A58 58 0 ' + (360 / n > 180 ? 1 : 0) + ' 1 ' + r1(B[0]) + ' ' + r1(B[1]) + ' Z" class="' + (on.includes(i) ? 'c5-on' : 'c5-off') + '"/>'; } }
+      else { const [r, c] = grilles[n], w = 120 / c, h = 110 / r;
+        for (let i = 0; i < n; i++) s += '<rect x="' + r1(25 + dx + (i % c) * w) + '" y="' + r1(17 + Math.floor(i / c) * h) + '" width="' + r1(w) + '" height="' + r1(h) + '" class="' + (on.includes(i) ? 'c5-on' : 'c5-off') + '"/>'; }
+      s += '</g>';
+    });
+    return '<svg class="fig geo6" viewBox="0 0 320 145" role="img" aria-label="Deux unités partagées en parts égales">' + s + '</svg>';
+  }
+  function c5Partie(plus) {
+    if (plus || Math.random() < 0.3) { const n = pick([2, 3, 4, 4, 5, 6, 6, 8, 9]), k = rnd(1, n - 1);
+      return fnQ('Chaque figure représente <strong>une unité</strong>. Quelle fraction d’unité est <strong>colorée</strong> en tout ?</p>' + figPart5x2(n, k) + '<p class="txt">', Q(n + k, n),
+        'Chaque unité est partagée en ' + n + ' parts égales : le dénominateur est ' + n + '. On compte toutes les parts colorées, dans les deux unités.',
+        [{ m: n + ' parts (la première unité) + ' + k + ' parts = ' + (n + k) + ' parts de ' + F(1, n) + ' : ' + F(n + k, n) + '.' }, { m: F(n + k, n) + ' = 1 + ' + F(k, n) + ' : c’est plus grand que 1.' }], 'c5-partie', { clavier: '/', prefixe: '' }); }
+    const n = pick([2, 3, 4, 4, 5, 6, 6, 8, 8, 9, 10, 12, 12, 15, 16, 20]), k = rnd(1, n - 1);
+    return fnQ('Quelle fraction de la figure est <strong>colorée</strong> ?</p>' + figPart5(n, k) + '<p class="txt">', Q(k, n), 'Le dénominateur = le nombre de parts égales ; le numérateur = le nombre de parts colorées.',
+      [{ m: 'La figure a ' + n + ' parts égales, ' + k + ' sont colorées : ' + F(k, n) + '.' }], 'c5-partie', { clavier: '/', prefixe: '' });
+  }
+  const c5Partie1 = () => c5Partie(false), c5Partie2 = () => c5Partie(true);
+  const VOCAB_5 = [
+    ['Dans une fraction, le <strong>dénominateur</strong> (en bas) indique…', 'en combien de parts égales on partage l’unité', ['le nombre de parts que l’on prend', 'la taille d’une part en cm', 'le nombre d’unités']],
+    ['Dans une fraction, le <strong>numérateur</strong> (en haut) indique…', 'le nombre de parts que l’on prend', ['en combien de parts on partage l’unité', 'le nombre d’unités', 'la place de la virgule']],
+    ['Une fraction traduit…', 'un partage en parts égales', ['un partage en parts différentes', 'une multiplication', 'une soustraction']],
+    ['Sur une demi-droite graduée, un point est repéré par…', 'son abscisse', ['son origine', 'son unité', 'son dénominateur']],
+    ['Pour savoir si deux fractions sont égales, on peut…', 'multiplier le numérateur et le dénominateur par un même nombre', ['ajouter le même nombre en haut et en bas', 'enlever 1 en haut et en bas', 'échanger le numérateur et le dénominateur']]
+  ];
+  const c5Vocab = () => { const [e, b, a] = pick(VOCAB_5); return qcmUniq('c5-vocab', e, b, a, 'Numérateur : les parts que l’on prend. Dénominateur : le nombre de parts égales de l’unité.', [{ m: 'Réponse : ' + b + '.' }], 'Choisis :'); };
+  // demi-droite graduée : de a0 à a0 + U, d graduations par unité ; pts = [[nom, index]] ; reps = [[lettre, index]] repères ronds
+  function dd5(a0, U, d, pts, reps, depart) {
+    const x0 = 20, L = 280, pas = L / (U * d), X = (i) => r1(x0 + i * pas), y = 62;
+    let s = '<line x1="10" y1="' + y + '" x2="310" y2="' + y + '" class="g6-noir"/><path d="M310 ' + y + ' l-8 -5 v10 z" class="c5-fl"/>';
+    for (let i = 0; i <= U * d; i++) { const ent = i % d === 0; s += '<line x1="' + X(i) + '" y1="' + (y - (ent ? 9 : 5)) + '" x2="' + X(i) + '" y2="' + (y + (ent ? 9 : 5)) + '" class="g6-trait"/>';
+      if (ent) s += '<text x="' + X(i) + '" y="' + (y + 26) + '" text-anchor="middle" class="c5-ent">' + (a0 + i / d) + '</text>'; }
+    (pts || []).forEach(([n, i]) => { s += croix6(X(i), y) + etiq(X(i), y, n, 0, -12); });
+    (reps || []).forEach(([n, i]) => { s += '<circle cx="' + X(i) + '" cy="' + (y - 16) + '" r="4" class="a6-rep c5-rep"/><text x="' + X(i) + '" y="' + (y - 25) + '" text-anchor="middle" class="a6-repn">' + n + '</text>'; });
+    return '<svg class="fig geo6 dd6" viewBox="0 0 320 100" role="img" aria-label="Une demi-droite graduée">' + s + '</svg>';
+  }
+  const cadre5 = (niv) => { const d = niv === 1 ? pick([2, 3, 4, 5]) : pick([3, 4, 5, 6, 7, 8]), U = d >= 7 ? 2 : pick([3, 4].filter((u) => u * d <= 28)), a0 = niv === 3 ? rnd(2, 9) : 0; return [a0, U, d]; };
+  function c5Lire(niv) {
+    const [a0, U, d] = cadre5(niv); let i; do { i = rnd(1, U * d - 1); } while (i % d === 0);
+    const nom = pick(['A', 'B', 'C', 'D', 'E', 'G', 'H', 'J']), num = a0 * d + i;
+    return fnQ('Quelle est l’abscisse du point <strong>' + nom + '</strong> ? (écris une fraction)</p>' + dd5(a0, U, d, [[nom, i]]) + '<p class="txt">', Q(num, d),
+      'On compte en combien de parts égales est partagée une unité (le dénominateur), puis le nombre de parts depuis 0 (le numérateur).',
+      [{ m: 'Une unité est partagée en ' + d + ' parts égales.' }, { m: nom + ' est à ' + num + ' parts de 0' + (a0 ? ' (' + a0 + ' unités = ' + a0 * d + ' parts, plus ' + i + ')' : '') + ' : son abscisse est ' + F(num, d) + '.' }], 'c5-lire', { clavier: '/', prefixe: nom + ' : ' });
+  }
+  const c5Lire1 = () => c5Lire(1), c5Lire2 = () => c5Lire(2), c5Lire3 = () => c5Lire(3);
+  function c5Somme() {
+    const [a0, U, d] = cadre5(rnd(2, 3)); let i; do { i = rnd(1, U * d - 1); } while (i % d === 0);
+    const num = a0 * d + i, e = Math.floor(num / d), r = num % d, nom = pick(['G', 'H', 'J', 'D', 'E', 'F']);
+    const S = (a, b, c) => a + ' + ' + F(b, c), bon = S(e, r, d);
+    return qcmUniq('c5-somme', 'Écris l’abscisse de <strong>' + nom + '</strong> comme la somme d’un entier et d’une fraction inférieure à 1.</p>' + dd5(a0, U, d, [[nom, i]]) + '<p class="txt">', bon,
+      [S(e + 1, r, d), S(e, d - r, d), S(e, r, d + 1), S(e - 1 >= 0 ? e - 1 : e + 2, r, d)],
+      'On compte les unités entières, puis les parts en plus.', [{ m: nom + ' est entre ' + e + ' et ' + (e + 1) + ', ' + r + ' part' + (r > 1 ? 's' : '') + ' après ' + e + ' : ' + bon + ' = ' + F(num, d) }], 'Choisis :');
+  }
+  function c5Placer(niv) {
+    const [a0, U, d] = cadre5(niv);
+    let i; do { i = rnd(1, U * d - 1); } while (i % d === 0);
+    // fraction affichée : parfois écrite avec un autre dénominateur (égale)
+    const num = a0 * d + i, g = pgcd11(num, d), ecr = niv >= 2 && Math.random() < 0.6 && g > 1 ? [num / g, d / g] : niv >= 2 && Math.random() < 0.4 ? [num * 2, d * 2] : [num, d];
+    const pos = [i]; shuffle([i - 2, i + 2, i - 3, i + 3, i + d, i - d, 2 * i, i - 1, i + 1]).forEach((p) => { if (pos.length < 4 && p >= 0 && p <= U * d && pos.every((x) => Math.abs(x - p) >= (pos.length < 3 ? 2 : 1))) pos.push(p); });
+    const L = shuffle(['A', 'B', 'C', 'D']);
+    return qcmUniq('c5-placer', 'Quel repère correspond à l’abscisse <strong>' + F(ecr[0], ecr[1]) + '</strong> ?</p>' + dd5(a0, U, d, [], pos.map((p, j) => [L[j], p])) + '<p class="txt">', L[0], L.slice(1),
+      'On écrit la fraction avec le dénominateur de la graduation (' + d + ' parts par unité), puis on compte les parts depuis 0.',
+      [{ m: (ecr[1] !== d ? F(ecr[0], ecr[1]) + ' = ' + F(num, d) + ' ; ' : '') + F(num, d) + ' : ' + num + ' parts de ' + F(1, d) + ' depuis 0 → repère ' + L[0] + '.' }], 'Choisis :');
+  }
+  const c5Placer1 = () => c5Placer(1), c5Placer2 = () => c5Placer(2), c5Placer3 = () => c5Placer(3);
+  // alphabet codé : A en 0, Y en 1 (24 parts), Z après
+  function c5Code() {
+    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', x0 = 14, pas = 11.8, X = (i) => r1(x0 + i * pas), y = 50;
+    let s = '<line x1="8" y1="' + y + '" x2="314" y2="' + y + '" class="g6-noir"/>';
+    for (let i = 0; i < 26; i++) s += '<line x1="' + X(i) + '" y1="' + (y - 6) + '" x2="' + X(i) + '" y2="' + (y + 6) + '" class="g6-trait"/><text x="' + X(i) + '" y="' + (i % 2 ? y + 22 : y - 12) + '" text-anchor="middle" class="c5-lettre">' + ABC[i] + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (y + 36) + '" text-anchor="middle" class="c5-ent c5-rouge">0</text><text x="' + X(24) + '" y="' + (y + 36) + '" text-anchor="middle" class="c5-ent c5-rouge">1</text>';
+    const i = rnd(1, 23), g = pgcd11(i, 24), m = pick([1, 1, 2]), ecr = g > 1 && Math.random() < 0.7 ? [i / g, 24 / g] : [i * m, 24 * m];
+    const autres = [i - 1, i + 1, ecr[0] <= 25 && ecr[0] !== i ? ecr[0] : i + 2, i - 2].filter((k) => k >= 0 && k <= 25 && k !== i).map((k) => ABC[k]);
+    return qcmUniq('c5-code', 'Quelle lettre est placée à l’abscisse <strong>' + F(ecr[0], ecr[1]) + '</strong> ?</p><svg class="fig geo6 dd6" viewBox="0 0 320 100" role="img" aria-label="L’alphabet sur une demi-droite graduée">' + s + '</svg><p class="txt">', ABC[i], autres,
+      'Entre 0 et 1, il y a 24 parts égales : on écrit la fraction avec le dénominateur 24.', [{ m: F(ecr[0], ecr[1]) + ' = ' + F(i, 24) + ' : ' + i + ' parts après le 0 (lettre A) → ' + ABC[i] + '.' }], 'Choisis :');
+  }
+  // l'escargot : avancer de fractions de dénominateurs 18, 9, 6, 3, 2
+  function c5Escargot() {
+    const dens = [18, 9, 6, 3, 2], jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'], nJ = rnd(3, 5); let pos = 0; const pas = [];
+    for (let j = 0; j < nJ; j++) { let d, n, sgn; let k = 0; do { d = pick(dens); n = rnd(1, Math.max(1, Math.floor(d / 3))); sgn = j > 1 && Math.random() < 0.25 ? -1 : 1; k++; } while ((pos + sgn * n * 18 / d <= 0 || pos + sgn * n * 18 / d > 17) && k < 50);
+      if (k >= 50) { sgn = 1; d = 18; n = 1; } pos += sgn * n * 18 / d; pas.push([jours[j], sgn, n, d]); }
+    const fin = Math.random() < 0.5, rep = fin ? Q(18 - pos, 18) : Q(pos, 18);
+    return fnQ('Joe l’escargot part de 0 sur une demi-droite graduée.<br>' + pas.map(([jo, sg, n, d]) => '• ' + jo + ' : il ' + (sg > 0 ? 'avance' : '<strong>recule</strong>') + ' de ' + F(n, d)).join('<br>') + '<br>' + (fin ? 'De quelle fraction doit-il avancer ensuite pour arriver <strong>à 1</strong> ?' : 'Quelle est son abscisse à la fin ?'), rep,
+      'On écrit toutes les fractions avec le dénominateur 18, puis on ajoute (ou on enlève) les parts.', [{ m: pas.map(([, sg, n, d]) => (sg > 0 ? '+ ' : '− ') + F(n * 18 / d, 18)).join(' ') + ' → ' + F(pos, 18) }].concat(fin ? [{ m: '1 = ' + F(18, 18) + ' : il lui manque ' + F(18 - pos, 18) + '.' }] : []), 'c5-escargot', { clavier: '/', prefixe: '' });
+  }
+  const BOSS_6E_7 = {
+    escargot: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Joe l’Escargot Géant">' +
+      '<path d="M14 112 Q14 96 36 96 L104 96 Q122 96 122 112 Z" fill="#3a5bd9" stroke="#fff" stroke-width="3"/><circle cx="62" cy="62" r="38" fill="#ffb703" stroke="#fff" stroke-width="3"/>' +
+      '<path d="M62 62 m0 -26 a26 26 0 1 1 -26 26 a18 18 0 1 1 18 -18 a10 10 0 1 1 -10 10" fill="none" stroke="#9c5a1a" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M106 96 L112 50 M118 96 L124 52" stroke="#3a5bd9" stroke-width="5" stroke-linecap="round"/><circle cx="112" cy="48" r="7" fill="#fff"/><circle cx="124" cy="50" r="7" fill="#fff"/><circle cx="113" cy="49" r="3" fill="#22223b"/><circle cx="125" cy="51" r="3" fill="#22223b"/>' +
+      '<path d="M8 124 H124 M30 120 v8 M52 120 v8 M74 120 v8 M96 120 v8" stroke="#22223b" stroke-width="2.5"/></svg>'
+  };
+  const C5 = { partie: c5Partie1, partie2: c5Partie2, vocab: c5Vocab, lire1: c5Lire1, lire2: c5Lire2, lire3: c5Lire3, somme: c5Somme, placer1: c5Placer1, placer2: c5Placer2, placer3: c5Placer3, code: c5Code, escargot: c5Escargot };
+  THEMES.push({
+    id: 'fractions-partage-6e', classes: ['6e'], domaine: 'Fractions', titre: 'Fractions partage',
+    resume: 'Partie colorée d’une figure ; lire et placer des fractions sur une demi-droite graduée ; fractions égales.', consigne: 'Fractions',
+    niveaux: [
+      { nom: 'Partager et lire', gen: () => pick([C5.partie, C5.partie, C5.vocab, C5.lire1, C5.placer1])() },
+      { nom: 'Demi-droite graduée', gen: () => pick([C5.lire2, C5.lire3, C5.placer2, C5.somme])() },
+      { nom: 'Fractions égales et défis', gen: () => pick([C5.placer3, C5.code, C5.escargot, F11.egal])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'fractions-partage-6e').cours = { base: p('Dans ' + F('a', 'b') + ', le dénominateur b dit en combien de parts égales on partage l’unité ; le numérateur a dit combien de parts on prend.'),
+    niv: { 2: p('Sur une demi-droite graduée, on compte les parts d’une unité (le dénominateur), puis le nombre de parts depuis 0 (le numérateur). ' + F(7, 3) + ' = 2 + ' + F(1, 3) + '.'),
+      3: p('Pour placer ' + F(3, 4) + ' sur une graduation en douzièmes : ' + F(3, 4) + ' = ' + F(9, 12) + '.') } };
+
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -4420,7 +4927,12 @@
       { nom: 'La bonne construction', tiers: [[G6.constr], [G6.constr], [G6.constr]] },
       { nom: 'Utiliser les propriétés', tiers: [[G6.props], [G6.props], [G6.props]] }],
       boss: { nom: 'L’Équerre Géante', svg: 'equerre', replique: '« Angle droit ou pas ? Parallèles ou sécantes ? Je ne pardonne aucune erreur de codage ! »' } },
-    { id: 'c05', num: 5, dom: 'nombres', nom: 'Fractions partage', sous: 'Écriture, repérage, égalité' },
+    { id: 'c05', num: 5, dom: 'nombres', nom: 'Fractions partage', sous: 'Écriture, repérage, égalité', lien: 'fractions-partage-6e', missions: [
+      { nom: 'La partie colorée', intro: 'En bas, le nombre de parts égales ; en haut, le nombre de parts colorées !', tiers: [[C5.partie, C5.vocab], [C5.partie, C5.partie2], [C5.partie2, C5.partie]] },
+      { nom: 'Lire une abscisse', tiers: [[C5.lire1], [C5.lire2, C5.somme], [C5.lire3, C5.somme]] },
+      { nom: 'Placer un point', tiers: [[C5.placer1], [C5.placer2], [C5.placer3, C5.placer2]] },
+      { nom: 'Fractions égales et défis', intro: 'Pour lire le message codé, écris chaque fraction avec le dénominateur 24.', tiers: [[F11.egal], [F11.egal, C5.code], [C5.code, C5.escargot]] }],
+      boss: { nom: 'Joe l’Escargot Géant', svg: 'escargot', replique: '« J’avance d’un dix-huitième, je recule de deux neuvièmes… Sauras-tu me suivre sur ma demi-droite ? »' } },
     { id: 'c06', num: 6, dom: 'geometrie', nom: 'Les angles', sous: 'Nature, mesure, calculs', lien: 'angles-6e', missions: [
       { nom: 'Nommer un angle', intro: 'Un angle se nomme avec trois lettres et un chapeau : le sommet est toujours au milieu !', tiers: [[A6.vocab, A6.sommet], [A6.nommer, A6.sommet], [A6.nommer]] },
       { nom: 'Aigu, droit, obtus ou plat ?', tiers: [[A6.natFig], [A6.natMes, A6.natFig], [A6.natMes, A6.estimer]] },
@@ -4433,17 +4945,32 @@
       { nom: 'Encadrer', tiers: [[D6.encadrer], [D6.encadrer], [D6.encadrer, D6.vf]] },
       { nom: 'Intercaler et défis', tiers: [[D6.intercaler], [D6.intercaler, D6.vf], [D6.intercaler, D6.vf]] }],
       boss: { nom: 'Le Dragon Rangeur', svg: 'dragon', replique: '« Sur mon dos, les nombres sont toujours bien rangés. Range-les aussi vite que moi ! »' } },
-    { id: 'c08', num: 8, dom: 'calcul', nom: 'Addition, soustraction, multiplication', sous: 'Techniques et problèmes' },
-    { id: 'c09', num: 9, dom: 'calcul', nom: 'Divisions', sous: 'Euclidienne et décimale' },
+    { id: 'c08', num: 8, dom: 'calcul', nom: 'Addition, soustraction, multiplication', sous: 'Techniques et problèmes', lien: 'operations-6e', missions: [
+      { nom: 'Somme, différence, produit', intro: 'Somme → addition, différence → soustraction, produit → multiplication. Les nombres s’appellent des termes… ou des facteurs !', tiers: [[O8.vocab, O8.phrase], [O8.phrase, O8.phraseCalc], [O8.phraseCalc, O8.vocab]] },
+      { nom: 'Additions et soustractions', intro: 'Aligne les virgules, commence par la droite, et n’oublie pas les retenues !', tiers: [[O8.addF, O8.sousF], [O8.addD, O8.sousD, O8.trou], [O8.trou, O8.piege, O8.sousD]] },
+      { nom: 'Multiplier des décimaux', tiers: [[O8.multF, O8.nbDec], [O8.virgule, O8.multF], [O8.virgule, O8.multD]] },
+      { nom: 'Résoudre des problèmes', tiers: [[O8.operation, O8.pb1, O8.pbAS1], [O8.operation, O8.pb2, O8.pbAS1, O8.pbAS2], [O8.pb2, O8.pb3, O8.pbAS2]] }],
+      boss: { nom: 'Le Golem des Retenues', svg: 'golem', replique: '« Chaque retenue oubliée me rend plus fort… Aligne bien tes virgules, petit calculateur ! »' } },
+    { id: 'c09', num: 9, dom: 'calcul', nom: 'Divisions', sous: 'Division euclidienne, partages', lien: 'division-6e', missions: [
+      { nom: 'Dividende, diviseur, quotient, reste', intro: 'Dividende = Quotient × Diviseur + Reste… et le reste est toujours plus petit que le diviseur !', tiers: [[D9.vocab], [D9.vocab, D9.egalite], [D9.egalite, D9.verif]] },
+      { nom: 'Quotient et reste', tiers: [[D9.calc1], [D9.calc2], [D9.calc2, D9.calc3]] },
+      { nom: 'L’égalité de la division', tiers: [[D9.verif, D9.calc1], [D9.dividende, D9.verif], [D9.dividende, D9.egalite]] },
+      { nom: 'Problèmes de partage', intro: 'Lis bien la question : faut-il le quotient, le reste… ou une boîte de plus ?', tiers: [[D9.pb1], [D9.pb1, D9.pb2], [D9.pb2, D9.pb3]] }],
+      boss: { nom: 'L’Ogre Partageur', svg: 'ogre', replique: '« Je partage tout en parts égales… et je garde le reste pour moi ! »' } },
     { id: 'c10', num: 10, dom: 'geometrie', nom: 'Cercles', sous: 'Vocabulaire, construction' },
-    { id: 'c11', num: 11, dom: 'nombres', nom: 'Fraction quotient', sous: 'Fraction d’une quantité, pourcentage' },
+    { id: 'c11', num: 11, dom: 'nombres', nom: 'Fractions', sous: 'Égalité, comparaison, quotient', lien: 'fractions-6e', missions: [
+      { nom: 'Fractions égales', intro: 'On multiplie (ou on divise) le numérateur ET le dénominateur par le même nombre !', tiers: [[F11.egal], [F11.egal, F11.laquelle], [F11.laquelle, F11.egal]] },
+      { nom: 'Plus petit ou plus grand que 1 ?', tiers: [[F11.un], [F11.un, F11.cmp1], [F11.cmp1, F11.un]] },
+      { nom: 'Comparer et ranger', tiers: [[F11.cmp1, F11.cmp2], [F11.cmp2, F11.cmp3], [F11.cmp3, F11.ranger]] },
+      { nom: 'La fraction quotient', intro: '4 × 7/4 = 7 : la fraction 7/4 est le nombre qui, multiplié par 4, donne 7.', tiers: [[F11.q1], [F11.q1, F11.q2], [F11.q2, F11.q3]] }],
+      boss: { nom: 'La Pizza Mangeuse de Parts', svg: 'pizza', replique: '« Une part, deux parts, trois quarts… Je mange toujours la plus grosse ! Sauras-tu la trouver ? »' } },
     { id: 'c12', num: 12, dom: 'donnees', nom: 'Proportionnalité', sous: 'Reconnaître, résoudre' },
     { id: 'c13', num: 13, dom: 'donnees', nom: 'Périmètres et aires', sous: 'Formules, figures usuelles' }] };
   // Règles de chaque niveau : plus douces en 6e (et 5e) pour entrer dans le jeu
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });
