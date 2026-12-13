@@ -153,7 +153,15 @@ Il suffit d'y copier les fichiers.
 - Une série en pause depuis plus de 30 jours est oubliée.
 
 **L'Expédition des Grands Carreaux** (4e et 3e ; elle remplace l'ancien jeu « Au tableau ! », supprimé en décembre 2026).
-- Accès : la carte « L'Expédition des Grands Carreaux » sur l'accueil, ou l'adresse du site suivie de `#exp`.
+- Accès : un **grand bandeau** en haut de l'accueil (au-dessus de l'identification), comme celui du brevet blanc, pour la 4e ;
+  pour la 3e, une carte plus petite tant que le bandeau du brevet blanc est affiché, puis le grand bandeau après le 11 janvier.
+  Le bandeau montre les étoiles de l'élève, ses missions réussies, ses boss battus et les statistiques de sa classe.
+  Adresse directe : le site suivi de `#exp`.
+- **Conseils du prof** : en haut du menu de chaque niveau (repérés par ★), on peut ajouter « L'Expédition des Grands Carreaux »
+  (toute la carte, ou une région précise : l'élève arrive directement dans la région) et, en 3e, « Révisions du brevet blanc »
+  (le planning, la partie 1 ou la partie 2). Chez l'élève, la ligne est cochée quand le boss de la région est battu (ou le Gardien
+  pour toute la carte), et pour le brevet blanc quand le planning est terminé ou la partie réussie (8/10 au moins).
+  Les révisions du brevet blanc disparaissent toutes seules des conseils après le 11 janvier.
 - **La carte** est dessinée sur une feuille à grands carreaux : quatre régions (Archipel des Nombres, Ruines de la Géométrie,
   Marais du Calcul, Observatoire) et la **Tour du Gardien** (boss final). Toutes les régions sont ouvertes dès le départ.
 - **Une région = 5 missions + un boss.** Une mission : 6 questions sur une notion précise, prises dans les exerciseurs du site,

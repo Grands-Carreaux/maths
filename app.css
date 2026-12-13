@@ -1035,3 +1035,9 @@ a.exp-lieu:focus-visible, .exp-noeud:focus-visible, .exp-porte:focus-visible { o
 button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
 .exp-lieu.tour.ouverte small { color: #b86e00; font-weight: 900; }
 .exp-prof .exp-aider { color: var(--ko); font-weight: 600; min-width: 150px; }
+/* grand bandeau de l'Expédition (même gabarit que celui du brevet blanc) */
+.exp-bandeau { background: linear-gradient(120deg, #14866d, #3a5bd9 60%, #2b2b6e); box-shadow: 0 6px 22px rgba(58, 91, 217, .35); }
+.exp-bandeau .exp-j { background: #ffb703; }
+.exp-bandeau .bb-go { color: #3a5bd9; }
+.exp-b-classe { font-size: 13px !important; opacity: 1 !important; }
+.exp-b-classe b { color: #ffd166; }

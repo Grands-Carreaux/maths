@@ -199,9 +199,11 @@
       (msg ? '<p class="stats-msg">' + msg + '</p>' : '') + '<p class="stats-note">Élèves actifs : au moins une série cette semaine. Remise à zéro chaque lundi.</p></section>';
   }
   function htmlConseils(niveau) {
-    const liste = (store.get('conseils', {})[niveau] || []).map((c) => ({ t: THEMES.find((x) => x.id === c.id && x.classes.includes(niveau)), l: c.l })).filter((c) => c.t && c.t.niveaux[c.l - 1]);
+    const liste = (store.get('conseils', {})[niveau] || []).map((c) => ({ t: consTheme(c.id, niveau), l: c.l })).filter((c) => c.t && c.t.niveaux[c.l - 1] && !(c.t.fin && Date.now() > c.t.fin));
     if (!liste.length) return '';
-    return '<section class="conseils"><h2>Conseils du prof</h2><p>Les exerciseurs à faire, dans l’ordre :</p><ol>' + liste.map((c) => {
+    return '<section class="conseils"><h2>Conseils du prof</h2><p>À faire, dans l’ordre :</p><ol>' + liste.map((c) => {
+      if (c.t.lien) { const ok = c.t.fait(niveau, c.l); // l'Expédition ou les révisions du brevet blanc
+        return '<li class="' + (ok ? 'fait' : '') + '"><a href="' + c.t.lien(c.l) + '" style="--c:' + c.t.c + '">' + esc(c.t.titre) + '</a> <span class="cons-niv">' + esc(c.t.niveaux[c.l - 1].court) + '</span>' + (ok ? ' <span class="cons-ok">' + c.t.txtFait(c.l) + '</span>' : '') + '</li>'; }
       const b = getBest(c.t.id, c.l), ok = b && b.s >= 0.8 * b.t;
       return '<li class="' + (ok ? 'fait' : '') + '"><a href="#ex-' + c.t.id + '" ' + styleDom(domaineDe(c.t)) + '>' + esc(c.t.titre) + '</a> <span class="cons-niv">' + (c.t.parties ? esc(c.t.niveaux[c.l - 1].court || c.t.niveaux[c.l - 1].nom) : '★'.repeat(c.l)) + '</span>' + (ok ? ' <span class="cons-ok">✓ réussi</span>' : '') + '</li>';
     }).join('') + '</ol></section>';
@@ -325,7 +327,7 @@
     app.innerHTML =
       '<div class="wrap">' +
       '<header class="top"><div class="brand"><div class="logo" aria-hidden="true"></div><div><h1>' + esc(C.nomSite) + '</h1><p>Exerciseurs de mathématiques</p></div></div>' +
-      '</header>' + bandeauBB(niveau) +
+      '</header>' + bandeauBB(niveau) + bandeauExp(niveau) +
       (moi ? '<section class="profil"><a href="#profil" class="av-lien" aria-label="Mon profil : avatar et album">' + avatar(getProfil(moi).xp, moi.prenom, getPrefs(moi)) + '</a>' +
         '<div class="profil-txt"><span>Bonjour</span><strong>' + esc(moi.prenom) + '</strong><span>' + esc(moi.classe) + '</span></div>' + htmlXP(getProfil(moi)) +
         '<div class="profil-btns"><a class="btn btn-ghost" href="#profil">Mon profil</a><button class="btn btn-ghost" id="chg">Modifier</button><button class="btn btn-ghost" id="changer">Changer d’élève</button></div></section>' : '') +
@@ -349,9 +351,9 @@
     if (chg) chg.onclick = () => { iz.innerHTML = ''; iz.appendChild(formIdent(vuePortail)); iz.querySelector('input').focus(); };
 
     app.querySelectorAll('.niv').forEach((b) => b.onclick = () => { store.set('niveau', b.dataset.n); vuePortail(); });
-    if (moi) app.querySelector('#jeuzone').innerHTML = (niveau ? carteExp(niveau) + carteChrono() + carteBrevet(niveau) + carteCiel(niveau) : '');
+    if (moi) app.querySelector('#jeuzone').innerHTML = (niveau ? (bandeauExpVisible(niveau) ? '' : carteExp(niveau)) + carteChrono() + carteBrevet(niveau) + carteCiel(niveau) : '');
     brancherXP(app);
-    chargerAccueil(() => { majProfilAffiche(); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const ec = app.querySelector('.exp-carte'); if (ec && niveau) ec.outerHTML = carteExp(niveau); });
+    chargerAccueil(() => { majProfilAffiche(); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const ec = app.querySelector('.exp-carte'); if (ec && niveau) ec.outerHTML = carteExp(niveau); const eb = app.querySelector('.exp-bandeau'); if (eb && niveau) eb.outerHTML = bandeauExp(niveau); });
     const grid = app.querySelector('#grid');
     if (!niveau) { grid.innerHTML = '<div class="card empty">Choisis ton niveau pour voir les exerciseurs.</div>'; return; }
     const liste = THEMES.filter((t) => t.classes.includes(niveau));
@@ -1517,21 +1519,21 @@
   /* Conseils du prof : liste ordonnée par niveau, affichée sur l'accueil des élèves */
   function editeurConseils(el, msg) {
     const nomNiv = (t, l) => (t.parties ? (t.niveaux[l - 1].court || t.niveaux[l - 1].nom) : '★'.repeat(l));
-    el.innerHTML = '<p class="lead">Les élèves voient cette liste sur l’accueil, sous le choix 4e / 3e. Changez l’ordre avec les flèches, puis enregistrez.</p>' +
+    el.innerHTML = '<p class="lead">Les élèves voient cette liste sur l’accueil, sous le choix 4e / 3e. Changez l’ordre avec les flèches, puis enregistrez. En haut de chaque menu (★) : l’Expédition (toute la carte ou une région) et, en 3e, les révisions du brevet blanc (masquées automatiquement après le brevet blanc).</p>' +
       NIVEAUX.map((niv) => {
-        const dispo = THEMES.filter((t) => t.classes.includes(niv));
+        const dispo = consSpeciaux().filter((t) => t.classes.includes(niv)).concat(THEMES.filter((t) => t.classes.includes(niv)));
         return '<div class="cons-niv-bloc"><h3>' + niv + '</h3><ol class="cons-liste">' + (consProf[niv] || []).map((c, i) => {
-          const t = THEMES.find((x) => x.id === c.id);
+          const t = consTheme(c.id);
           return '<li><span>' + (t ? esc(t.titre) + ' · ' + esc(nomNiv(t, c.l)) : esc(c.id) + ' (exerciseur introuvable)') + '</span><span class="cons-act">' +
             '<button class="btn btn-ghost" data-a="haut" data-n="' + niv + '" data-i="' + i + '" aria-label="Monter"' + (i ? '' : ' disabled') + '>↑</button>' +
             '<button class="btn btn-ghost" data-a="bas" data-n="' + niv + '" data-i="' + i + '" aria-label="Descendre"' + (i < consProf[niv].length - 1 ? '' : ' disabled') + '>↓</button>' +
             '<button class="btn btn-ghost" data-a="suppr" data-n="' + niv + '" data-i="' + i + '" aria-label="Retirer">✕</button></span></li>';
-        }).join('') + '</ol><div class="cons-ajout"><select data-t="' + niv + '">' + dispo.map((t) => '<option value="' + t.id + '">' + esc(t.titre) + '</option>').join('') + '</select>' +
+        }).join('') + '</ol><div class="cons-ajout"><select data-t="' + niv + '">' + dispo.map((t) => '<option value="' + t.id + '">' + esc(t.titre) + (t.lien ? ' ★' : '') + '</option>').join('') + '</select>' +
           '<select data-l="' + niv + '"></select><button class="btn" data-a="ajout" data-n="' + niv + '">Ajouter</button></div></div>';
       }).join('') +
       '<div class="btn-row"><button class="btn btn-primary" id="cons-ok">Enregistrer les conseils</button></div>' + (msg ? '<p class="send ' + msg[0] + '">' + esc(msg[1]) + '</p>' : '');
     const remplirNiveaux = (niv) => {
-      const t = THEMES.find((x) => x.id === el.querySelector('[data-t="' + niv + '"]').value);
+      const t = consTheme(el.querySelector('[data-t="' + niv + '"]').value);
       el.querySelector('[data-l="' + niv + '"]').innerHTML = t.niveaux.map((lv, i) => '<option value="' + (i + 1) + '">' + esc(nomNiv(t, i + 1)) + '</option>').join('');
     };
     NIVEAUX.forEach((niv) => { remplirNiveaux(niv); el.querySelector('[data-t="' + niv + '"]').onchange = () => remplirNiveaux(niv); });
@@ -1945,6 +1947,38 @@
       if (etat === 'ok') { el.textContent = 'Résultat envoyé à ton professeur.'; el.className = 'send ok'; } else { el.textContent = 'Pas de connexion : ton résultat sera envoyé plus tard.'; el.className = 'send wait'; } });
     S = null;
   }
+  // Grand bandeau de l'Expédition sur l'accueil (comme celui du brevet blanc), au-dessus de l'identification.
+  // 4e : toujours ; 3e : dès que le bandeau du brevet blanc a disparu (après le 11 janvier).
+  const bandeauExpVisible = (niveau) => !!regionsExp(niveau) && !pourBB(niveau);
+  function bandeauExp(niveau) {
+    if (!bandeauExpVisible(niveau)) return '';
+    const moi = getMoi();
+    if (!moi) return '<div class="bb-bandeau exp-bandeau"><span class="bb-j exp-j" aria-hidden="true">' + icoEtoile(true, 30) + '</span><span class="bb-txt"><strong>L’Expédition des Grands Carreaux</strong>' +
+      '<span>Missions, portes à choisir et boss à battre. Inscris-toi juste en dessous pour partir à l’aventure !</span></span></div>';
+    const tot = totauxExp(niveau), R = regionsExp(niveau), nbM = R.reduce((a, r) => a + r.missions.length, 0), cl = texteClasseExp();
+    return '<a class="bb-bandeau exp-bandeau" href="#exp"><span class="bb-j exp-j"><small>★</small>' + tot.etoiles + '</span>' +
+      '<span class="bb-txt"><strong>L’Expédition des Grands Carreaux</strong>' +
+      '<span>' + (tot.cles ? (tot.finalBattu ? 'Expédition terminée : bravo ! Rejoue pour gagner toutes les étoiles.' : 'Continue ton aventure : missions, portes et boss t’attendent.') : 'Missions, portes à choisir et boss à battre : choisis ta région et pars à l’aventure !') + '</span>' +
+      (cl ? '<span class="exp-b-classe">' + cl + '</span>' : '') +
+      '<span class="bb-ligne-prog"><span class="bb-prog"><i style="width:' + Math.round(tot.cles / nbM * 100) + '%"></i></span><small>' + tot.cles + '/' + nbM + ' missions · ' + tot.boss + ' boss</small></span>' +
+      '</span><span class="bb-go">Je joue <span aria-hidden="true">→</span></span></a>';
+  }
+  // Conseils du prof : l'Expédition (en entier ou une région) et les révisions du brevet blanc peuvent être conseillées
+  function consSpeciaux() {
+    const L = [];
+    if (EXPE) L.push({ id: 'expedition', titre: 'L’Expédition des Grands Carreaux', classes: ['4e', '3e'], parties: true, c: '#3a5bd9',
+      niveaux: [{ nom: 'La carte (région au choix)', court: 'au choix' }].concat(EXPE.regions.map((g) => ({ nom: g.nom, court: g.nom }))),
+      lien: (l) => (l === 1 ? '#exp' : '#exp-' + EXPE.regions[l - 2].id),
+      fait: (niv, l) => { const R = regionsExp(niv); if (!R) return false; return l === 1 ? bossBattu(EXPE.finals[niv]) : bossBattu(R[l - 2].boss); },
+      txtFait: (l) => (l === 1 ? '✓ Gardien vaincu' : '✓ boss battu') });
+    if (BB) L.push({ id: 'brevet-blanc', titre: 'Révisions du brevet blanc', classes: ['3e'], parties: true, c: '#8338ec', fin: finBB(),
+      niveaux: [{ nom: 'Le planning (6 étapes)', court: 'planning' }, { nom: 'Partie 1 · Automatismes', court: 'Partie 1' }, { nom: 'Partie 2 · Sujet d’entraînement', court: 'Partie 2' }],
+      lien: () => '#brevet-blanc',
+      fait: (niv, l) => { if (l === 1) return nbEtapesOk() === BB.etapes.length; const b = getBest(BB.themes[l - 2].id, 1); return !!b && b.s >= Math.ceil(0.8 * b.t); },
+      txtFait: () => '✓ réussi' });
+    return L;
+  }
+  const consTheme = (id, niv) => consSpeciaux().find((x) => x.id === id && (!niv || x.classes.includes(niv))) || THEMES.find((x) => x.id === id && (!niv || x.classes.includes(niv)));
   // Espace prof : progression de chaque élève dans l'Expédition (toutes périodes ; filtres Classe et Élève)
   function tableauExpedition() {
     if (!EXPE) return '';
