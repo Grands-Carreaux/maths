@@ -5247,6 +5247,242 @@
   THEMES.find((t) => t.id === 'perimetres-aires-6e').cours = { base: p('Périmètre : la longueur du tour de la figure. Aire : la mesure de la surface intérieure (on compte les carreaux).'),
     niv: { 2: p('Carré : P = 4 × c. Rectangle : P = 2 × (L + l). Cercle : P = π × diamètre = π × 2 × rayon.'), 3: p('Carré : A = c × c. Rectangle : A = L × l. Triangle : A = (côté × hauteur) : 2. Disque : A = π × R × R.') } };
 
+  /* =====================================================================
+     6e · SCRATCH (île 15)
+     ===================================================================== */
+  const avancer = (n) => sB('mv', 'avancer de ' + sIn(n) + ' pas');
+  const tourner = (sens, a) => sB('mv', 'tourner ' + (sens > 0 ? '↻' : '↺') + ' de ' + sIn(a) + ' degrés');
+  const orienter = (a) => sB('mv', 's’orienter à ' + sIn(a));
+  const stylo = () => sB('pen', 'stylo en position d’écriture');
+  const repeter = (n, corps) => sC('ctl', 'répéter ' + n + ' fois', corps);
+  // simulation d'une liste d'instructions [['av', n] | ['tr', ±a] | ['rep', n, [...]]]
+  function simule15(prog, x, y, dir) {
+    const pts = [[x, y]];
+    const run = (L) => L.forEach((ins) => { if (ins[0] === 'av') { x += ins[1] * Math.sin(dir * Math.PI / 180); y -= ins[1] * Math.cos(dir * Math.PI / 180); x = Math.round(x * 1000) / 1000; y = Math.round(y * 1000) / 1000; pts.push([x, y]); }
+      else if (ins[0] === 'tr') dir = ((dir + ins[1]) % 360 + 360) % 360; else for (let k = 0; k < ins[1]; k++) run(ins[2]); });
+    run(prog); return { x, y, dir, pts };
+  }
+  const rendu15 = (L) => L.map((ins) => (ins[0] === 'av' ? avancer(ins[1]) : ins[0] === 'tr' ? tourner(ins[1] > 0 ? 1 : -1, Math.abs(ins[1])) : repeter(ins[1], rendu15(ins[2]))));
+  const enonce15 = (txt, blocs, fig) => txt + '</p><div class="sb-zone">' + script(blocs) + (fig || '') + '</div><p class="txt">';
+  // --- mission 1 : se déplacer sur un quadrillage (1 carreau = 50 pas) ---
+  const COLS15 = 'ABCDEFG';
+  function grille15(cx, cy, dir) {
+    const c = 34, X0 = 24, Y0 = 8; let s = '';
+    for (let i = 0; i <= 7; i++) s += '<line x1="' + (X0 + i * c) + '" y1="' + Y0 + '" x2="' + (X0 + i * c) + '" y2="' + (Y0 + 5 * c) + '" class="c14-g"/>';
+    for (let j = 0; j <= 5; j++) s += '<line x1="' + X0 + '" y1="' + (Y0 + j * c) + '" x2="' + (X0 + 7 * c) + '" y2="' + (Y0 + j * c) + '" class="c14-g"/>';
+    for (let i = 0; i < 7; i++) s += '<text x="' + (X0 + i * c + c / 2) + '" y="' + (Y0 + 5 * c + 20) + '" text-anchor="middle" class="c15-lab">' + COLS15[i] + '</text>';
+    for (let j = 0; j < 5; j++) s += '<text x="' + (X0 - 9) + '" y="' + (Y0 + j * c + c / 2 + 6) + '" text-anchor="middle" class="c15-lab">' + (5 - j) + '</text>';
+    s += '<g class="lutin15" transform="translate(' + (X0 + cx * c + c / 2) + ' ' + (Y0 + cy * c + c / 2) + ') rotate(' + dir + ')"><circle r="11" class="c15-corps"/><path d="M0 -15 L6 -6 L-6 -6 Z" class="c15-nez"/><circle cx="-4" cy="-2" r="2" class="c15-oeil"/><circle cx="4" cy="-2" r="2" class="c15-oeil"/></g>';
+    return '<svg class="fig geo6 c15" viewBox="0 0 270 210" role="img" aria-label="Le lutin sur un quadrillage">' + s + '</svg>';
+  }
+  const case15 = (cx, cy) => COLS15[cx] + (5 - cy);
+  function s15Deplacer(niv) {
+    for (let essai = 0; essai < 500; essai++) {
+      const cx = rnd(0, 6), cy = rnd(0, 4), dir = pick([0, 90, 180, 270]), n = niv === 1 ? rnd(2, 3) : rnd(3, 5), prog = [];
+      for (let k = 0; k < n; k++) { if (k % 2) prog.push(['tr', pick([90, -90])]); else prog.push(['av', 50 * rnd(1, niv === 1 ? 2 : 3)]); }
+      if (prog[prog.length - 1][0] === 'tr') prog.push(['av', 50 * rnd(1, 2)]);
+      const pos = (P, d) => { const r = simule15(P, cx * 50, cy * 50, d); return [Math.round(r.x / 50), Math.round(r.y / 50)]; };
+      const ok = (p) => p[0] >= 0 && p[0] < 7 && p[1] >= 0 && p[1] < 5;
+      let dedans = true; { let x = cx * 50, y = cy * 50, d = dir; prog.forEach((ins) => { const r = simule15([ins], x, y, d); x = r.x; y = r.y; d = r.dir; if (!ok([Math.round(x / 50), Math.round(y / 50)])) dedans = false; }); }
+      const fin = pos(prog, dir); if (!dedans) continue;
+      const fauxSens = pos(prog.map((i) => (i[0] === 'tr' ? ['tr', -i[1]] : i)), dir), sansDernier = pos(prog.slice(0, -1), dir);
+      const autres = [fauxSens, sansDernier, [fin[0] + 1, fin[1]], [fin[0], fin[1] - 1], [fin[0] - 1, fin[1]]].filter(ok).map((p) => case15(p[0], p[1])).filter((c) => c !== case15(fin[0], fin[1]));
+      if (new Set(autres).size < 2) continue;
+      return qcmUniq('s15-depl', 'Sur le quadrillage, <strong>1 carreau = 50 pas</strong>. Le lutin exécute le script. Sur quelle case arrive-t-il ?' + enonce15('', [sHat()].concat(rendu15(prog)), grille15(cx, cy, dir)), case15(fin[0], fin[1]), [...new Set(autres)],
+        'On suit le script bloc par bloc : la flèche du lutin montre où il regarde. ↻ = vers la droite (sens des aiguilles d’une montre), ↺ = vers la gauche.', [{ m: 'Départ en ' + case15(cx, cy) + ', arrivée en ' + case15(fin[0], fin[1]) + '.' }], 'Choisis :');
+    }
+    return s15Deplacer(niv);
+  }
+  const s15Depl1 = () => s15Deplacer(1), s15Depl2 = () => s15Deplacer(2);
+  // --- mission 2 : tracer des figures ---
+  const FORMES15 = {
+    carré: (c) => [['rep', 4, [['av', c], ['tr', 90]]]],
+    rectangle: (c) => [['rep', 2, [['av', c * 2], ['tr', 90], ['av', c], ['tr', 90]]]],
+    triangle: (c) => [['rep', 3, [['av', c], ['tr', 120]]]],
+    hexagone: (c) => [['rep', 6, [['av', c * 0.6], ['tr', 60]]]],
+    escalier: (c) => [['rep', 3, [['av', c * 0.6], ['tr', -90], ['av', c * 0.6], ['tr', 90]]]],
+    créneaux: (c) => [['rep', 3, [['av', c * 0.4], ['tr', -90], ['av', c * 0.4], ['tr', 90], ['av', c * 0.4], ['tr', 90], ['av', c * 0.4], ['tr', -90]]]]
+  };
+  function dessin15(prog) {
+    const { pts } = simule15(prog, 0, 0, 90), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1, k = 60 / Math.max(w, h);
+    return '<svg class="c15-mini" viewBox="0 0 76 76" role="img" aria-label="un dessin"><polyline points="' + pts.map(([x, y]) => (8 + (x - x0) * k).toFixed(1) + ',' + (8 + (y - y0) * k + (60 - h * k) / 2).toFixed(1)).join(' ') + '" class="c15-trait"/></svg>';
+  }
+  function s15Tracer() {
+    const noms = Object.keys(FORMES15), f = pick(noms), c = pick([60, 80, 100]), prog = FORMES15[f](c);
+    const autres = shuffle(noms.filter((x) => x !== f)).slice(0, 3).map((x) => dessin15(FORMES15[x](c)));
+    return qcmUniq('s15-tracer', 'Le lutin part en regardant vers la droite. Quel dessin obtient-on ?' + enonce15('', [sHat(), orienter(90), stylo()].concat(rendu15(prog))), dessin15(prog), autres,
+      'On suit le script : chaque « avancer » trace un trait, chaque « tourner » change la direction.', [{ m: 'Ce script trace ' + ({ carré: 'un carré', rectangle: 'un rectangle', triangle: 'un triangle équilatéral', hexagone: 'un hexagone', escalier: 'un escalier', créneaux: 'des créneaux' })[f] + '.' }], 'Choisis le dessin :');
+  }
+  // --- mission 3 : les boucles ---
+  function s15Boucle(niv) {
+    const n = pick(niv === 1 ? [3, 4, 6] : [3, 4, 5, 6, 8]), a = 360 / n, c = pick([50, 60, 80, 100]), cas = niv === 1 ? pick(['n', 'long']) : pick(['n', 'angle', 'long']);
+    if (cas === 'n') return fnQ('Combien de fois faut-il répéter pour tracer ' + POLY[n][1] + ' ?' + enonce15('', [sHat(), stylo(), sC('ctl', 'répéter ' + sTrou + ' fois', [avancer(c), tourner(1, a)])], figurePoly(n, '', POLY[n][1])), Q(n),
+      'Un polygone régulier à ' + n + ' côtés : on répète ' + n + ' fois « avancer, tourner ».', [{ m: n + ' côtés → répéter ' + n + ' fois (et ' + n + ' × ' + a + '° = 360°).' }], 's15-n', { prefixe: '… = ' });
+    if (cas === 'angle') return fnQ('De combien de degrés faut-il tourner pour tracer ' + POLY[n][1] + ' ?' + enonce15('', [sHat(), stylo(), repeter(n, [avancer(c), sB('mv', 'tourner ↻ de ' + sTrou + ' degrés')])], figurePoly(n, '', POLY[n][1])), Q(a),
+      'Le lutin fait un tour complet (360°) en ' + n + ' fois : il tourne de 360 ÷ ' + n + ' à chaque fois.', [{ m: '360 ÷ ' + n + ' = ' + a + '°' }], 's15-angle', { prefixe: '… = ' });
+    return fnQ('Quelle est la longueur totale (en pas) du trait tracé par ce script ?' + enonce15('', [sHat(), stylo(), repeter(n, [avancer(c), tourner(1, a)])]), Q(n * c),
+      'Le bloc « avancer de ' + c + ' » est répété ' + n + ' fois.', [{ m: n + ' × ' + c + ' = ' + n * c + ' pas' }], 's15-long', { prefixe: '', suffixe: 'pas' });
+  }
+  const s15B1 = () => s15Boucle(1), s15B2 = () => s15Boucle(2);
+  // --- mission 4 : variables et programmes de calcul ---
+  function s15Variable(niv) {
+    const cas = niv === 1 ? pick(['score', 'prog']) : pick(['score', 'prog', 'double', 'si']);
+    if (cas === 'score') { const a = rnd(0, 20), n = rnd(3, 9), b = rnd(2, 15);
+      return fnQ('Que dit le lutin à la fin du script ?' + enonce15('', [sHat(), mettre('score', sIn(a)), repeter(n, [ajouter(sIn(b), 'score')]), dire(sVar('score'))]), Q(a + n * b),
+        'La variable « score » commence à ' + a + ', puis on lui ajoute ' + b + ', ' + n + ' fois.', [{ m: a + ' + ' + n + ' × ' + b + ' = ' + (a + n * b) }], 's15-score', { prefixe: 'Il dit : ' }); }
+    if (cas === 'prog') { const k = rnd(2, 9), m = rnd(1, 20), r = rnd(2, 12);
+      return fnQ('On tape <strong>' + r + '</strong> quand le lutin demande un nombre. Que dit-il à la fin ?' + enonce15('', [sHat(), demander(), mettre('x', reponse()), mettre('x', sOp(sVar('x'), '*', sIn(k))), ajouter(sIn(m), 'x'), dire(sVar('x'))]), Q(r * k + m),
+        'On suit les blocs : x prend la valeur tapée, puis est multiplié par ' + k + ', puis on ajoute ' + m + '.', [{ m: 'x = ' + r + ' ; x = ' + r + ' × ' + k + ' = ' + r * k + ' ; x = ' + r * k + ' + ' + m + ' = ' + (r * k + m) }], 's15-prog', { prefixe: 'Il dit : ' }); }
+    if (cas === 'double') { const a = rnd(1, 5), n = rnd(2, 5);
+      return fnQ('Que dit le lutin à la fin du script ?' + enonce15('', [sHat(), mettre('a', sIn(a)), repeter(n, [mettre('a', sOp(sVar('a'), '*', sIn(2)))]), dire(sVar('a'))]), Q(a * Math.pow(2, n)),
+        'À chaque tour de boucle, a est multiplié par 2.', [{ m: a + ' → ' + Array.from({ length: n }, (_, i) => a * Math.pow(2, i + 1)).join(' → ') }], 's15-score', { prefixe: 'Il dit : ' }); }
+    const s = rnd(5, 20), r = rnd(1, 30); if (r === s) return s15Variable(niv);
+    return qcmUniq('s15-si', 'On tape <strong>' + r + '</strong>. Que dit le lutin ?' + enonce15('', [sHat(), demander(), sSi(sBool(reponse(), '>', sIn(s)), [dire(sIn('Gagné !'))], [dire(sIn('Perdu !'))])]), r > s ? 'Gagné !' : 'Perdu !', [r > s ? 'Perdu !' : 'Gagné !', 'Rien'],
+      'On teste la condition : ' + r + ' > ' + s + ' ?', [{ m: r + (r > s ? ' > ' : ' n’est pas > ') + s + ' : le lutin dit « ' + (r > s ? 'Gagné !' : 'Perdu !') + ' ».' }], 'Choisis :');
+  }
+  const s15V1 = () => s15Variable(1), s15V2 = () => s15Variable(2);
+  const S15 = { depl1: s15Depl1, depl2: s15Depl2, tracer: s15Tracer, b1: s15B1, b2: s15B2, v1: s15V1, v2: s15V2 };
+
+  /* =====================================================================
+     6e · PROBLÈMES ET ÉNIGMES (île 16) — au moins deux opérations différentes
+     ===================================================================== */
+  const PR16 = ['Lina', 'Sami', 'Inès', 'Noah', 'Jade', 'Adam', 'Maya', 'Yanis'], FILLES16 = ['Lina', 'Inès', 'Jade', 'Maya'], il16 = (q) => (FILLES16.includes(q) ? 'elle' : 'il');
+  function p16Etapes(niv) {
+    const cas = rnd(1, niv === 1 ? 5 : 10), qui = pick(PR16);
+    if (cas === 1) { const n = rnd(2, 5), p = nb8(1, 4, 2), q = nb8(1, 3, 2), B = ent8(pick([10, 20])), tot = add8(mul8(ent8(n), p), q), r = sub8(B, tot); if (r[0] <= 0) return p16Etapes(niv);
+      return nbQ8(qui + ' achète ' + n + ' cahiers à ' + dS(p) + ' € et un stylo à ' + dS(q) + ' €. ' + (il16(qui) === 'elle' ? 'Elle' : 'Il') + ' paie avec un billet de ' + B[0] + ' €. Combien lui rend-on ?', r,
+        '1) le prix des cahiers (×) ; 2) le total (+) ; 3) la monnaie (−).', [{ m: n + ' × ' + dS(p) + ' = ' + dS(mul8(ent8(n), p)) + ' €' }, { m: dS(mul8(ent8(n), p)) + ' + ' + dS(q) + ' = ' + dS(tot) + ' €' }, { m: B[0] + ' − ' + dS(tot) + ' = ' + dS(r) + ' €' }], 'p16-etapes', { suffixe: '€' }); }
+    if (cas === 2) { const a = rnd(8, 14), e = rnd(4, a - 2), na = rnd(1, 3), ne = rnd(2, 5), r = na * a + ne * e;
+      return nbQ8('Au cinéma, une place adulte coûte ' + a + ' € et une place enfant ' + e + ' €. Une famille de ' + na + ' adulte' + (na > 1 ? 's' : '') + ' et ' + ne + ' enfants va au cinéma. Combien paie-t-elle ?', ent8(r),
+        'On calcule le prix des places adultes et des places enfants, puis on additionne.', [{ m: na + ' × ' + a + ' + ' + ne + ' × ' + e + ' = ' + na * a + ' + ' + ne * e + ' = ' + r + ' €' }], 'p16-etapes', { suffixe: '€' }); }
+    if (cas === 3) { const pq = rnd(2, 6), n = rnd(10, 30), k = rnd(2, 6), tot = pq * n; if (tot % k) return p16Etapes(niv);
+      return nbQ8('On achète ' + pq + ' paquets de ' + n + ' bonbons. On les partage équitablement entre ' + k + ' enfants. Combien de bonbons reçoit chaque enfant ?', ent8(tot / k),
+        '1) le nombre total de bonbons (×) ; 2) le partage (÷).', [{ m: pq + ' × ' + n + ' = ' + tot + ' bonbons' }, { m: tot + ' ÷ ' + k + ' = ' + tot / k + ' bonbons' }], 'p16-etapes'); }
+    if (cas === 4) { const r = rnd(8, 16), c = rnd(10, 20), pres = rnd(Math.floor(r * c / 2), r * c - 1);
+      return nbQ8('Une salle contient ' + r + ' rangées de ' + c + ' chaises. ' + pres + ' personnes sont assises. Combien reste-t-il de places libres ?', ent8(r * c - pres),
+        '1) le nombre de chaises (×) ; 2) les places libres (−).', [{ m: r + ' × ' + c + ' = ' + r * c + ' chaises' }, { m: r * c + ' − ' + pres + ' = ' + (r * c - pres) + ' places libres' }], 'p16-etapes'); }
+    if (cas === 5) { const b = 24, k = rnd(3, 7), m = rnd(2, 3), boites = rnd(1, 2), tot = b * boites; if (k * m >= tot) return p16Etapes(niv);
+      return nbQ8('Il y a ' + boites + ' boîte' + (boites > 1 ? 's' : '') + ' de ' + b + ' chocolats. ' + k + ' enfants en prennent chacun ' + m + '. Combien en reste-t-il ?', ent8(tot - k * m),
+        '1) le nombre de chocolats (×) ; 2) ceux qui sont pris (×) ; 3) le reste (−).', [{ m: boites + ' × ' + b + ' = ' + tot + ' ; ' + k + ' × ' + m + ' = ' + k * m }, { m: tot + ' − ' + k * m + ' = ' + (tot - k * m) + ' chocolats' }], 'p16-etapes'); }
+    if (cas === 6) { const cl = rnd(3, 6), e = rnd(22, 29), acc = rnd(4, 10), places = pick([50, 55, 60]), tot = cl * e + acc, bus = Math.ceil(tot / places); if (tot % places === 0) return p16Etapes(niv);
+      return nbQ8(cl + ' classes de ' + e + ' élèves partent en sortie avec ' + acc + ' accompagnateurs. Un bus a ' + places + ' places. Combien faut-il de bus ?', ent8(bus),
+        '1) le nombre de personnes (× puis +) ; 2) le nombre de bus (÷), sans oublier le bus pour les personnes en plus.', [{ m: cl + ' × ' + e + ' + ' + acc + ' = ' + tot + ' personnes' }, { m: tot + ' ÷ ' + places + ' ≈ ' + (tot / places).toFixed(2).replace('.', ',') + ' → ' + bus + ' bus' }], 'p16-etapes'); }
+    if (cas === 7) { const n0 = pick([2, 4, 5]), q0 = n0 * rnd(40, 80), n1 = rnd(6, 12), r = q0 / n0 * n1;
+      return nbQ8('Pour ' + n0 + ' personnes, une recette demande ' + q0 + ' g de farine. Quelle quantité de farine faut-il pour ' + n1 + ' personnes ?', ent8(r),
+        '1) la farine pour 1 personne (÷) ; 2) pour ' + n1 + ' personnes (×).', [{ m: q0 + ' ÷ ' + n0 + ' = ' + q0 / n0 + ' g pour 1 personne' }, { m: q0 / n0 + ' × ' + n1 + ' = ' + r + ' g' }], 'p16-etapes', { suffixe: 'g' }); }
+    if (cas === 8) { const a = rnd(20, 60), g = rnd(5, 12), s = rnd(3, 8), but = a + g * s;
+      return nbQ8(qui + ' a ' + a + ' € dans sa tirelire. Chaque semaine, on lui donne ' + g + ' € qu’' + il16(qui) + ' garde. Au bout de combien de semaines aura-t-' + il16(qui) + ' ' + but + ' € ?', ent8(s),
+        '1) ce qui manque (−) ; 2) le nombre de semaines (÷).', [{ m: but + ' − ' + a + ' = ' + (but - a) + ' €' }, { m: (but - a) + ' ÷ ' + g + ' = ' + s + ' semaines' }], 'p16-etapes'); }
+    if (cas === 9) { const n = rnd(3, 5), p = nb8(1, 3, 2), st = nb8(1, 4, 2), B = ent8(pick([10, 20])), tot = add8(mul8(ent8(n), p), st), r = sub8(B, tot); if (r[0] <= 0) return p16Etapes(niv);
+      return nbQ8(qui + ' achète ' + n + ' cahiers à ' + dS(p) + ' € et un stylo. ' + (il16(qui) === 'elle' ? 'Elle' : 'Il') + ' paie avec ' + B[0] + ' € et on lui rend ' + dS(r) + ' €. Quel est le prix du stylo ?', st,
+        '1) ce qui a été dépensé (−) ; 2) le prix des cahiers (×) ; 3) le prix du stylo (−).', [{ m: 'Dépensé : ' + B[0] + ' − ' + dS(r) + ' = ' + dS(tot) + ' €' }, { m: 'Cahiers : ' + n + ' × ' + dS(p) + ' = ' + dS(mul8(ent8(n), p)) + ' €' }, { m: 'Stylo : ' + dS(tot) + ' − ' + dS(mul8(ent8(n), p)) + ' = ' + dS(st) + ' €' }], 'p16-etapes', { suffixe: '€' }); }
+    const km = 100 * rnd(2, 8), c = rnd(5, 8), pl = nb8(1, 2, 2), L = km / 100 * c, r = mul8(ent8(L), pl);
+    return nbQ8('Une voiture consomme ' + c + ' L d’essence pour 100 km. Le litre coûte ' + dS(pl) + ' €. Combien coûte l’essence pour un trajet de ' + km + ' km ?', r,
+      '1) les litres utilisés (÷ puis ×) ; 2) le prix (×).', [{ m: km + ' ÷ 100 × ' + c + ' = ' + L + ' L' }, { m: L + ' × ' + dS(pl) + ' = ' + dS(r) + ' €' }], 'p16-etapes', { suffixe: '€' });
+  }
+  const p16E1 = () => p16Etapes(1), p16E2 = () => p16Etapes(2);
+  // choisir le calcul en une ligne
+  const val16 = (e) => Function('return ' + e.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'))();
+  function p16Calcul() {
+    const q = p16Calcul0(), o = q.etapes[0].options, v = val16(o[q.etapes[0].reponse]);
+    return o.filter((x) => Math.abs(val16(x) - v) < 1e-9).length === 1 ? q : p16Calcul();
+  }
+  function p16Calcul0() {
+    const cas = rnd(1, 4);
+    if (cas === 1) { const na = rnd(2, 3), a = rnd(8, 12), ne = rnd(2, 4), e = rnd(4, 7);
+      return qcmUniq('p16-calcul', 'Places de cinéma : ' + na + ' adultes à ' + a + ' € et ' + ne + ' enfants à ' + e + ' €. Quel calcul donne le prix total ?', na + ' × ' + a + ' + ' + ne + ' × ' + e, ['(' + na + ' + ' + ne + ') × (' + a + ' + ' + e + ')', na + ' + ' + a + ' × ' + ne + ' + ' + e, na + ' × ' + a + ' × ' + ne + ' × ' + e],
+        'Les multiplications sont prioritaires : on calcule chaque prix, puis on additionne.', [{ m: na + ' × ' + a + ' + ' + ne + ' × ' + e + ' = ' + (na * a + ne * e) + ' €' }], 'Choisis :'); }
+    if (cas === 2) { const n = rnd(2, 5), p = rnd(2, 6), B = 20;
+      return qcmUniq('p16-calcul', 'On achète ' + n + ' livres à ' + p + ' € et on paie avec ' + B + ' €. Quel calcul donne la monnaie rendue ?', B + ' − ' + n + ' × ' + p, ['(' + B + ' − ' + n + ') × ' + p, B + ' − ' + n + ' + ' + p, n + ' × ' + p + ' − ' + B],
+        'La multiplication est prioritaire : 20 − n × p, c’est 20 moins le prix des livres.', [{ m: B + ' − ' + n + ' × ' + p + ' = ' + B + ' − ' + n * p + ' = ' + (B - n * p) + ' €' }], 'Choisis :'); }
+    if (cas === 3) { const pq = rnd(2, 5), n = rnd(10, 20), k = rnd(2, 5);
+      return qcmUniq('p16-calcul', pq + ' paquets de ' + n + ' gâteaux sont partagés entre ' + k + ' enfants. Quel calcul donne la part de chaque enfant ?', '(' + pq + ' × ' + n + ') ÷ ' + k, [pq + ' + ' + n + ' ÷ ' + k, pq + ' × (' + n + ' + ' + k + ')', '(' + pq + ' + ' + n + ') × ' + k],
+        'D’abord le total (×), puis le partage (÷).', [{ m: '(' + pq + ' × ' + n + ') ÷ ' + k + ' = ' + pq * n + ' ÷ ' + k }], 'Choisis :'); }
+    const a = rnd(20, 50), g = rnd(4, 9), but = a + g * rnd(3, 8);
+    return qcmUniq('p16-calcul', 'J’ai ' + a + ' €, je gagne ' + g + ' € par semaine. Je veux ' + but + ' €. Quel calcul donne le nombre de semaines ?', '(' + but + ' − ' + a + ') ÷ ' + g, [but + ' − ' + a + ' ÷ ' + g, '(' + but + ' + ' + a + ') ÷ ' + g, but + ' ÷ ' + g + ' − ' + a],
+      'D’abord ce qui manque (−), entre parenthèses, puis on divise par ce que je gagne chaque semaine.', [{ m: '(' + but + ' − ' + a + ') ÷ ' + g + ' = ' + (but - a) + ' ÷ ' + g + ' = ' + (but - a) / g + ' semaines' }], 'Choisis :');
+  }
+  // énigmes de nombres
+  function p16Nombre() {
+    const cas = rnd(1, 3);
+    if (cas === 1) { const k = rnd(2, 9), m = rnd(1, 30), x = rnd(2, 20), sens = Math.random() < 0.5, r = sens ? x * k + m : x * k - m; if (r <= 0) return p16Nombre();
+      return fnQ('Je pense à un nombre. Je le multiplie par ' + k + ', puis ' + (sens ? 'j’ajoute ' : 'j’enlève ') + m + '. Je trouve <strong>' + r + '</strong>. Quel est mon nombre ?', Q(x),
+        'On « remonte » le programme avec les opérations inverses, en partant de la fin.', [{ m: r + (sens ? ' − ' : ' + ') + m + ' = ' + x * k }, { m: x * k + ' ÷ ' + k + ' = ' + x }], 'p16-pense', { prefixe: 'Mon nombre : ' }); }
+    if (cas === 2) { // carré magique 3 × 3 (Lo Shu transformé)
+      const B = [[2, 7, 6], [9, 5, 1], [4, 3, 8]], a = rnd(1, 3), b = rnd(0, 10), T = (v) => a * v + b; let M = B.map((l) => l.map(T)); if (Math.random() < 0.5) M = M.map((l) => l.slice().reverse()); if (Math.random() < 0.5) M = M.slice().reverse();
+      const i = rnd(0, 2), j = rnd(0, 2), S = M[0].reduce((x, y) => x + y, 0);
+      const t = '</p><table class="tab13 magique">' + M.map((l, r) => '<tr>' + l.map((v, c) => '<td>' + (r === i && c === j ? TROU : v) + '</td>').join('') + '</tr>').join('') + '</table><p class="txt">';
+      return fnQ('Dans ce <strong>carré magique</strong>, les sommes de chaque ligne, de chaque colonne et des deux diagonales sont égales. Quel nombre manque ?' + t, Q(M[i][j]),
+        'On trouve la somme magique avec une ligne complète, puis on calcule le nombre manquant.', [{ m: 'Somme magique : ' + S }, { m: 'Nombre manquant : ' + S + ' − ' + M[i].filter((_, c) => c !== j).join(' − ') + ' = ' + M[i][j] }], 'p16-magique', { prefixe: '? = ' }); }
+    // qui suis-je : indices jusqu'à une seule solution
+    for (let essai = 0; essai < 200; essai++) {
+      const x = rnd(10, 99), ind = shuffle([
+        ['Je suis un multiple de ' + pick([3, 4, 6, 7].filter((d) => x % d === 0).concat([2].filter((d) => x % d === 0)).concat([1]).filter((d) => d > 1)[0] || 0), (n) => true],
+        ['La somme de mes chiffres est ' + (Math.floor(x / 10) + x % 10) + '.', (n) => Math.floor(n / 10) + n % 10 === Math.floor(x / 10) + x % 10],
+        ['Je suis ' + (x % 2 ? 'impair' : 'pair') + '.', (n) => n % 2 === x % 2],
+        ['Je suis ' + (x > 50 ? 'plus grand' : 'plus petit') + ' que 50.', (n) => (x > 50 ? n > 50 : n < 50)],
+        ['Mon chiffre des dizaines est ' + (Math.floor(x / 10) > x % 10 ? 'plus grand que' : Math.floor(x / 10) < x % 10 ? 'plus petit que' : 'égal à') + ' celui des unités.', (n) => Math.sign(Math.floor(n / 10) - n % 10) === Math.sign(Math.floor(x / 10) - x % 10)]
+      ]);
+      const mult = [7, 6, 4, 3].find((d) => x % d === 0); if (!mult) continue;
+      ind[ind.findIndex((k) => /multiple/.test(k[0]))] = ['Je suis un multiple de ' + mult + '.', (n) => n % mult === 0];
+      const choisis = []; let cand = [...Array(90).keys()].map((k) => k + 10);
+      for (const k of ind) { if (cand.length === 1) break; const nv2 = cand.filter(k[1]); if (nv2.length < cand.length) { choisis.push(k[0]); cand = nv2; } }
+      if (cand.length !== 1 || choisis.length < 3) continue;
+      return fnQ('<strong>Qui suis-je ?</strong> Je suis un nombre entier à deux chiffres.<br>• ' + choisis.join('<br>• '), Q(x),
+        'On liste les nombres qui vérifient le premier indice, puis on élimine avec les suivants.', [{ m: 'Seul ' + x + ' vérifie tous les indices.' }], 'p16-quisuisje', { prefixe: 'Je suis ' });
+    }
+    return p16Nombre();
+  }
+  // énigmes de logique
+  function p16Logique() {
+    const cas = rnd(1, 4);
+    if (cas === 1) { const p = rnd(3, 15), l = rnd(2, 12), tetes = p + l, pattes = 2 * p + 4 * l, quoi = Math.random() < 0.5;
+      return fnQ('Dans une ferme, il y a des poules et des lapins. On compte <strong>' + tetes + ' têtes</strong> et <strong>' + pattes + ' pattes</strong>. Combien y a-t-il de ' + (quoi ? 'poules' : 'lapins') + ' ?', Q(quoi ? p : l),
+        'Si tous étaient des poules, il y aurait ' + 2 * tetes + ' pattes. Chaque lapin ajoute 2 pattes.', [{ m: 'Pattes en trop : ' + pattes + ' − ' + 2 * tetes + ' = ' + (pattes - 2 * tetes) + ' → ' + (pattes - 2 * tetes) + ' ÷ 2 = ' + l + ' lapins' }, { m: 'Poules : ' + tetes + ' − ' + l + ' = ' + p }], 'p16-pattes'); }
+    if (cas === 2) { const b = rnd(5, 20), d = rnd(1, 9), a = b + d, ask = pick(['grand', 'petit']), [A, B] = shuffle(PR16.slice()).slice(0, 2);
+      return fnQ(A + ' a ' + d + (d > 1 ? ' ans' : ' an') + ' de plus que ' + B + '. ' + (FILLES16.includes(A) && FILLES16.includes(B) ? 'À elles deux, elles ont' : 'À eux deux, ils ont') + ' <strong>' + (a + b) + ' ans</strong>. Quel âge a ' + (ask === 'grand' ? A : B) + ' ?', Q(ask === 'grand' ? a : b),
+        'Si on enlève les ' + d + ' ans d’écart, il reste deux âges égaux.', [{ m: (a + b) + ' − ' + d + ' = ' + 2 * b + ' ; ' + 2 * b + ' ÷ 2 = ' + b + ' ans pour ' + B }, { m: b + ' + ' + d + ' = ' + a + ' ans pour ' + A }], 'p16-ages', { suffixe: 'ans' }); }
+    if (cas === 3) { const pm = rnd(100, 300), me = pm * rnd(3, 6), np = rnd(2, 4);
+      return fnQ('Sur une balance : <strong>1 melon pèse autant que ' + me / pm + ' pommes</strong>. Une pomme pèse ' + pm + ' g. Combien pèsent ' + np + ' melons ?', Q(np * me),
+        'Masse d’un melon (×), puis de ' + np + ' melons (×).', [{ m: '1 melon : ' + me / pm + ' × ' + pm + ' = ' + me + ' g' }, { m: np + ' melons : ' + np + ' × ' + me + ' = ' + np * me + ' g' }], 'p16-balance', { suffixe: 'g' }); }
+    const x = rnd(2, 15), y = rnd(x + 1, 20), s = x + y, d = y - x;
+    return fnQ('Je pense à deux nombres. Leur <strong>somme</strong> est ' + s + ' et leur <strong>différence</strong> est ' + d + '. Quel est le plus grand ?', Q(y),
+      'Le plus grand = (somme + différence) ÷ 2.', [{ m: '(' + s + ' + ' + d + ') ÷ 2 = ' + y }, { m: 'Vérification : ' + y + ' + ' + x + ' = ' + s + ' et ' + y + ' − ' + x + ' = ' + d }], 'p16-somdif');
+  }
+  const BOSS_6E_12 = {
+    chat: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Chat Codeur">' +
+      '<path d="M30 46 L38 14 L56 36 H76 L94 14 L102 46 Q116 66 104 92 Q90 118 66 118 Q42 118 28 92 Q16 66 30 46 Z" fill="#ffab19" stroke="#fff" stroke-width="3"/>' +
+      '<circle cx="52" cy="66" r="10" fill="#fff"/><circle cx="80" cy="66" r="10" fill="#fff"/><circle cx="53" cy="68" r="4.5" fill="#22223b"/><circle cx="79" cy="68" r="4.5" fill="#22223b"/>' +
+      '<path d="M62 84 h8 l-4 5 z" fill="#22223b"/><path d="M56 94 q10 8 20 0" fill="none" stroke="#22223b" stroke-width="3" stroke-linecap="round"/><text x="66" y="112" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">⚑</text></svg>',
+    sphinx: '<svg viewBox="0 0 132 132" class="exp-boss-svg" role="img" aria-label="Le Sphinx des Énigmes">' +
+      '<path d="M24 120 V70 Q24 30 66 22 Q108 30 108 70 V120 Z" fill="#c98a00" stroke="#fff" stroke-width="3"/><path d="M36 52 Q66 38 96 52 V92 Q66 106 36 92 Z" fill="#f4d58d"/>' +
+      '<path d="M24 70 h10 M98 70 h10 M24 84 h10 M98 84 h10" stroke="#3a5bd9" stroke-width="5"/><circle cx="54" cy="66" r="5" fill="#22223b"/><circle cx="78" cy="66" r="5" fill="#22223b"/>' +
+      '<path d="M56 84 q10 6 20 0" fill="none" stroke="#22223b" stroke-width="3" stroke-linecap="round"/><text x="66" y="17" text-anchor="middle" font-size="16" font-weight="900" fill="#ffb703">?</text></svg>'
+  };
+  const P16 = { e1: p16E1, e2: p16E2, calcul: p16Calcul, nombre: p16Nombre, logique: p16Logique };
+  THEMES.push({
+    id: 'scratch-6e', classes: ['6e'], domaine: 'Scratch', titre: 'Scratch : lire des scripts',
+    resume: 'Déplacer le lutin sur un quadrillage ; tracer des figures ; les boucles « répéter » ; variables et programmes de calcul.', consigne: 'Scratch',
+    niveaux: [
+      { nom: 'Se déplacer et tracer', gen: () => pick([S15.depl1, S15.depl2, S15.tracer])() },
+      { nom: 'Les boucles', gen: () => pick([S15.b1, S15.b2, S15.tracer])() },
+      { nom: 'Variables et conditions', gen: () => pick([S15.v1, S15.v2, S15.v2])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'scratch-6e').cours = { base: p('On lit un script de haut en bas. « avancer » déplace le lutin dans la direction où il regarde ; ↻ tourne vers la droite, ↺ vers la gauche.'),
+    niv: { 2: p('Polygone régulier à n côtés : répéter n fois « avancer, tourner de 360 ÷ n degrés ».'), 3: p('Une variable est une boîte qui contient un nombre : « mettre … à » change son contenu, « ajouter … à » l’augmente.') } };
+  THEMES.push({
+    id: 'problemes-6e', classes: ['6e'], domaine: 'Opérations', titre: 'Problèmes et énigmes',
+    resume: 'Problèmes à plusieurs étapes (+, −, ×, ÷) ; choisir le bon calcul ; énigmes de nombres et de logique.', consigne: 'Résoudre',
+    niveaux: [
+      { nom: 'Problèmes à étapes', gen: () => pick([P16.e1, P16.e1, P16.calcul])() },
+      { nom: 'Problèmes plus longs', gen: () => pick([P16.e2, P16.e2, P16.calcul])() },
+      { nom: 'Énigmes', gen: () => pick([P16.nombre, P16.logique])() }
+    ]
+  });
+  THEMES.find((t) => t.id === 'problemes-6e').cours = { base: p('Pour un problème à étapes : je lis, je repère ce que je cherche, je trouve les calculs intermédiaires, puis je fais une phrase réponse.'),
+    niv: { 3: p('Énigme : on peut faire des essais, ou « remonter » un programme avec les opérations inverses.') } };
+
   const EXP_NIV = {
     '4e': {
       nombres: { sous: 'Relatifs · fractions · divisibilité', missions: [
@@ -5312,7 +5548,7 @@
     }
   };
   // 6e : un chemin d'îles, une île par chapitre de la progression (les îles sans missions affichent « Bientôt »)
-  const DOM6 = { depart: ['#c98a00', '#fdf1d6'], nombres: ['#3a5bd9', '#e8eefb'], geometrie: ['#14866d', '#e2f3e9'], calcul: ['#8338ec', '#f1e8fd'], donnees: ['#d6336c', '#fbe8ef'] };
+  const DOM6 = { depart: ['#c98a00', '#fdf1d6'], nombres: ['#3a5bd9', '#e8eefb'], geometrie: ['#14866d', '#e2f3e9'], calcul: ['#8338ec', '#f1e8fd'], donnees: ['#d6336c', '#fbe8ef'], algo: ['#e8590c', '#fdebdf'] };
   EXP_NIV['6e'] = { carte: 'chemin', iles: [
     { id: 'dep', dom: 'depart', nom: 'Île du Départ', sous: 'Pour bien commencer', missions: [
       { nom: 'Lire un grand nombre', intro: 'Bienvenue sur l’île du Départ ! Tu as 4 cœurs : une erreur, et tu perds un cœur. Réponds aux 5 questions pour gagner des étoiles.', tiers: [[depLettres], [depLettres], [depLettres]] },
@@ -5401,12 +5637,24 @@
       { nom: 'Même aire ? Même périmètre ?', tiers: [[A14.aire1, A14.per1], [A14.comparer, A14.per2], [A14.comparer]] },
       { nom: 'Formules des périmètres', intro: 'Pour le cercle : P = π × diamètre. Utilise la touche π de la calculatrice.', tiers: [[A14.pf1], [A14.pf1, A14.pf2], [A14.pf2, A14.pf3, A14.corde]] },
       { nom: 'Formules des aires', tiers: [[A14.af1], [A14.af1, A14.af2], [A14.af2, A14.af3]] }],
-      boss: { nom: 'Le Géant du Quadrillage', svg: 'arpenteur', replique: '« Je mesure tout : mon tour, ma surface… et même π ! Sauras-tu me mesurer ? »' } }] };
+      boss: { nom: 'Le Géant du Quadrillage', svg: 'arpenteur', replique: '« Je mesure tout : mon tour, ma surface… et même π ! Sauras-tu me mesurer ? »' } },
+    { id: 'c15', num: 15, dom: 'algo', nom: 'Scratch', sous: 'Lutin, boucles, variables', lien: 'scratch-6e', missions: [
+      { nom: 'Se déplacer sur le quadrillage', intro: 'Regarde bien où pointe le nez du lutin : c’est là qu’il avance !', tiers: [[S15.depl1], [S15.depl1, S15.depl2], [S15.depl2]] },
+      { nom: 'Tracer des figures', tiers: [[S15.tracer], [S15.tracer], [S15.tracer, S15.b1]] },
+      { nom: 'Les boucles « répéter »', intro: 'Pour un polygone régulier à n côtés : répéter n fois, et tourner de 360 ÷ n degrés.', tiers: [[S15.b1], [S15.b1, S15.b2], [S15.b2]] },
+      { nom: 'Variables et calculs', tiers: [[S15.v1], [S15.v1, S15.v2], [S15.v2]] }],
+      boss: { nom: 'Le Chat Codeur', svg: 'chat', replique: '« Miaou ! Mes scripts tournent en boucle… Sauras-tu prévoir ce que fait mon lutin ? »' } },
+    { id: 'c16', num: 16, dom: 'calcul', nom: 'Problèmes et énigmes', sous: 'Plusieurs étapes, logique', lien: 'problemes-6e', missions: [
+      { nom: 'Problèmes à étapes', intro: 'Cherche d’abord ce qu’il faut calculer en premier : c’est une étape intermédiaire !', tiers: [[P16.e1], [P16.e1, P16.e2], [P16.e2]] },
+      { nom: 'Le bon calcul', tiers: [[P16.calcul], [P16.calcul, P16.e1], [P16.calcul, P16.e2]] },
+      { nom: 'Énigmes de nombres', tiers: [[P16.nombre], [P16.nombre], [P16.nombre, P16.logique]] },
+      { nom: 'Énigmes de logique', intro: 'Tu peux faire des essais : ce n’est pas interdit en maths !', tiers: [[P16.logique], [P16.logique], [P16.logique, P16.e2]] }],
+      boss: { nom: 'Le Sphinx des Énigmes', svg: 'sphinx', replique: '« Nul ne passe sans résoudre mes énigmes… Es-tu prêt à réfléchir ? »' } }] };
   // Règles de chaque niveau : plus douces en 6e (et 5e) pour entrer dans le jeu
   const REGLES_DOUCES = { n: 5, coeurs: 4, pv: 6, nBoss: 12, pouce: true, refus: false, cles: 3, etoiles: (e) => (e <= 1 ? 3 : e === 2 ? 2 : 1), acc: [1, 3, 6, 9] };
   const REGLES_STD = { n: 6, coeurs: 3, pv: 10, nBoss: 14, pouce: false, refus: true, cles: 4, etoiles: (e) => 3 - e, acc: [1, 2, 3, 4] };
   // Construit les « thèmes » des missions et des boss (le moteur des séries les fait jouer)
-  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7, BOSS_6E_8, BOSS_6E_9, BOSS_6E_10, BOSS_6E_11), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
+  const EXP = { niveaux: {}, cartes: {}, finals: {}, themes: [], bossSvg: Object.assign({}, BOSS_SVG, BOSS_6E, BOSS_6E_2, BOSS_6E_3, BOSS_6E_4, BOSS_6E_5, BOSS_6E_6, BOSS_6E_7, BOSS_6E_8, BOSS_6E_9, BOSS_6E_10, BOSS_6E_11, BOSS_6E_12), regles: { '6e': REGLES_DOUCES, '5e': REGLES_DOUCES, '4e': REGLES_STD, '3e': REGLES_STD } };
   const themeBoss = (niv, region, code, b, sources, pv, n) => ({ id: 'exp-' + niv + '-' + code + '-boss', titre: 'Expédition · ' + b.nom, nomCourt: b.nom, classes: [niv], domaine: 'Expédition', parties: true, sansPause: true, n,
     exp: { type: 'boss', niv, region, pv, svg: b.svg, replique: b.replique }, consigne: 'Combat',
     niveaux: ['Défaite', 'Combat', 'Victoire'].map((nom) => ({ nom, court: nom, gen: () => { const [src, nm] = pick(sources); return questionDe(src, nm); } })) });

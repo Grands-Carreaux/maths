@@ -1174,3 +1174,17 @@ button.exp-lieu { background: none; border: 0; font: inherit; cursor: pointer; p
 .geo6 .c14-ua { fill: var(--ink); }
 .geo6 .c14-ut { font: 700 11px var(--f-body); fill: var(--ink); }
 .enonce .fig.c14 { max-height: 34vh; }
+
+/* ---------- 6e · Scratch et énigmes ---------- */
+.geo6 .c15-corps { fill: #ffab19; stroke: #22223b; stroke-width: 1.5; }
+.geo6 .c15-nez { fill: #e8590c; }
+.geo6 .c15-oeil { fill: #22223b; }
+.enonce .fig.c15, .sb-zone .fig.c15 { width: 158px; flex: 0 0 158px; max-height: none; margin: 0; }
+.c15-mini { width: 64px; height: 64px; display: block; margin: 0 auto; }
+.c15-trait { fill: none; stroke: #0fbd8c; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.enonce table.magique td { width: 42px; height: 38px; font-size: 18px; font-weight: 800; }
+.sb-zone:has(.c15) { flex-wrap: nowrap; gap: 6px; }
+.sb-zone:has(.c15) .sb-script { font-size: 11px; padding: 6px; }
+.sb-zone:has(.c15) .sb-b { flex-wrap: nowrap; white-space: nowrap; padding: 4px 6px 5px 5px; min-height: 24px; gap: 3px; }
+.sb-zone .fig.c15 { width: 140px; flex: 0 0 140px; }
+.geo6 .c15-lab { font: 800 17px var(--f-body); fill: var(--ink); }

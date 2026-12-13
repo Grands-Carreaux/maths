@@ -637,6 +637,14 @@ Cette mise à jour touche le **site** et le **script Google**.
   centième, valeur exacte, changement d'unité, la corde autour de la Terre) et aires (carré, rectangle, triangle rectangle,
   triangle, disque, figure découpée). Boss : le Géant du Quadrillage. Exerciseur « Périmètres et aires » (6e, Grandeurs et
   mesures).
+- **Île 15 · Scratch** : lire des scripts (blocs Scratch en couleur) : déplacer le lutin sur un quadrillage (1 carreau = 50 pas),
+  reconnaître le dessin tracé, boucles « répéter » (combien de fois, de quel angle tourner, longueur tracée), variables,
+  programmes de calcul et « si … alors … sinon ». Boss : le Chat Codeur. Exerciseur « Scratch : lire des scripts » (6e).
+- **Île 16 · Problèmes et énigmes** : problèmes à étapes qui enchaînent au moins deux opérations différentes (+, −, ×, ÷ :
+  courses et monnaie, cinéma, partage de bonbons, salle, chocolats, bus, recette, tirelire, prix du stylo, essence) ;
+  choisir le calcul en une ligne (priorités, parenthèses) ; énigmes de nombres (je pense à un nombre, carré magique,
+  qui suis-je ?) ; logique (poules et lapins, âges, balance, somme et différence). Boss : le Sphinx des Énigmes.
+  Exerciseur « Problèmes et énigmes » (6e, Nombres et calculs).
 - **Exerciseurs « Addition, soustraction, multiplication » et « Division euclidienne »** (6e, tuile Nombres et calculs,
   nouvelle rubrique « Opérations »).
 - **Exerciseur « Les angles »** (6e, tuile Espace et géométrie) : ★ nommer et reconnaître ; ★★ mesurer avec le rapporteur ;
