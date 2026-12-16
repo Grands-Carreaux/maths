@@ -162,6 +162,7 @@ function majProfil_(r) {
     if (r.themeId !== 'chrono') { const b = texte_(r.themeId, 30) + ':' + entier_(r.niveau, 1, 6), m = p.best[b]; if (!m || sc / tot > m[0] / m[1]) p.best[b] = [sc, tot]; }
     if (!estBonus_(r.themeId)) compterSemaine_(p.sem, new Date());
   }
+  if (!estBonus_(r.themeId)) { p.jt = jetons_(p); p.jt.ser++; } // 1 jeton d'arcade par série tentée
   l[5] = der === auj ? (Number(l[5]) || 1) : der === hier ? (Number(l[5]) || 0) + 1 : 1;
   l[4] = "'" + auj;
   l[6] = JSON.stringify(p);
@@ -195,7 +196,8 @@ function statsClasses_() {
 }
 // Expédition des Grands Carreaux, pour la classe de l'élève : nombre d'élèves de la classe qui ont utilisé le site, nombre de ceux
 // qui ont commencé l'expédition, et le meilleur explorateur (son prénom seulement, montré aux élèves de sa classe). Gardé 10 minutes en mémoire.
-// Une mission réussie : 6 questions et au plus 2 erreurs ; étoiles : 3 sans erreur, 2 avec une, 1 avec deux (2 au plus par la porte calme, niveau 1).
+// Une mission réussie : toutes ses questions, avec au moins un cœur restant. 4e et 3e : 6 questions, 3 cœurs ; étoiles 3 sans erreur, 2 avec une, 1 avec deux.
+// 6e et 5e (règles douces) : 5 questions, 4 cœurs ; étoiles 3 avec 0 ou 1 erreur, 2 avec deux, 1 avec trois. La porte calme (niveau 1) donne 2 étoiles au plus.
 // Un boss battu : une ligne « …-boss » de niveau 3.
 function statsExpedition_(classe) {
   const c = norm_(classe), cache = CacheService.getScriptCache(), cleC = 'exp-' + c.replace(/[^a-z0-9]/g, '_').slice(0, 60), deja = cache.get(cleC);
@@ -208,7 +210,8 @@ function statsExpedition_(classe) {
     if (id.indexOf('exp-') !== 0) return;
     const e = exp[k] = exp[k] || { m: {}, boss: {} }, sc = Number(l[8]), tot = Number(l[9]), niv = Number(l[6]);
     if (/-boss$/.test(id)) { if (niv === 3) e.boss[id] = true; return; }
-    const et = tot === 6 && sc >= 4 ? Math.min(sc - 3, niv === 1 ? 2 : 3) : 0;
+    const doux = /^exp-(6e|5e)-/.test(id), N = doux ? 5 : 6, err = tot - sc, ok = tot === N && err < (doux ? 4 : 3);
+    const et = ok ? Math.min(doux ? (err <= 1 ? 3 : err === 2 ? 2 : 1) : 3 - err, niv === 1 ? 2 : 3) : 0;
     e.m[id] = Math.max(e.m[id] || 0, et);
   });
   let meilleur = null;
@@ -227,7 +230,8 @@ function profilPublic_(l) {
   return {
     xp: Number(l[2]), jours: actif ? Number(l[5]) || 0 : 0,
     sem: { n: sem.k === k ? sem.n : 0, suite: sem.derV === k || sem.derV === lundiAvant_(k) ? sem.suite || 0 : 0 },
-    best: p.best || {}, av: p.av || null
+    best: p.best || {}, av: p.av || null, comp: p.comp || null,
+    jt: { n: soldeJetons_(p), der: (p.jt && p.jt.der) || '' }, qj: p.qj || null, er: p.er || [], ar: p.ar || {}
   };
 }
 function lireProfil_(prenom, classe) {
@@ -240,7 +244,10 @@ function lireProfil_(prenom, classe) {
   const h = historique_(cleEleve_(prenom, classe));
   return profilPublic_(['', '', h.xp, h.series, '', 0, JSON.stringify(h.prog)]);
 }
-// L'appareil de l'élève signale un changement : avatar choisi
+// Jetons d'arcade : jours de connexion + séries tentées − parties jouées (le solde suit l'élève sur tous ses appareils)
+function jetons_(p) { const j = p.jt || {}; return { cx: Number(j.cx) || 0, ser: Number(j.ser) || 0, dep: Number(j.dep) || 0, der: j.der || '' }; }
+function soldeJetons_(p) { const j = jetons_(p); return Math.max(0, j.cx + j.ser - j.dep); }
+// L'appareil de l'élève signale un changement : avatar, compagnon, jetons, série du jour, erreurs à revoir, records d'arcade
 function etat_(r) {
   if (!r.prenom || !r.classe) return json_({ ok: false, erreur: 'incomplet' });
   const lock = LockService.getScriptLock();
@@ -248,8 +255,20 @@ function etat_(r) {
   try {
     const P = lireProfils_(), i = ligneProfil_(P, r.prenom, r.classe), l = P.v[i], p = prog_(l);
     if (r.av) p.av = { c: entier_(r.av.c, 0, 20), m: entier_(r.av.m, 0, 10) };
+    if (r.comp) p.comp = { n: entier_(r.comp.n, 0, 30), c: entier_(r.comp.c, 0, 20), off: !!r.comp.off };
+    if (r.cx || r.dep) { p.jt = jetons_(p); const auj = jour_();
+      if (r.cx && p.jt.der !== auj) { p.jt.der = auj; p.jt.cx++; } // 1 jeton par jour de connexion
+      if (r.dep) p.jt.dep += Math.min(entier_(r.dep, 0, 20), soldeJetons_(p)); } // parties d'arcade jouées
+    if (r.qj && typeof r.qj === 'object') { const q = r.qj, a = p.qj || {}, der = texte_(q.der, 10);
+      if (!a.der || der >= a.der) p.qj = { n: entier_(q.n, 0, 999), der: der, record: Math.max(entier_(q.record, 0, 999), entier_(a.record, 0, 999)),
+        jours: (Array.isArray(q.jours) ? q.jours : []).slice(-14).map(function (x) { return texte_(x, 10); }), rep: q.rep ? { jour: texte_(q.rep.jour, 10), juste: !!q.rep.juste } : null }; }
+    if (Array.isArray(r.er)) { // les 2 dernières erreurs (questions complètes), dans la limite de la taille d'une cellule
+      p.er = r.er.filter(function (e) { return e && JSON.stringify(e).length <= 12000; }).slice(-2); }
+    if (r.ar && typeof r.ar === 'object') { p.ar = p.ar || {}; ['pluie', 'course', 'tir', 'saut'].forEach(function (k) {
+      if (r.ar[k] == null) return; const v = Number(r.ar[k]); if (!isFinite(v) || v < 0 || v > 1e6) return;
+      if (p.ar[k] == null || (k === 'course' ? v < p.ar[k] : v > p.ar[k])) p.ar[k] = v; }); }
     l[6] = JSON.stringify(p); ecrireProfil_(P, i);
-    return json_({ ok: true });
+    return json_({ ok: true, profil: profilPublic_(l) });
   } finally {
     lock.releaseLock();
   }
@@ -262,8 +281,8 @@ function lireConseils_() {
 function ecrireConseils_(r) {
   if (!codeChoisi_() || r.cle !== CODE_PROF) { Utilities.sleep(800); return json_({ ok: false, erreur: 'cle' }); }
   const c = {};
-  ['4e', '3e'].forEach(function (niv) {
-    c[niv] = ((r.conseils && r.conseils[niv]) || []).slice(0, 15).map(function (x) { return { id: texte_(x.id, 40), l: entier_(x.l, 1, 6) }; });
+  ['6e', '5e', '4e', '3e'].forEach(function (niv) {
+    c[niv] = ((r.conseils && r.conseils[niv]) || []).slice(0, 15).map(function (x) { return { id: texte_(x.id, 40), l: entier_(x.l, 1, 20) }; });
   });
   PropertiesService.getScriptProperties().setProperty('conseils', JSON.stringify(c));
   return json_({ ok: true, conseils: c });
