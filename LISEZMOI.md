@@ -660,6 +660,16 @@ Cette mise à jour touche le **site** et le **script Google**.
 - **Script Google modifié** : conseils du prof pour la 6e et la 5e, étoiles calculées avec les règles douces pour les
   statistiques de classe, enregistrement du compagnon.
 
+### Bouton « Aide » et parcours de révision du brevet blanc
+
+- **Bouton 💡 Aide** sur chaque question, partout sur le site (exerciseurs, automatismes, Expédition, révisions, 5 minutes chrono).
+  Il affiche le rappel de cours qui correspond précisément à la question : son chapitre et son niveau (en Pythagore « Mélange »,
+  la règle pour un côté de l'angle droit ou celle de l'hypoténuse selon la question ; dans les automatismes, la leçon de l'item).
+  L'aide est gratuite ; elle est notée « aide » dans la colonne détail du tableur. Pas d'aide pendant les épreuves notées du
+  brevet blanc (chrono des automatismes et sujet d'entraînement).
+- **Révisions du brevet blanc** : chaque étape du planning propose ★, ★★ et ★★★ (séries de 10 questions lancées depuis la page
+  Brevet blanc, au moins 6/10 à chacune). Quand les 3 niveaux sont faits, le bouton « Valider l'étape » se débloque.
+
 ### Identification au lancement d'une série
 
 - On peut ouvrir toutes les pages (Brevet blanc, exerciseurs…) sans être identifié. Au moment de lancer une série (« Lancer le

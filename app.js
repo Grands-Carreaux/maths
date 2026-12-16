@@ -312,7 +312,7 @@
     else vuePortail();
     window.scrollTo(0, 0);
   }
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => { document.querySelectorAll('.cours-pop').forEach((z) => z.remove()); route(); });
 
   /* =====================================================================
      PORTAIL
@@ -385,7 +385,7 @@
         const essayes = src.niveaux.map((lv, i) => i + 1).filter((l) => getBest(src.id, l));
         const l = essayes.length ? essayes[Math.floor(Math.random() * essayes.length)] : 1;
         const q = src.niveaux[l - 1].gen();
-        q.consigne = q.consigne || src.consigne;
+        q.consigne = q.consigne || src.consigne; q.aideSrc = src.id + ':' + l;
         if (q.clavier == null && src.clavier != null) q.clavier = src.clavier;
         if (q.prefixe == null && src.prefixe != null) q.prefixe = src.prefixe;
         if (q.irreductible == null && src.irreductible != null) q.irreductible = src.irreductible;
@@ -430,6 +430,7 @@
   // l'élève retrouve son planning sur n'importe quel appareil (salle informatique, tablette, téléphone).
   const etapeOk = (e) => { const b = getBest(e.serie, 1); return !!b && b.s >= Math.ceil(0.8 * b.t); };
   const nbEtapesOk = () => BB.etapes.filter(etapeOk).length;
+  const etoileOk = (x) => { const b = getBest(x.id, 1); return !!b && b.s >= Math.ceil(0.6 * b.t); };
   // Bonus : les 6 étapes validées → +100 XP, une seule fois (envoyé au tableur comme une ligne « Bonus révisions brevet blanc » à 8/10)
   function donnerBonusBB() {
     const moi = getMoi();
@@ -490,14 +491,20 @@
         '<li><b>Partie 1 · Automatismes</b> : 20 minutes, <b>sans calculatrice</b>, sur 6 points.</li>' +
         '<li><b>Partie 2 · Exercices</b> : 1 h 40, <b>avec calculatrice</b>, sur 14 points.</li></ul>' +
         '<p>Au programme : théorème de Pythagore, probabilités, arithmétique, notion de fonction (tableau de valeurs, graphique, programme de calcul) et Scratch.</p></section>' +
-      '<section class="card bb-planning"><h2>Ton planning de révision</h2><p class="bb-sous">Pour valider une étape, obtiens au moins <b>8/10</b> à sa série de révision (bouton « Valider l’étape »). Les 6 étapes validées : <b>+' + BB.bonus.xp + ' XP</b> !</p>' +
+      '<section class="card bb-planning"><h2>Ton planning de révision</h2><p class="bb-sous">Pour chaque étape : fais les niveaux <b>★, ★★ et ★★★</b> (au moins <b>6/10</b> à chacun), puis <b>valide l’étape</b> (8/10 à la série de révision, 7/8 pour les automatismes). Les 6 étapes validées : <b>+' + BB.bonus.xp + ' XP</b> !</p>' +
         '<div class="bb-ligne-prog"><span class="bb-prog grand"><i style="width:' + Math.round(nOk / BB.etapes.length * 100) + '%"></i></span><small>' + nOk + '/' + BB.etapes.length + '</small></div>' +
         '<p class="bb-bonus-etat">' + (bonus ? '🎉 Bonus de ' + BB.bonus.xp + ' XP obtenu. Bravo !' : nOk === BB.etapes.length ? 'Les 6 étapes sont validées : termine une série pour recevoir ton bonus.' : 'Encore ' + (BB.etapes.length - nOk) + ' étape' + (BB.etapes.length - nOk > 1 ? 's' : '') + ' avant le bonus.') + '</p>' +
         '<ol class="bb-etapes">' + BB.etapes.map((e, i) => {
           const fait = etapeOk(e), b = getBest(e.serie, 1), rev = themeParId(e.serie), pause = rev && e.serie !== ta.id && lireEnCours(rev);
-          return '<li class="' + (fait ? 'fait' : '') + '"><span class="bb-num">' + (fait ? '✓' : i + 1) + '</span><span class="bb-e-txt"><strong>' + esc(e.nom) + '</strong><small>' + esc(e.objectif) +
-            (b ? ' · meilleur score : ' + b.s + '/' + b.t : '') + '</small><a class="bb-chap" href="#ex-' + esc(e.lien === ta.id ? 'automatismes' : e.lien) + '">S’entraîner d’abord sur l’exerciseur</a></span>' +
-            '<button class="btn mini' + (fait ? '' : ' btn-primary') + '" data-serie="' + esc(e.serie) + '">' + (pause ? 'Reprendre' : fait ? 'Refaire' : 'Valider l’étape') + '</button></li>';
+          const nEt = e.etoiles.filter(etoileOk).length, pret = nEt === e.etoiles.length;
+          const etoiles = '<div class="bb-etoiles">' + e.etoiles.map((x) => { const bx = getBest(x.id, 1), ok = etoileOk(x), enP = lireEnCours(x.theme);
+            return '<button class="bb-et' + (ok ? ' ok' : '') + '" data-etoile="' + esc(x.id) + '" title="' + esc(x.nom) + '"><span class="bb-et-st">' + '★'.repeat(x.k) + '</span><small>' + (ok ? '✓ ' + bx.s + '/' + bx.t : enP ? 'en pause' : bx ? bx.s + '/' + bx.t + ' · à refaire' : 'à faire') + '</small></button>'; }).join('') + '</div>';
+          const valider = fait ? '<button class="btn mini" data-serie="' + esc(e.serie) + '">Refaire</button>'
+            : pret ? '<button class="btn mini btn-primary bb-pret" data-serie="' + esc(e.serie) + '">' + (pause ? 'Reprendre' : 'Valider l’étape') + '</button>'
+            : '<button class="btn mini bb-verrou" disabled title="Fais d’abord les 3 niveaux">🔒 Valider l’étape</button>';
+          return '<li class="' + (fait ? 'fait' : pret ? 'pret' : '') + '"><span class="bb-num">' + (fait ? '✓' : i + 1) + '</span><span class="bb-e-txt"><strong>' + esc(e.nom) + '</strong>' +
+            '<small>' + (fait ? 'Étape validée' + (b ? ' · meilleur score : ' + b.s + '/' + b.t : '') : pret ? '🎉 Bravo, les 3 niveaux sont faits : maintenant, valide l’étape !' : 'Fais ★, ★★ et ★★★ (6/10 minimum), puis valide l’étape.') + '</small>' +
+            etoiles + '</span>' + valider + '</li>';
         }).join('') + '</ol>' +
         '<p class="bb-sous">Ta progression est enregistrée avec ton prénom et ta classe : tu la retrouves sur tous les appareils (ordinateur du collège, tablette, téléphone), à condition d’écrire ton prénom et ta classe de la même façon.</p></section>' +
       '<div class="bb-parties">' +
@@ -514,6 +521,7 @@
         '<li>Après chaque sujet, ouvre « Revoir mes réponses » et retravaille les exercices conseillés.</li>' +
         '<li>Relis aussi ta fiche de révision et ton cahier de cours.</li></ul></section></div>';
     app.querySelectorAll('[data-bb]').forEach((b) => b.onclick = () => demarrer(BB.themes[+b.dataset.bb], 1));
+    app.querySelectorAll('[data-etoile]').forEach((b) => b.onclick = () => { const t = themeParId(b.dataset.etoile), e = lireEnCours(t); if (e) reprendre(t, e); else demarrer(t, 1); });
     app.querySelectorAll('[data-serie]').forEach((b) => b.onclick = () => { const t = themeParId(b.dataset.serie), e = t.sansPause ? null : lireEnCours(t); if (e) reprendre(t, e); else demarrer(t, 1); });
     // scores à jour depuis le tableur (progression faite sur un autre appareil)
     chargerAccueil(() => { if (app.querySelector('.page-bb')) vueBrevetBlanc(); });
@@ -701,10 +709,13 @@
       : Object.keys(niv).map((k) => '<div class="cours-niv"><span class="cours-etoiles">' + (avecEtoiles(t) ? '★'.repeat(+k) : esc(t.niveaux[k - 1].nom)) + '</span>' + niv[k] + '</div>').join('');
     return '<div class="cours-txt">' + c.base + plus + '</div>';
   }
+  // Aide : le rappel de cours qui correspond à la question affichée (pas pendant les épreuves notées du brevet blanc)
+  const aideHTML = () => (window.AIDE_DE && S && S.q ? window.AIDE_DE(S.q, S.t, S.lvl) : null);
+  const aideDispo = () => !!S && !S.t.sujet && !!(aideHTML() || S.t.cours);
   function ouvrirCours(auto) {
     const t = S.t, z = document.createElement('div');
     z.className = 'cours-pop'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-labelledby', 'cours-titre');
-    z.innerHTML = '<div class="card cours-boite"><h2 id="cours-titre">' + (auto ? 'Petit rappel avant de continuer' : 'Rappel de cours') + '</h2>' + htmlCours(t, S.lvl) +
+    z.innerHTML = '<div class="card cours-boite"><h2 id="cours-titre">' + (auto ? 'Petit rappel avant de continuer' : '💡 Aide · rappel de cours') + '</h2>' + (aideHTML() || (t.cours ? htmlCours(t, S.lvl) : '')) +
       '<button class="btn btn-primary" id="cours-ok">' + (auto ? 'J’ai compris, je continue' : 'Retour à la question') + '</button></div>';
     document.body.appendChild(z);
     const fermer = () => { z.remove(); document.removeEventListener('keydown', esc_, true); };
@@ -881,11 +892,10 @@
     app.innerHTML =
       '<div class="play">' +
       '<div class="bar"><button class="iconbtn" id="quit" aria-label="Quitter la série">✕</button>' +
-      (t.cours ? '<button class="iconbtn cours-btn" id="cours" aria-label="Rappel de cours">Rappel</button>' : '') +
       '<span class="count">' + (S.enRattrapage ? 'Rattrapage' : (S.i + 1) + '/' + S.n) + '</span><div class="track"><i style="width:' + (S.i / S.n * 100) + '%"></i></div>' +
       (S.fin ? '<span class="bb-temps" id="bb-temps"></span>' : '') + (S.coeurs != null ? coeursHTML() : '') + (S.t.exp && reglesDe(S.t.exp.niv).pouce && !S.pouceUtilise && S.q.correction && S.q.correction.texte ? '<button class="iconbtn pouce-btn" id="pouce">Coup de pouce</button>' : '') + '<span class="score">✓ ' + S.score + '</span></div>' +
       '<div id="quitzone"></div>' + (S.t.exp ? bossHTML() : '') +
-      '<section class="sheet">' + (S.i === 0 && !S.enRattrapage && !S.repris && getMoi() ? '<div class="qui-serie">Série au nom de <b>' + esc(getMoi().prenom) + ' · ' + esc(getMoi().classe) + '</b> · ce n’est pas toi ? <button class="lien" id="pas-moi">Changer d’élève</button></div>' : '') + (S.enRattrapage ? '<div class="ratt-etiquette">Rattrapage · ne compte pas dans le score</div>' : '') + (S.t.exp && S.t.exp.type !== 'boss' && S.i === 0 && S.evtTxt ? (bulleComp(S.t.exp.niv, esc(S.evtTxt)) || '<div class="exp-evt">' + esc(S.evtTxt) + '</div>') : '') + '<div class="consigne">' + esc(S.q.consigne || t.consigne) + (avecEtoiles(t) ? ' <span aria-hidden="true">' + stars(lvl) + '</span>' : '') + '</div>' +
+      '<section class="sheet">' + (S.i === 0 && !S.enRattrapage && !S.repris && getMoi() ? '<div class="qui-serie">Série au nom de <b>' + esc(getMoi().prenom) + ' · ' + esc(getMoi().classe) + '</b> · ce n’est pas toi ? <button class="lien" id="pas-moi">Changer d’élève</button></div>' : '') + (S.enRattrapage ? '<div class="ratt-etiquette">Rattrapage · ne compte pas dans le score</div>' : '') + (S.t.exp && S.t.exp.type !== 'boss' && S.i === 0 && S.evtTxt ? (bulleComp(S.t.exp.niv, esc(S.evtTxt)) || '<div class="exp-evt">' + esc(S.evtTxt) + '</div>') : '') + '<div class="consigne-ligne"><div class="consigne">' + esc(S.q.consigne || t.consigne) + (avecEtoiles(t) ? ' <span aria-hidden="true">' + stars(lvl) + '</span>' : '') + '</div>' + (aideDispo() ? '<button class="aide-btn" id="aide" type="button"><span aria-hidden="true">💡</span> Aide</button>' : '') + '</div>' +
       '<div class="enonce">' + S.q.enonce + '</div>' +
       '<div class="answer" id="ans"><span class="pre">' + esc(S.q.prefixe != null ? S.q.prefixe : estChoix() ? '' : (t.prefixe || '= ')) + '</span><span class="box" id="box"></span>' + (S.q.suffixe ? '<span class="suf">' + esc(S.q.suffixe) + '</span>' : '') + '</div></section>' +
       '<p class="hint" id="hint"></p>' +
@@ -904,7 +914,7 @@
       if (S.repondu) return; S.pouceUtilise = true; pouce.remove();
       app.querySelector('.sheet').insertAdjacentHTML('beforeend', '<div class="exp-pouce">' + (bulleComp(S.t.exp.niv, 'te donne un coup de pouce : ' + S.q.correction.texte) || '<p><b>Coup de pouce :</b> ' + S.q.correction.texte + '</p>') + '</div>');
     };
-    if (t.cours) app.querySelector('#cours').onclick = () => ouvrirCours(false);
+    const aideB = app.querySelector('#aide'); if (aideB) aideB.onclick = () => { if (!S.repondu) S.aideQ = true; ouvrirCours(false); };
     const pasMoi = app.querySelector('#pas-moi');
     if (pasMoi) pasMoi.onclick = () => { S = null; stopKeys(); store.del('moi'); store.del('niveau'); location.hash = ''; vuePortail(); };
     if (S.coursAFaire) { S.coursAFaire = false; S.coursMontre = true; ouvrirCours(true); }
@@ -1156,9 +1166,9 @@
     if (ratt) { S.ratt.n++; if (juste) S.ratt.ok++; S.hist[S.hist.length - 1].ratt = juste; }
     else {
       if (juste) { S.score++; S.serie++; S.meilleureSerie = Math.max(S.meilleureSerie, S.serie); } else S.serie = 0;
-      S.hist.push({ enonce: S.q.enonce, att: reponseHTML(S.q), juste, ex: S.q.ex });
+      S.hist.push({ enonce: S.q.enonce, att: reponseHTML(S.q), juste, ex: S.q.ex, aide: !!S.aideQ }); S.aideQ = false;
       S.erreursSuite = juste ? 0 : (S.erreursSuite || 0) + 1;
-      if (S.erreursSuite >= 2 && !S.coursMontre && S.t.cours) S.coursAFaire = true; // rappel affiché avant la question suivante
+      if (S.erreursSuite >= 2 && !S.coursMontre && aideDispo()) S.coursAFaire = true; // rappel affiché avant la question suivante
     }
     sauver();
     afficherSaisie();
@@ -1258,7 +1268,7 @@
       id: uid(), date: new Date().toISOString(), prenom: moi.prenom, classe: moi.classe,
       themeId: t.id, theme: t.titre, niveau: lvl, niveauNom: t.niveaux[lvl - 1].nom,
       score, total: n, duree: Math.round(duree),
-      detail: t.id === 'chrono' ? '' : S.hist.map((h, i) => 'Q' + (i + 1) + (h.juste ? ' ok' : ' faux') + (h.ratt == null ? '' : h.ratt ? ' ratt ok' : ' ratt faux')).join(' ')
+      detail: t.id === 'chrono' ? '' : S.hist.map((h, i) => 'Q' + (i + 1) + (h.juste ? ' ok' : ' faux') + (h.aide ? ' aide' : '') + (h.ratt == null ? '' : h.ratt ? ' ratt ok' : ' ratt faux')).join(' ')
     };
     const recap = S.hist.map((h, i) => '<li><span class="n">' + (i + 1) + '.</span><span>' + h.enonce + '</span><span class="' + (h.juste ? 'ok">✓' : 'ko">✗ ' + (h.nonTraitee ? '(non traitée) ' : '') + h.att) + '</span></li>').join('');
     app.innerHTML =
