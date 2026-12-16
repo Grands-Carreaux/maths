@@ -244,9 +244,9 @@ function lireProfil_(prenom, classe) {
   const h = historique_(cleEleve_(prenom, classe));
   return profilPublic_(['', '', h.xp, h.series, '', 0, JSON.stringify(h.prog)]);
 }
-// Jetons d'arcade : jours de connexion + séries tentées − parties jouées (le solde suit l'élève sur tous ses appareils)
+// Jetons d'arcade : 2 par jour de connexion + 1 par série tentée − parties jouées (le solde suit l'élève sur tous ses appareils)
 function jetons_(p) { const j = p.jt || {}; return { cx: Number(j.cx) || 0, ser: Number(j.ser) || 0, dep: Number(j.dep) || 0, der: j.der || '' }; }
-function soldeJetons_(p) { const j = jetons_(p); return Math.max(0, j.cx + j.ser - j.dep); }
+function soldeJetons_(p) { const j = jetons_(p); return Math.max(0, 2 * j.cx + j.ser - j.dep); } // 2 jetons par jour de connexion
 // L'appareil de l'élève signale un changement : avatar, compagnon, jetons, série du jour, erreurs à revoir, records d'arcade
 function etat_(r) {
   if (!r.prenom || !r.classe) return json_({ ok: false, erreur: 'incomplet' });
@@ -257,7 +257,7 @@ function etat_(r) {
     if (r.av) p.av = { c: entier_(r.av.c, 0, 20), m: entier_(r.av.m, 0, 10) };
     if (r.comp) p.comp = { n: entier_(r.comp.n, 0, 30), c: entier_(r.comp.c, 0, 20), off: !!r.comp.off };
     if (r.cx || r.dep) { p.jt = jetons_(p); const auj = jour_();
-      if (r.cx && p.jt.der !== auj) { p.jt.der = auj; p.jt.cx++; } // 1 jeton par jour de connexion
+      if (r.cx && p.jt.der !== auj) { p.jt.der = auj; p.jt.cx++; } // un jour de connexion de plus (= 2 jetons)
       if (r.dep) p.jt.dep += Math.min(entier_(r.dep, 0, 20), soldeJetons_(p)); } // parties d'arcade jouées
     if (r.qj && typeof r.qj === 'object') { const q = r.qj, a = p.qj || {}, der = texte_(q.der, 10);
       if (!a.der || der >= a.der) p.qj = { n: entier_(q.n, 0, 999), der: der, record: Math.max(entier_(q.record, 0, 999), entier_(a.record, 0, 999)),
