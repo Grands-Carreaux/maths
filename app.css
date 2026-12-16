@@ -1338,3 +1338,26 @@ body.arcade-on .pied-fam { display: none; }
 .sol-tour { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: repeating-linear-gradient(90deg, #9d4edd 0 22px, #7b2cbf 22px 44px); }
 .jauge { flex: none; height: 12px; margin: 0 14px 12px; border-radius: 999px; background: #2a2766; overflow: hidden; }
 .jauge i { display: block; height: 100%; background: linear-gradient(90deg, #f72585, #ffd60a); transition: width .1s linear; }
+
+/* ---------- vitrine de l'accueil : Expédition et Salle d'arcade ---------- */
+.vitrine { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+@media (max-width: 640px) { .vitrine { grid-template-columns: 1fr; } }
+.vit { position: relative; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #fff; border-radius: 18px; padding: 16px 16px 14px; overflow: hidden; min-height: 190px;
+  box-shadow: 0 8px 22px rgba(26,39,68,.18); transition: transform .15s; }
+.vit:hover { transform: translateY(-3px); }
+.vit-exp { background: linear-gradient(160deg, #118ab2 0%, #0b6e8f 55%, #073b4c 100%); }
+.vit-arc { background: #16153a radial-gradient(circle at 80% -20%, rgba(157,78,221,.7), transparent 60%);
+  background-image: radial-gradient(circle at 80% -20%, rgba(157,78,221,.7), transparent 60%), linear-gradient(rgba(76,201,240,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(76,201,240,.18) 1px, transparent 1px);
+  background-size: auto, 22px 22px, 22px 22px; box-shadow: 0 0 0 2px #9d4edd inset, 0 8px 22px rgba(22,21,58,.35); }
+.vit-deco { position: absolute; right: -10px; bottom: -6px; width: 200px; opacity: .35; pointer-events: none; }
+.vit-eyebrow { font: 800 11px var(--f-body); letter-spacing: .1em; text-transform: uppercase; opacity: .85; position: relative; }
+.vit strong { font: 900 23px/1.15 var(--f-head); max-width: 75%; position: relative; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.vit-arc strong { max-width: none; }
+.vit-neon { color: #fff; text-shadow: 0 0 6px #f72585, 0 0 16px #f72585, 0 0 28px #9d4edd !important; letter-spacing: .02em; }
+.vit-txt { font-size: 14px; line-height: 1.4; color: rgba(255,255,255,.92); position: relative; max-width: 95%; }
+.vit-prog { display: grid; gap: 3px; position: relative; }
+.vit-prog .bb-prog { background: rgba(255,255,255,.25); } .vit-prog .bb-prog i { background: #ffd166; }
+.vit-prog small { font-weight: 800; font-size: 12px; }
+.vit-go { margin-top: auto; align-self: flex-start; background: #ffd166; color: #073b4c; font: 900 16px var(--f-head); padding: 8px 16px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.2); position: relative; }
+.vit-arc .vit-go { background: #f72585; color: #fff; box-shadow: 0 0 14px rgba(247,37,133,.7); }
+.vit-arc .arc-jetons { top: 12px; }

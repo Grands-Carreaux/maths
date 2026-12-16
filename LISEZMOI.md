@@ -660,6 +660,13 @@ Cette mise à jour touche le **site** et le **script Google**.
 - **Script Google modifié** : conseils du prof pour la 6e et la 5e, étoiles calculées avec les règles douces pour les
   statistiques de classe, enregistrement du compagnon.
 
+### Accueil : l'Expédition et la Salle d'arcade en vitrine
+
+- En haut de l'accueil, deux grandes cartes, visibles **avant même l'identification** : l'Expédition des Grands Carreaux et la
+  Salle d'arcade (avec, en 3e, le bandeau des révisions du brevet blanc au-dessus). Un clic sans être identifié ouvre la fenêtre
+  « Qui es-tu ? », puis le jeu. Une fois identifié, la carte de l'Expédition montre la progression et celle de l'arcade le
+  nombre de jetons. Sans jeton, l'arcade renvoie vers l'Expédition (une mission rapporte un jeton) ou vers les exercices.
+
 ### Question du jour, erreurs à revoir et Salle d'arcade
 
 - **Question du jour** (accueil) : une question à choix, du niveau de l'élève. Bonne réponse : +10 XP (ligne « bonus-qdj » dans

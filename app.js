@@ -448,7 +448,7 @@
   const bandeauArcade = () => { const n = getJetons().n || 0; return '<a class="arc-bandeau" href="#arcade"><span class="arc-jetons">🪙 ' + n + ' jeton' + (n > 1 ? 's' : '') + '</span><b>🕹️ Salle d’arcade</b><small>1 jeton par jour de connexion + 1 jeton par série tentée. Viens battre ton record !</small></a>'; };
   function afficherQuotidien(z, niveau) {
     if (!z) return;
-    z.innerHTML = carteQdj(niveau) + carteErreurs() + bandeauArcade();
+    z.innerHTML = carteQdj(niveau) + carteErreurs();
     z.querySelectorAll('[data-qdj]').forEach((b) => b.onclick = () => { repondreQdj(+b.dataset.qdj, niveau); afficherQuotidien(z, niveau); });
     const ge = z.querySelector('#go-err'); if (ge) ge.onclick = lancerErreurs;
   }
@@ -462,14 +462,37 @@
     if (jeu) window.ARCADE.lancer(app, jeu, ctx); else window.ARCADE.vueSalle(app, ctx);
     window.scrollTo(0, 0);
   }
+  // Vitrine de l'accueil : l'Expédition et la Salle d'arcade, en grand, visibles même avant de s'identifier
+  function vitrineJeux(niveau) {
+    const moi = getMoi(), niv = niveau || (moi && niveauDeClasse(moi.classe)) || null;
+    let prog = '';
+    if (moi && niv && regionsExp(niv)) { const tot = totauxExp(niv), Rg = regionsExp(niv), nbM = Rg.reduce((a, r) => a + r.missions.length, 0);
+      prog = '<span class="vit-prog"><span class="bb-prog"><i style="width:' + Math.round(tot.cles / Math.max(1, nbM) * 100) + '%"></i></span><small>★ ' + tot.etoiles + ' · ' + tot.cles + '/' + nbM + ' missions · ' + tot.boss + ' boss</small></span>'; }
+    const iles = '<svg class="vit-deco" viewBox="0 0 220 120" aria-hidden="true"><path d="M20 100 C60 60 90 110 120 70 S180 40 205 18" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".8"/>' +
+      '<ellipse cx="22" cy="102" rx="16" ry="8" fill="#ffd166"/><ellipse cx="22" cy="99" rx="11" ry="6" fill="#06d6a0"/><ellipse cx="120" cy="72" rx="18" ry="9" fill="#ffd166"/><ellipse cx="120" cy="68" rx="13" ry="7" fill="#06d6a0"/>' +
+      '<ellipse cx="205" cy="20" rx="14" ry="7" fill="#ffd166"/><ellipse cx="205" cy="17" rx="9" ry="5" fill="#06d6a0"/><path d="M200 16 v-14 l10 5 -10 5" fill="#ef476f" stroke="#fff" stroke-width="1.5"/></svg>';
+    return '<section class="vitrine">' +
+      '<a class="vit vit-exp" href="#exp" data-vit="exp">' + iles + '<span class="vit-eyebrow">L’aventure</span><strong>L’Expédition des Grands Carreaux</strong>' +
+        '<span class="vit-txt">Des îles à explorer, des missions, des portes à choisir et des boss à battre, avec ton compagnon.</span>' + prog +
+        '<span class="vit-go">' + (moi ? 'Je joue' : 'Je découvre') + ' <span aria-hidden="true">→</span></span></a>' +
+      '<a class="vit vit-arc" href="#arcade" data-vit="arcade"><span class="vit-eyebrow">Le défi</span><strong class="vit-neon">SALLE D’ARCADE</strong>' +
+        '<span class="vit-txt">4 jeux de calcul mental : Pluie de nombres, Course des Carreaux, Tir sur cible, Grand Saut. Bats ton record !</span>' +
+        (moi ? '<span class="arc-jetons">🪙 ' + soldeJetons() + ' jeton' + (soldeJetons() > 1 ? 's' : '') + '</span>' : '') +
+        '<span class="vit-go">Jouer <span aria-hidden="true">→</span></span></a></section>';
+  }
+  // sans identification, un clic sur la vitrine demande d'abord le prénom et la classe
+  function brancherVitrine(racine) {
+    racine.querySelectorAll('[data-vit]').forEach((a) => a.onclick = (e) => { if (getMoi()) return; e.preventDefault(); const cible = a.dataset.vit; demanderMoi(() => { location.hash = cible; }); });
+  }
   function vuePortail() {
     const moi = getMoi();
     let niveau = store.get('niveau', null);
     if (!NIVEAUX.includes(niveau)) niveau = moi ? niveauDeClasse(moi.classe) : null;
+    if (moi) jetonConnexion();
     app.innerHTML =
       '<div class="wrap">' +
       '<header class="top"><div class="brand"><div class="logo" aria-hidden="true"></div><div><h1>' + esc(C.nomSite) + '</h1><p>Exerciseurs de mathématiques</p></div></div>' +
-      '</header>' + bandeauBB(niveau) + bandeauExp(niveau) +
+      '</header>' + (moi ? bandeauBB(niveau) : pourBB('3e') ? bandeauBB('3e') : '') + vitrineJeux(niveau) +
       (moi ? '<section class="profil"><a href="#profil" class="av-lien" aria-label="Mon profil : avatar et album">' + avatar(getProfil(moi).xp, moi.prenom, getPrefs(moi)) + '</a>' +
         '<div class="profil-txt"><span>Bonjour</span><strong>' + esc(moi.prenom) + '</strong><span>' + esc(moi.classe) + '</span></div>' + htmlXP(getProfil(moi)) +
         '<div class="profil-btns"><a class="btn btn-ghost" href="#profil">Mon profil</a><button class="btn btn-ghost" id="chg">Modifier</button><button class="btn btn-ghost" id="changer">Changer d’élève</button></div></section>' : '') +
@@ -493,10 +516,11 @@
     if (chg) chg.onclick = () => { iz.innerHTML = ''; iz.appendChild(formIdent(vuePortail)); iz.querySelector('input').focus(); };
 
     app.querySelectorAll('.niv').forEach((b) => b.onclick = () => { store.set('niveau', b.dataset.n); vuePortail(); });
-    if (moi && niveau) { jetonConnexion(); afficherQuotidien(app.querySelector('#quotidien'), niveau); }
-    if (moi) app.querySelector('#jeuzone').innerHTML = (niveau ? (bandeauExpVisible(niveau) ? '' : carteExp(niveau)) + carteChrono() + carteBrevet(niveau) + carteCiel(niveau) : '');
+    if (moi && niveau) afficherQuotidien(app.querySelector('#quotidien'), niveau);
+    brancherVitrine(app);
+    if (moi) app.querySelector('#jeuzone').innerHTML = (niveau ? carteChrono() + carteBrevet(niveau) + carteCiel(niveau) : '');
     brancherXP(app);
-    chargerAccueil(() => { majProfilAffiche(); const qz = app.querySelector('#quotidien'); if (qz && niveau && getMoi()) afficherQuotidien(qz, niveau); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const ec = app.querySelector('.exp-carte'); if (ec && niveau) ec.outerHTML = carteExp(niveau); const eb = app.querySelector('.exp-bandeau'); if (eb && niveau) eb.outerHTML = bandeauExp(niveau); });
+    chargerAccueil(() => { majProfilAffiche(); const qz = app.querySelector('#quotidien'); if (qz && niveau && getMoi()) afficherQuotidien(qz, niveau); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const vt = app.querySelector('.vitrine'); if (vt) { vt.outerHTML = vitrineJeux(niveau); brancherVitrine(app); } });
     const grid = app.querySelector('#grid');
     if (!niveau) { grid.innerHTML = '<div class="card empty">Choisis ton niveau pour voir les exerciseurs.</div>'; return; }
     const liste = THEMES.filter((t) => t.classes.includes(niveau));

@@ -68,7 +68,7 @@
     const j = ctx.jetons();
     app.innerHTML = '<div class="arcade-page"><div class="arc-haut"><a class="arc-retour" href="#">← Accueil</a><button class="arc-son" id="arc-son" type="button">' + (ctx.sons() ? '🔊' : '🔇') + '</button></div>' +
       '<h1 class="titre-neon">SALLE D’ARCADE</h1><p class="sous-neon">🪙 <b>' + j + '</b> jeton' + (j > 1 ? 's' : '') + ' · 1 partie = 1 jeton</p>' +
-      '<p class="arc-aide">Tu gagnes 1 jeton par jour de connexion et 1 jeton par série d’exercices tentée.</p>' +
+      '<p class="arc-aide">Tu gagnes 1 jeton par jour de connexion et 1 jeton par série tentée (exercices ou mission de l’Expédition).</p>' +
       JEUX.map((g) => { const r = ctx.record(g.id); return '<button class="borne" style="--c:' + g.c + '" data-jeu="' + g.id + '"><span class="ico">' + g.ico + '</span><span class="borne-txt"><b>' + g.nom + '</b><small>' + g.txt + '</small><span class="rec">' + (r != null ? g.rec(r) : 'Pas encore de record') + '</span></span></button>'; }).join('') +
       '<p class="arc-niv">Questions de calcul mental de <b>' + ctx.niveau + '</b></p></div>';
     app.querySelector('#arc-son').onclick = () => { ctx.setSons(!ctx.sons()); vueSalle(app, ctx); };
@@ -83,7 +83,7 @@
     app.innerHTML = '<div class="arcade-page arc-jeu-page"><div class="arc-haut"><a class="arc-retour" href="#arcade">← Salle d’arcade</a><span class="arc-titre-jeu" style="color:' + g.c + '">' + g.nom + '</span></div>' +
       '<div class="arc-ecran" id="arc-ecran"><div class="arc-intro"><div class="arc-intro-ico">' + g.ico + '</div><h2 style="color:' + g.c + '">' + g.nom + '</h2><p>' + REGLES[id] + '</p>' +
       (ctx.record(id) != null ? '<p class="rec">' + g.rec(ctx.record(id)) + '</p>' : '') +
-      (ctx.jetons() > 0 ? '<button class="arc-go" id="arc-go" style="--c:' + g.c + '">Jouer · 🪙 1 jeton</button>' : '<p class="arc-pas">Tu n’as plus de jeton. Fais une série d’exercices pour en gagner un !</p><a class="arc-go" href="#" style="--c:' + g.c + '">Aller aux exercices</a>') +
+      (ctx.jetons() > 0 ? '<button class="arc-go" id="arc-go" style="--c:' + g.c + '">Jouer · 🪙 1 jeton</button>' : '<p class="arc-pas">Tu n’as plus de jeton. Fais une mission de l’Expédition ou une série d’exercices pour en gagner un !</p><a class="arc-go" href="#exp" style="--c:' + g.c + '">Aller à l’Expédition</a><a class="arc-lien" href="#">ou aux exercices</a>') +
       '<p class="arc-solde">Il te reste 🪙 ' + ctx.jetons() + ' jeton' + (ctx.jetons() > 1 ? 's' : '') + '</p></div></div></div>';
     const go = app.querySelector('#arc-go');
     if (go) go.onclick = () => { if (!ctx.payer()) return lancer(app, id, ctx); const E = app.querySelector('#arc-ecran'); E.innerHTML = ''; stop = MOTEURS[id](E, ctx, (score) => fin(app, g, ctx, score)); };
@@ -101,7 +101,7 @@
     const E = app.querySelector('#arc-ecran'); if (!E) return;
     E.insertAdjacentHTML('beforeend', '<div class="arc-fin"><h2>' + (nouveau ? '🏆 Nouveau record !' : 'Partie terminée') + '</h2><p class="arc-score">' + (g.id === 'course' ? nb(score) + ' s' : g.id === 'saut' ? 'Étage ' + score : score + ' points') + '</p>' +
       (avant != null && !nouveau ? '<p>' + g.rec(avant) + '</p>' : '') +
-      (ctx.jetons() > 0 ? '<button class="arc-go" id="arc-encore" style="--c:' + g.c + '">Rejouer · 🪙 1 jeton</button>' : '<p class="arc-pas">Plus de jeton : fais une série d’exercices pour en gagner un !</p>') +
+      (ctx.jetons() > 0 ? '<button class="arc-go" id="arc-encore" style="--c:' + g.c + '">Rejouer · 🪙 1 jeton</button>' : '<p class="arc-pas">Plus de jeton : fais une mission de l’Expédition ou une série d’exercices pour en gagner un !</p><a class="arc-go" href="#exp" style="--c:' + g.c + '">Aller à l’Expédition</a>') +
       '<a class="arc-lien" href="#arcade">Retour à la salle</a></div>');
     const enc = E.querySelector('#arc-encore'); if (enc) enc.onclick = () => { if (!ctx.payer()) return; E.innerHTML = ''; stop = MOTEURS[g.id](E, ctx, (s) => fin(app, g, ctx, s)); };
   }
