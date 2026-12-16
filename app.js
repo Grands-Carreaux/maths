@@ -142,7 +142,7 @@
       store.set('prefs:' + cleMoi(m), pr);
     }
     const ck = cleMoi(m);
-    if (srv.jt) store.set('jtSrv:' + ck, srv.jt);
+    if (srv.jt) { store.set('jtSrv:' + ck, srv.jt); if (srv.jt.der !== jourISO()) setTimeout(jetonConnexion, 0); }
     if (srv.qj && srv.qj.der) { const loc = store.get('serieJ:' + ck, null); if (!loc || !loc.der || srv.qj.der >= loc.der) store.set('serieJ:' + ck, Object.assign({ n: 0, der: '', jours: [], record: 0 }, srv.qj, { record: Math.max(srv.qj.record || 0, (loc && loc.record) || 0) })); }
     if (Array.isArray(srv.er) && srv.er.length) { const L = store.get('erreurs:' + ck, []); let ajout = false;
       srv.er.forEach((e) => { if (e && e.q && e.q.enonce && !L.some((x) => x.id === e.id || x.q.enonce === e.q.enonce)) { L.push(e); ajout = true; } });
@@ -307,6 +307,7 @@
     if (window.__jeuStop) window.__jeuStop();
     if (window.ARCADE) window.ARCADE.arreter();
     document.body.classList.remove('arcade-on');
+    if (getMoi()) jetonConnexion(); // 2 jetons par jour, quelle que soit la page d'arrivée
     const h = decodeURIComponent(location.hash.slice(1));
     if (h === 'prof') vueProf();
     else if (h === 'jeu') { location.hash = 'exp'; } // ancien jeu « Au tableau ! » : remplacé par l'expédition
@@ -358,8 +359,11 @@
   function jetonConnexion() {
     const auj = jourISO();
     const j = getJetonsLocal(); if (j.d !== auj) { j.d = auj; j.n = Math.min(99, (j.n || 0) + 2); store.set('jetons:' + cleJ(), j); } // 2 jetons par jour
-    if (C.urlScript && store.get('cxDer:' + cleJ(), '') !== auj) { store.set('cxDer:' + cleJ(), auj); envoyerEtat({ cx: true, cxJour: auj }); }
+    if (!C.urlScript) return;
+    const srv = store.get('jtSrv:' + cleJ(), null), attente = store.get('file', []).some((x) => x.action === 'etat' && x.cx && x.cxJour === auj && cleMoi(x) === cleJ());
+    if (!attente && (!srv || srv.der !== auj) && cxEnvoye !== cleJ() + auj) { cxEnvoye = cleJ() + auj; envoyerEtat({ cx: true, cxJour: auj }); }
   }
+  let cxEnvoye = '';
   function depenserJeton() {
     if (soldeJetons() < 1) return false;
     const j = getJetonsLocal(); j.n = Math.max(0, (j.n || 0) - 1); store.set('jetons:' + cleJ(), j);
