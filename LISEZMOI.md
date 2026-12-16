@@ -668,7 +668,11 @@ Cette mise à jour touche le **site** et le **script Google**.
   une erreur réussie deux jours différents sort de la liste.
 - **Salle d'arcade** (fichier `arcade.js`) : 4 jeux de calcul mental selon le niveau (Pluie de nombres, La Course des Carreaux,
   Tir sur cible, Le Grand Saut), records personnels. 1 partie = 1 jeton ; on gagne 1 jeton par jour de connexion et 1 jeton
-  par série tentée. Jetons, série et erreurs sont gardés sur l'appareil de l'élève.
+  par série tentée.
+- **Tout suit l'élève d'un appareil à l'autre** (prénom + classe, onglet Profils du tableur, colonne Progression) : le solde de
+  jetons (le script compte les jours de connexion, les séries reçues et les parties jouées), la série de la question du jour
+  (et la réponse du jour : pas de deuxième essai sur un autre appareil), les records d'arcade (le meilleur est gardé) et les
+  2 dernières erreurs à revoir (l'appareil habituel garde la liste complète, 30 au plus). Script Google modifié.
 
 ### Bouton « Aide » et parcours de révision du brevet blanc
 
