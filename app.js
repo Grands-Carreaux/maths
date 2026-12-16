@@ -501,7 +501,7 @@
         }).join('') + '</ol>' +
         '<p class="bb-sous">Ta progression est enregistrée avec ton prénom et ta classe : tu la retrouves sur tous les appareils (ordinateur du collège, tablette, téléphone), à condition d’écrire ton prénom et ta classe de la même façon.</p></section>' +
       '<div class="bb-parties">' +
-        '<section class="card bb-partie"><span class="eyebrow">Partie 1 · 6 points</span><h2>Automatismes</h2><p>10 questions en 20 minutes, sans calculatrice. Le minuteur ne s’arrête pas : prépare un brouillon avant de commencer.</p>' +
+        '<section class="card bb-partie"><span class="eyebrow">Partie 1 · 6 points</span><h2>Automatismes</h2><p>8 questions en 20 minutes, sans calculatrice. Le minuteur ne s’arrête pas : prépare un brouillon avant de commencer.</p>' +
           '<p class="bb-best">Meilleure note : <b>' + meilleure(ta) + '</b></p><button class="btn btn-primary" data-bb="0">Lancer le chrono (20 min)</button></section>' +
         '<section class="card bb-partie"><span class="eyebrow">Partie 2 · 14 points</span><h2>Brevet d’entraînement</h2><p>4 exercices et ' + 'des situations toujours nouvelles. Calculatrice autorisée, pas de chrono : tu peux faire une pause.</p>' +
           '<p class="bb-best">Meilleure note : <b>' + meilleure(ts) + '</b></p>' +

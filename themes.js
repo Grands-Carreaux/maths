@@ -1562,7 +1562,8 @@
     () => { const a = rndNZ(-6, 6); return { et: [['add', a], ['sq']], e: '(x' + sgF(a) + ')²', faux: ['x²' + sgF(a), 'x' + sgF(a) + '²', 'x² + ' + a * a], zero: true }; },
     () => { const k = rnd(2, 5); return { et: [['sq'], ['mul', k], ['subX']], e: k + 'x² ' + M + ' x', faux: ['(' + k + 'x)² ' + M + ' x', k + 'x² ' + M + ' ' + k, k + '(x ' + M + ' x)²'] }; },
     () => { const k = rnd(2, 5), a = rndNZ(-9, 9); return { et: [['mul', k], ['add', a], ['mulX']], e: 'x(' + k + 'x' + sgF(a) + ')', faux: [k + 'x²' + sgF(a), '(' + k + 'x' + sgF(a) + ')²', 'x + ' + k + 'x' + sgF(a)] }; },
-    () => { let a, b; do { a = rndNZ(-6, 6); b = rndNZ(-6, 6); } while (Math.abs(a) === Math.abs(b)); return { et: [['add', a], ['mulXp', b]], e: '(x' + sgF(a) + ')(x' + sgF(b) + ')', faux: ['x' + sgF(a) + ' × x' + sgF(b), 'x² + ' + num(a * b), '(x' + sgF(a) + ')(x' + sgF(a + b) + ')'], nul: [a, b] }; },
+    () => { const a = rndNZ(-6, 6), b = rndNZ(-9, 9); return { et: [['add', a], ['mulX'], ['add', b]], e: 'x(x' + sgF(a) + ')' + sgF(b), faux: ['(x' + sgF(a) + ')(x' + sgF(b) + ')', 'x²' + sgF(a) + sgF(b), 'x(x' + sgF(a + b) + ')'] }; },
+    () => { const a = rndNZ(-8, 8); return { et: [['add', a], ['mulX']], e: 'x(x' + sgF(a) + ')', faux: ['x²' + sgF(a), '(x' + sgF(a) + ')²', 'x + x' + sgF(a)], nul: a }; },
     () => { const a = rndNZ(-6, 6), k = rnd(2, 5); return { et: [['sq'], ['add', a], ['mul', k]], e: k + '(x²' + sgF(a) + ')', faux: [k + 'x²' + sgF(a), '(' + k + 'x)²' + sgF(a), k + '(x' + sgF(a) + ')²'] }; }
   ];
   // calcule le programme pour un nombre de départ x (rationnel), avec les lignes de calcul
@@ -1620,9 +1621,9 @@
     () => { // quel nombre choisir au départ pour obtenir … ?
       const choix = rnd(1, 3);
       if (choix === 3) { // produit nul : deux nombres
-        const Pg = PROGS[5](), [a, b] = Pg.nul, f = nomF(), opt = (u, v) => 'x = ' + num(u) + ' ou x = ' + num(v);
-        return qcmUniq('f-prog-zero2', 'Avec ce programme de calcul, <strong>quel(s) nombre(s)</strong> faut-il choisir au départ pour obtenir <strong>0</strong> ?' + progHTML(Pg.et), opt(-a, -b), [opt(a, b), opt(-a, b), opt(a, -b)],
-          'Le programme donne ' + f + '(x) = ' + Pg.e + '. Un produit est nul si l’un de ses facteurs est nul.', [{ m: Pg.e + ' = 0' }, { m: 'x' + sgF(a) + ' = 0 ou x' + sgF(b) + ' = 0' }, { m: opt(-a, -b) }]);
+        const Pg = PROGS[6](), a = Pg.nul, f = nomF(), opt = (u, v) => 'x = ' + num(u) + ' ou x = ' + num(v);
+        return qcmUniq('f-prog-zero2', 'Avec ce programme de calcul, <strong>quel(s) nombre(s)</strong> faut-il choisir au départ pour obtenir <strong>0</strong> ?' + progHTML(Pg.et), opt(0, -a), [opt(0, a), opt(a, -a), 'x = ' + num(-a) + ' seulement'],
+          'Le programme donne ' + f + '(x) = ' + Pg.e + '. Un produit est nul si l’un de ses facteurs est nul.', [{ m: Pg.e + ' = 0' }, { m: 'x = 0 ou x' + sgF(a) + ' = 0' }, { m: opt(0, -a) }]);
       }
       const Pg = PROGS[choix === 1 ? 0 : 1](), [[o1, v1], [o2, v2]] = Pg.et, x = Q(rndNZ(-8, 8)), cible = fevaluer(Pg.et, x).n, f = nomF();
       const lignes = choix === 1 ? [{ m: v2 + '(x' + sgF(v1) + ') = ' + num(cible) }, { m: 'x' + sgF(v1) + ' = ' + num(cible) + ' ÷ ' + v2 + ' = ' + num(cible / v2) }, { m: 'x = ' + num(x.n) }]
@@ -3242,15 +3243,17 @@
   };
   const figureSolide = (nom) => '<svg class="fig solide" viewBox="0 0 160 124" role="img" aria-label="Un solide">' + SOLIDES[nom] + '</svg>';
   const qNum = (q, k) => Object.assign(q, { consigne: 'Question ' + k + ' · ' + (q.consigne || 'Automatisme') });
-  const BB_AUTO = [
+  // Partie 1 du brevet blanc : 8 questions en 20 minutes.
+  // Les 5 notions prioritaires (coordonnées, fractions × et ÷, double distributivité, solide, cos/sin/tan) sont toujours là ;
+  // les 3 autres questions sont tirées parmi les autres automatismes.
+  const BB_AUTO_PRIO = [
     () => { // coordonnées d'un point
       let x, y; do { x = rndNZ(-3, 3); y = rndNZ(-3, 3); } while (Math.abs(x) === Math.abs(y));
       const c = (a, b) => '(' + num(a) + ' ; ' + num(b) + ')';
       return auto(qcmQ('Quelles sont les <strong>coordonnées du point A</strong> dans ce repère ?</p>' + figureRepere(x, y) + '<p class="txt">', [c(x, y), c(y, x), c(-x, y), c(x, -y)], 0,
         'On lit d’abord l’abscisse (sur l’axe horizontal), puis l’ordonnée (sur l’axe vertical) : A(abscisse ; ordonnée).', [{ m: 'A' + c(x, y) }]), 'bb-coord', 'Repérage');
     },
-    () => pick([AUTO_NOMBRES[1], AUTO_NOMBRES[2], AUTO_NOMBRES[3], AUTO_NOMBRES[3]])(),
-    () => pick([AUTO_NOMBRES[0], AUTO_NOMBRES[0], AUTO_NOMBRES[9]])(),
+    () => pick([AUTO_NOMBRES[2], AUTO_NOMBRES[3]])() /* multiplication ou division de fractions */,
     () => { // double distributivité (saisie ou QCM)
       const a = pick([1, 2, 2, 3, 4]), c = pick([1, 1, 2, 3]), b = rndNZ(-7, 7), d = rndNZ(-7, 7);
       const B1 = [X1(a, 'x'), T(b)], B2 = [X1(c, 'x'), T(d)], dev = expand(B1, B2), disp = par(B1) + par(B2), r = canon(dev);
@@ -3262,23 +3265,27 @@
       }
       return auto(autoExpr(exprQ(pick(NOMS), disp, dev, [{ m: disp }, { m: fmtL(dev), c: 'Chaque terme de la 1re parenthèse multiplie chaque terme de la 2de.' }, { m: fmtL(r), c: 'On réduit.' }], TXT_DOUBLE, ['x']), 'bb-double', 'Développe et réduis :'), 'bb-double', 'Calcul littéral');
     },
+    () => { // nom d'un solide
+      const noms = Object.keys(SOLIDES), bon = pick(noms), autres = shuffle(noms.filter((n) => n !== bon)).slice(0, 3);
+      return auto(qcmQ('Comment s’appelle ce <strong>solide</strong> ?</p>' + figureSolide(bon) + '<p class="txt">', [bon].concat(autres).map((n) => n.charAt(0).toUpperCase() + n.slice(1)), 0,
+        'Pavé droit et cube : 6 faces rectangulaires (carrées pour le cube). Cylindre : 2 disques. Cône : 1 disque et un sommet. Pyramide : des faces triangulaires qui se rejoignent au sommet. Prisme droit : 2 bases polygonales identiques.', [{ m: 'C’est ' + bon + '.' }]), 'bb-solide', 'Solides');
+    },
+    () => AUTO_GEOMETRIE[4]()
+  ];
+  const BB_AUTO_AUTRES = [
+    () => pick([AUTO_NOMBRES[0], AUTO_NOMBRES[0], AUTO_NOMBRES[9]])(),
     () => { // distributivité simple avec un facteur négatif devant
       const k = Math.random() < 0.8 ? T(pick([-2, -3, -4, -5, -6, -1])) : X1(pick([-1, -2, -3]), 'x');
       const B = premierPositif([X1(rndNZ(-6, 6), 'x'), T(rndNZ(-9, 9))]), dev = B.map((t) => mulT(k, t)), disp = kAvant(k) + par(B);
       return auto(autoExpr(exprQ(pick(NOMS), disp, dev, [{ m: disp }, { m: prodDisplay(k, B), c: 'On multiplie ' + fmtT(k, true) + ' par chaque terme.' }, { m: fmtL(dev) }],
         'Le facteur ' + fmtT(k, true) + ' est négatif : il change le signe de chaque terme de la parenthèse (règle des signes : ' + M + ' × ' + M + ' donne +).', ['x']), 'bb-simple', 'Développe et réduis :'), 'bb-simple', 'Calcul littéral');
     },
-    () => { // nom d'un solide
-      const noms = Object.keys(SOLIDES), bon = pick(noms), autres = shuffle(noms.filter((n) => n !== bon)).slice(0, 3);
-      return auto(qcmQ('Comment s’appelle ce <strong>solide</strong> ?</p>' + figureSolide(bon) + '<p class="txt">', [bon].concat(autres).map((n) => n.charAt(0).toUpperCase() + n.slice(1)), 0,
-        'Pavé droit et cube : 6 faces rectangulaires (carrées pour le cube). Cylindre : 2 disques. Cône : 1 disque et un sommet. Pyramide : des faces triangulaires qui se rejoignent au sommet. Prisme droit : 2 bases polygonales identiques.', [{ m: 'C’est ' + bon + '.' }]), 'bb-solide', 'Solides');
-    },
-    () => AUTO_GEOMETRIE[4](),
     () => pick([AUTO_NOMBRES[5], AUTO_NOMBRES[4], AUTO_NOMBRES[12], AUTO_NOMBRES[10]])(),
     () => pick([AUTO_FONCTIONS[0], AUTO_FONCTIONS[1], AUTO_FONCTIONS[2], AUTO_FONCTIONS[3], AUTO_FONCTIONS[6], () => auto(FCT_1[0](), 'bb-voc', 'Fonctions')])(),
-    () => pick([AUTO_LITTERAL[3], AUTO_GEOMETRIE[1], AUTO_GEOMETRIE[7], AUTO_GEOMETRIE[5], AUTO_NOMBRES[8], AUTO_NOMBRES[6], AUTO_LITTERAL[4]])()
+    () => pick([AUTO_LITTERAL[3], AUTO_GEOMETRIE[1], AUTO_GEOMETRIE[7], AUTO_GEOMETRIE[5], AUTO_NOMBRES[8], AUTO_NOMBRES[6], AUTO_LITTERAL[4]])(),
+    () => AUTO_NOMBRES[1]() /* addition ou soustraction de fractions */
   ];
-  const sujetAutomatismes = () => BB_AUTO.map((g, i) => qNum(g(), i + 1));
+  const sujetAutomatismes = () => shuffle(BB_AUTO_PRIO.concat(shuffle(BB_AUTO_AUTRES.slice()).slice(0, 3))).map((g, i) => qNum(g(), i + 1));
 
   /* ---------- Partie 2 : brevet d'entraînement ---------- */
   const lettreQ = (i) => 'abcdefgh'[i];
@@ -3422,7 +3429,7 @@
     debut: '2026-12-11', // les séries comptent pour le planning à partir de cette date
     themes: [
       { id: 'bb-automatismes', titre: 'Brevet blanc · Automatismes', classes: ['3e'], domaine: 'Brevet blanc', parties: true, sansPause: true, minutes: 20, noteSur: 6, bb: true,
-        resume: '10 questions en 20 minutes, sans calculatrice, comme la partie 1 du brevet.', consigne: 'Automatisme', clavier: '-',
+        resume: '8 questions en 20 minutes, sans calculatrice, comme la partie 1 du brevet blanc.', consigne: 'Automatisme', clavier: '-',
         niveaux: [{ nom: 'Partie 1 · Automatismes (20 min)', court: 'Partie 1', gen: () => null }], sujet: sujetAutomatismes },
       { id: 'bb-sujet', titre: 'Brevet blanc · Entraînement', classes: ['3e'], domaine: 'Brevet blanc', parties: true, noteSur: 14, bb: true,
         resume: '4 exercices de brevet : probabilités et Scratch, fonctions, Pythagore, arithmétique. Calculatrice autorisée.', consigne: 'Exercice', clavier: '-',
@@ -3431,7 +3438,7 @@
     // les étapes du planning : validées par 8/10 à la série indiquée (serie). Le tableur renvoie les meilleurs scores
     // de chaque élève à chaque connexion : le planning se retrouve donc sur n'importe quel appareil.
     etapes: [
-      { id: 'auto', nom: 'Automatismes', court: 'Auto.', lien: 'bb-automatismes', serie: 'bb-automatismes', tests: [['bb-automatismes', 1]], objectif: '8/10 à l’épreuve chronométrée' },
+      { id: 'auto', nom: 'Automatismes', court: 'Auto.', lien: 'bb-automatismes', serie: 'bb-automatismes', tests: [['bb-automatismes', 1]], objectif: '7/8 à l’épreuve chronométrée' },
       { id: 'fonctions', serie: 'bb-rev-fonctions', nom: 'Notion de fonction', court: 'Fonctions', lien: 'fonctions', tests: [['fonctions', 2], ['fonctions', 3]], objectif: '8/10 à la série de révision (niveaux ★★ et ★★★)' },
       { id: 'arith', serie: 'bb-rev-arith', nom: 'Arithmétique', court: 'Arithm.', lien: 'arithmetique', tests: [['arithmetique', 2], ['arithmetique', 3]], objectif: '8/10 à la série de révision (niveaux ★★ et ★★★)' },
       { id: 'proba', serie: 'bb-rev-proba', nom: 'Probabilités', court: 'Probas', lien: 'probabilites', tests: [['probabilites', 2], ['probabilites', 3]], objectif: '8/10 à la série de révision (niveaux ★★ et ★★★)' },
