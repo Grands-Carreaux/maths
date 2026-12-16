@@ -660,6 +660,16 @@ Cette mise à jour touche le **site** et le **script Google**.
 - **Script Google modifié** : conseils du prof pour la 6e et la 5e, étoiles calculées avec les règles douces pour les
   statistiques de classe, enregistrement du compagnon.
 
+### Question du jour, erreurs à revoir et Salle d'arcade
+
+- **Question du jour** (accueil) : une question à choix, du niveau de l'élève. Bonne réponse : +10 XP (ligne « bonus-qdj » dans
+  le tableur, qui ne compte pas comme une série). Une flamme 🔥 compte les jours d'école d'affilée (le week-end ne casse pas la série).
+- **Mes erreurs à revoir** (accueil) : chaque question ratée est gardée (30 au plus). « Revoir » lance une série avec ces questions ;
+  une erreur réussie deux jours différents sort de la liste.
+- **Salle d'arcade** (fichier `arcade.js`) : 4 jeux de calcul mental selon le niveau (Pluie de nombres, La Course des Carreaux,
+  Tir sur cible, Le Grand Saut), records personnels. 1 partie = 1 jeton ; on gagne 1 jeton par jour de connexion et 1 jeton
+  par série tentée. Jetons, série et erreurs sont gardés sur l'appareil de l'élève.
+
 ### Bouton « Aide » et parcours de révision du brevet blanc
 
 - **Bouton 💡 Aide** sur chaque question, partout sur le site (exerciseurs, automatismes, Expédition, révisions, 5 minutes chrono).

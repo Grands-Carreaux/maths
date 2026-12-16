@@ -298,6 +298,8 @@
   function route() {
     stopKeys(); arreterMinuteur();
     if (window.__jeuStop) window.__jeuStop();
+    if (window.ARCADE) window.ARCADE.arreter();
+    document.body.classList.remove('arcade-on');
     const h = decodeURIComponent(location.hash.slice(1));
     if (h === 'prof') vueProf();
     else if (h === 'jeu') { location.hash = 'exp'; } // ancien jeu « Au tableau ! » : remplacé par l'expédition
@@ -307,6 +309,9 @@
     else if (h === 'profil') vueProfil();
     else if (h === 'chrono') lancerChrono();
     else if (h === 'brevet-blanc') vueBrevetBlanc();
+    else if (h === 'arcade') vueArcade();
+    else if (h.startsWith('arcade-')) vueArcade(h.slice(7));
+    else if (h === 'erreurs') lancerErreurs();
     else if (h.startsWith('dom-')) vueDomaine(h.slice(4));
     else if (h.startsWith('ex-')) { const t = THEMES.find((x) => 'ex-' + x.id === h); t ? vueTheme(t) : vuePortail(); }
     else vuePortail();
@@ -321,6 +326,103 @@
   const URL_CLIO = 'https://revisions-hgemc.pages.dev/';
   const CARTE_CLIO = '<a class="card clio-carte" href="' + URL_CLIO + '" target="_blank" rel="noopener"><span class="clio-pastille" aria-hidden="true">HG</span>' +
     '<span class="jeu-txt"><strong>Révise aussi avec Clio</strong><span>Histoire-géographie et EMC, le site de ton professeur d’HG</span></span><span class="clio-fleche" aria-hidden="true">↗</span></a>';
+  /* =====================================================================
+     JETONS, QUESTION DU JOUR, MES ERREURS À REVOIR, SALLE D'ARCADE
+     (gardés sur l'appareil de l'élève ; la bonne réponse du jour envoie une ligne « bonus » de 10 XP au tableur)
+     ===================================================================== */
+  const cleJ = () => { const m = getMoi(); return m ? cleMoi(m) : 'anonyme'; };
+  const getJetons = () => store.get('jetons:' + cleJ(), { n: 0, d: '' });
+  function gagnerJeton(k) { if (!getMoi()) return; const j = getJetons(); j.n = Math.min(99, (j.n || 0) + k); store.set('jetons:' + cleJ(), j); }
+  function jetonConnexion() { const j = getJetons(), auj = jourLocal(); if (j.d !== auj) { j.d = auj; j.n = Math.min(99, (j.n || 0) + 1); store.set('jetons:' + cleJ(), j); } }
+  const dateDe = (s) => { const [a, m, j] = s.split('-').map(Number); return new Date(a, m - 1, j, 12); };
+  // la série ne se casse pas le week-end : on compte les jours d'école (lundi → vendredi) manqués entre deux réponses
+  const joursEcoleManques = (der, auj) => { let d = dateDe(der), n = 0; d.setDate(d.getDate() + 1); const fin = dateDe(auj); while (d < fin) { const w = d.getDay(); if (w !== 0 && w !== 6) n++; d.setDate(d.getDate() + 1); } return n; };
+  const getSerieJ = () => store.get('serieJ:' + cleJ(), { n: 0, der: '', jours: [], record: 0 });
+  const serieVivante = (S0) => (S0.der && (S0.der === jourLocal() || joursEcoleManques(S0.der, jourLocal()) === 0) ? S0.n : 0);
+  function questionDuJour(niveau) {
+    const k = 'qdj:' + cleJ(), st = store.get(k, null), auj = jourLocal();
+    if (st && st.jour === auj && st.niv === niveau && st.q) return st;
+    const pool = THEMES.filter((t) => t.classes.includes(niveau) && !/^exp-/.test(t.id));
+    let q = null;
+    for (let i = 0; i < 400 && !q && pool.length; i++) {
+      const t = pool[Math.floor(Math.random() * pool.length)], l = 1 + Math.floor(Math.random() * Math.min(2, t.niveaux.length)); let c;
+      try { c = t.niveaux[l - 1].gen(); } catch (e) { continue; }
+      if (c && c.type === 'choix' && c.etapes && c.etapes.length === 1 && c.etapes[0].options.length >= 2 && c.etapes[0].options.length <= 4 && !/<svg|<table|sb-script|sb-zone/.test(c.enonce) && c.enonce.length < 600) {
+        c.titreSrc = t.titre; if (!c.aideSrc && !/^[a-z0-9-]+:\d+:/.test(c.cat || '')) c.aideSrc = t.id + ':' + l; q = c; }
+    }
+    const nv = { jour: auj, niv: niveau, q, rep: null };
+    store.set(k, nv); return nv;
+  }
+  function carteQdj(niveau) {
+    const st = questionDuJour(niveau); if (!st.q) return '';
+    const q = st.q, E = q.etapes[0], fait = st.rep != null, juste = fait && st.rep === E.reponse, S0 = getSerieJ(), n = serieVivante(S0);
+    const lundi = dateDe(jourLocal()); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
+    const jours = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'].map((nom, i) => { const d = new Date(lundi); d.setDate(d.getDate() + i); const k = jourLocal(d), auj = k === jourLocal();
+      return '<span class="qj-jour' + (S0.jours.includes(k) ? ' ok' : '') + (auj ? ' auj' : '') + '"><i>' + (S0.jours.includes(k) ? (auj ? '🔥' : '✓') : auj ? '?' : '') + '</i>' + nom + '</span>'; }).join('');
+    return '<section class="card qdj"><div class="qdj-tete"><h2>☀️ Question du jour</h2><span class="flamme' + (fait ? ' allumee' : '') + '">🔥 ' + n + ' jour' + (n > 1 ? 's' : '') + '</span></div>' +
+      '<div class="qdj-enonce">' + q.enonce + '</div><div class="qdj-opts">' + E.options.map((o, i) => '<button class="qdj-opt' + (fait ? (i === E.reponse ? ' bon' : i === st.rep ? ' faux' : '') : '') + '" data-qdj="' + i + '"' + (fait ? ' disabled' : '') + '>' + o + '</button>').join('') + '</div>' +
+      (fait ? '<p class="qdj-retour ' + (juste ? 'ok' : 'ko') + '">' + (juste ? 'Bravo ! +10 XP' : 'Raté, la bonne réponse est en vert.') + (q.correction && q.correction.texte ? ' <span>' + q.correction.texte + '</span>' : '') + '</p>' : '') +
+      '<div class="qj-semaine">' + jours + '</div>' +
+      '<p class="qdj-info">' + (fait ? 'Reviens demain pour allumer la flamme ! ' : 'Réponds chaque jour d’école pour faire grandir ta série (le week-end ne la casse pas). ') + (S0.record > 1 ? 'Ton record : ' + S0.record + ' jours.' : '') + '</p></section>';
+  }
+  function repondreQdj(i, niveau) {
+    const k = 'qdj:' + cleJ(), st = questionDuJour(niveau); if (st.rep != null) return;
+    st.rep = i; store.set(k, st);
+    const auj = jourLocal(), S0 = getSerieJ();
+    if (S0.der !== auj) { S0.n = S0.der && joursEcoleManques(S0.der, auj) === 0 ? S0.n + 1 : 1; S0.der = auj; S0.jours = S0.jours.concat([auj]).slice(-14); S0.record = Math.max(S0.record || 0, S0.n); store.set('serieJ:' + cleJ(), S0); }
+    if (i === st.q.etapes[0].reponse) {
+      const moi = getMoi(), p = getProfil(moi); p.xp = (p.xp || 0) + 10; store.set('xp:' + cleMoi(moi), p);
+      if (C.urlScript) { const file = store.get('file', []); file.push({ id: 'bonusqdj-' + uid(), date: new Date().toISOString(), prenom: moi.prenom, classe: moi.classe, themeId: 'bonus-qdj', theme: 'Question du jour', niveau: 1, niveauNom: '+10 XP', score: 1, total: 2, duree: 0, detail: 'question du jour' }); store.set('file', file); envoyer(); }
+    }
+  }
+  // Mes erreurs à revoir : une question ratée est gardée ; elle sort de la liste quand elle est réussie deux jours différents
+  const cleE = () => 'erreurs:' + cleJ();
+  function noterErreur(q, t, lvl, juste) {
+    if (!getMoi() || (t.bb && t.sujet)) return;
+    const L = store.get(cleE(), []), auj = jourLocal();
+    if (t.id === 'erreurs') { const i = L.findIndex((e) => e.id === q._errId); if (i < 0) return; const e = L[i];
+      if (juste) { if (!e.ok.includes(auj)) e.ok.push(auj); if (e.ok.length >= 2) L.splice(i, 1); } else e.ok = [];
+      store.set(cleE(), L); return; }
+    if (juste) return;
+    let c; try { c = JSON.parse(JSON.stringify(q)); } catch (e) { return; }
+    if (L.some((e) => e.q.enonce === c.enonce)) return;
+    if (!c.aideSrc && !/^[a-z0-9-]+:\d+:/.test(c.cat || '') && t.cours) c.aideSrc = t.id + ':' + lvl;
+    const titre = String(t.nomCourt || t.titre || '').replace(/^(Expédition|Brevet blanc|Révision brevet blanc) · /, '');
+    L.push({ id: uid(), q: c, titre, d: auj, ok: [] });
+    while (L.length > 30) L.shift();
+    store.set(cleE(), L);
+  }
+  function themeErreurs() {
+    const L = store.get(cleE(), []);
+    return { id: 'erreurs', titre: 'Mes erreurs à revoir', classes: NIVEAUX, domaine: 'Nombres et calculs', consigne: 'À revoir', sansPause: true, parties: true, n: Math.min(10, L.length),
+      resume: 'Les questions que tu as ratées.', niveaux: [{ nom: 'Mes erreurs', gen: () => null }],
+      sujet: () => L.slice(0, 10).map((e) => Object.assign(JSON.parse(JSON.stringify(e.q)), { _errId: e.id, consigne: 'À revoir · ' + e.titre })) };
+  }
+  function lancerErreurs() { if (!getMoi() || !store.get(cleE(), []).length) { location.hash = ''; return; } demarrer(themeErreurs(), 1); }
+  function carteErreurs() {
+    const L = store.get(cleE(), []), parCh = {}; L.forEach((e) => { parCh[e.titre] = (parCh[e.titre] || 0) + 1; });
+    return '<section class="card err-carte' + (L.length ? '' : ' vide') + '"><span class="err-pile">' + (L.length || '✓') + '</span><span class="err-txt"><b>Mes erreurs à revoir</b><small>' +
+      (L.length ? (L.length > 1 ? L.length + ' questions ratées t’attendent' : '1 question ratée t’attend') + '. Une erreur réussie deux jours différents sort de la liste.' : 'Aucune erreur à revoir pour l’instant. Bravo !') + '</small>' +
+      (L.length ? '<span class="err-chips">' + Object.keys(parCh).slice(0, 4).map((k) => '<span>' + esc(k) + ' · ' + parCh[k] + '</span>').join('') + '</span>' : '') + '</span>' +
+      (L.length ? '<button class="btn btn-primary" id="go-err">Revoir</button>' : '') + '</section>';
+  }
+  const bandeauArcade = () => { const n = getJetons().n || 0; return '<a class="arc-bandeau" href="#arcade"><span class="arc-jetons">🪙 ' + n + ' jeton' + (n > 1 ? 's' : '') + '</span><b>🕹️ Salle d’arcade</b><small>1 jeton par jour de connexion + 1 jeton par série tentée. Viens battre ton record !</small></a>'; };
+  function afficherQuotidien(z, niveau) {
+    if (!z) return;
+    z.innerHTML = carteQdj(niveau) + carteErreurs() + bandeauArcade();
+    z.querySelectorAll('[data-qdj]').forEach((b) => b.onclick = () => { repondreQdj(+b.dataset.qdj, niveau); afficherQuotidien(z, niveau); });
+    const ge = z.querySelector('#go-err'); if (ge) ge.onclick = lancerErreurs;
+  }
+  function vueArcade(jeu) {
+    if (!getMoi() || !window.ARCADE) { location.hash = ''; return; }
+    document.body.classList.add('arcade-on');
+    let niveau = store.get('niveau', null); if (!NIVEAUX.includes(niveau)) niveau = niveauDeClasse(getMoi().classe) || '6e';
+    const ctx = { niveau, jetons: () => getJetons().n || 0, payer: () => { const j = getJetons(); if ((j.n || 0) < 1) return false; j.n--; store.set('jetons:' + cleJ(), j); return true; },
+      record: (id) => store.get('arcade:' + cleJ() + ':' + id, null), setRecord: (id, v) => store.set('arcade:' + cleJ() + ':' + id, v),
+      sons: () => store.get('arcade-son', true), setSons: (v) => store.set('arcade-son', v) };
+    if (jeu) window.ARCADE.lancer(app, jeu, ctx); else window.ARCADE.vueSalle(app, ctx);
+    window.scrollTo(0, 0);
+  }
   function vuePortail() {
     const moi = getMoi();
     let niveau = store.get('niveau', null);
@@ -332,7 +434,7 @@
       (moi ? '<section class="profil"><a href="#profil" class="av-lien" aria-label="Mon profil : avatar et album">' + avatar(getProfil(moi).xp, moi.prenom, getPrefs(moi)) + '</a>' +
         '<div class="profil-txt"><span>Bonjour</span><strong>' + esc(moi.prenom) + '</strong><span>' + esc(moi.classe) + '</span></div>' + htmlXP(getProfil(moi)) +
         '<div class="profil-btns"><a class="btn btn-ghost" href="#profil">Mon profil</a><button class="btn btn-ghost" id="chg">Modifier</button><button class="btn btn-ghost" id="changer">Changer d’élève</button></div></section>' : '') +
-      '<div id="identzone"></div>' +
+      '<div id="identzone"></div>' + '<div id="quotidien"></div>' +
       '<nav class="niveaux" aria-label="Niveau"><span class="niv-label">Ton niveau</span>' +
       NIVEAUX.map((n) => '<button class="niv" data-n="' + n + '" aria-pressed="' + (n === niveau) + '">' + n + '</button>').join('') +
       '</nav><div id="statszone">' + (niveau ? htmlStatsClasses(niveau) : '') + '</div><div id="conszone">' + (niveau ? htmlConseils(niveau) : '') + '</div><div id="jeuzone"></div><div id="grid"></div>' + CARTE_CLIO +
@@ -352,6 +454,7 @@
     if (chg) chg.onclick = () => { iz.innerHTML = ''; iz.appendChild(formIdent(vuePortail)); iz.querySelector('input').focus(); };
 
     app.querySelectorAll('.niv').forEach((b) => b.onclick = () => { store.set('niveau', b.dataset.n); vuePortail(); });
+    if (moi && niveau) { jetonConnexion(); afficherQuotidien(app.querySelector('#quotidien'), niveau); }
     if (moi) app.querySelector('#jeuzone').innerHTML = (niveau ? (bandeauExpVisible(niveau) ? '' : carteExp(niveau)) + carteChrono() + carteBrevet(niveau) + carteCiel(niveau) : '');
     brancherXP(app);
     chargerAccueil(() => { majProfilAffiche(); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const ec = app.querySelector('.exp-carte'); if (ec && niveau) ec.outerHTML = carteExp(niveau); const eb = app.querySelector('.exp-bandeau'); if (eb && niveau) eb.outerHTML = bandeauExp(niveau); });
@@ -711,7 +814,7 @@
   }
   // Aide : le rappel de cours qui correspond à la question affichée (pas pendant les épreuves notées du brevet blanc)
   const aideHTML = () => (window.AIDE_DE && S && S.q ? window.AIDE_DE(S.q, S.t, S.lvl) : null);
-  const aideDispo = () => !!S && !S.t.sujet && !!(aideHTML() || S.t.cours);
+  const aideDispo = () => !!S && !(S.t.bb && S.t.sujet) && !!(aideHTML() || S.t.cours);
   function ouvrirCours(auto) {
     const t = S.t, z = document.createElement('div');
     z.className = 'cours-pop'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-labelledby', 'cours-titre');
@@ -1167,6 +1270,7 @@
     else {
       if (juste) { S.score++; S.serie++; S.meilleureSerie = Math.max(S.meilleureSerie, S.serie); } else S.serie = 0;
       S.hist.push({ enonce: S.q.enonce, att: reponseHTML(S.q), juste, ex: S.q.ex, aide: !!S.aideQ }); S.aideQ = false;
+      noterErreur(S.q, S.t, S.lvl, juste);
       S.erreursSuite = juste ? 0 : (S.erreursSuite || 0) + 1;
       if (S.erreursSuite >= 2 && !S.coursMontre && aideDispo()) S.coursAFaire = true; // rappel affiché avant la question suivante
     }
@@ -1248,7 +1352,7 @@
       const p0 = getProfil(moiB), auj = jourLocal(), hier = jourLocal(new Date(Date.now() - 864e5));
       const p1 = { xp: p0.xp + gain, jours: p0.d === auj ? p0.jours || 1 : p0.d === hier ? (p0.jours || 0) + 1 : 1, d: auj, sem: Object.assign({}, p0.sem) };
       const semValidee = compterSemaine(p1.sem, Date.now());
-      store.set('xp:' + cleMoi(moiB), p1);
+      store.set('xp:' + cleMoi(moiB), p1); gagnerJeton(1);
       const r0 = rangDe(p0.xp), r1 = rangDe(p1.xp);
       xpTxt = '<div class="card gain-xp' + (r1 > r0 ? ' monte' : '') + '"><strong>+' + gain + ' XP</strong>' +
         (r1 > r0 ? '<span>Nouveau niveau ' + (r1 + 1) + ' : <b>' + esc(RANGS[r1].nom) + '</b> ! Ton avatar gagne un côté.</span><span class="anecdote">' + esc(RANGS[r1].txt) + '</span>'
@@ -2052,7 +2156,7 @@
     if (moi) {
       const p0 = getProfil(moi), auj = jourLocal(), hier = jourLocal(new Date(Date.now() - 864e5));
       const p1 = { xp: p0.xp + gain, jours: p0.d === auj ? p0.jours || 1 : p0.d === hier ? (p0.jours || 0) + 1 : 1, d: auj, sem: Object.assign({}, p0.sem) };
-      semV = compterSemaine(p1.sem, Date.now()); store.set('xp:' + cleMoi(moi), p1);
+      semV = compterSemaine(p1.sem, Date.now()); store.set('xp:' + cleMoi(moi), p1); gagnerJeton(1);
     }
     const file = store.get('file', []), envoi = !!C.urlScript && !!moi;
     if (envoi) file.push({ id: uid(), date: new Date().toISOString(), prenom: moi.prenom, classe: moi.classe, themeId: t.id, theme: t.titre, niveau: S.lvl, niveauNom: t.niveaux[S.lvl - 1].nom,
