@@ -674,7 +674,7 @@ Cette mise à jour touche le **site** et le **script Google**.
 - **Mes erreurs à revoir** (accueil) : chaque question ratée est gardée (30 au plus). « Revoir » lance une série avec ces questions ;
   une erreur réussie deux jours différents sort de la liste.
 - **Salle d'arcade** (fichier `arcade.js`) : 4 jeux de calcul mental selon le niveau (Pluie de nombres, La Course des Carreaux,
-  Tir sur cible, Le Grand Saut), records personnels. 1 partie = 1 jeton ; on gagne 1 jeton par jour de connexion et 1 jeton
+  Tir sur cible, Le Grand Saut), records personnels. 1 partie = 1 jeton ; on gagne 2 jetons par jour de connexion et 1 jeton
   par série tentée.
 - **Tout suit l'élève d'un appareil à l'autre** (prénom + classe, onglet Profils du tableur, colonne Progression) : le solde de
   jetons (le script compte les jours de connexion, les séries reçues et les parties jouées), la série de la question du jour

@@ -344,24 +344,26 @@
   const getJetonsLocal = () => store.get('jetons:' + cleJ(), { n: 0, d: '' });
   function soldeJetons() {
     const m = getMoi(); if (!m) return 0;
-    if (!C.urlScript) return getJetonsLocal().n || 0;
-    const srv = store.get('jtSrv:' + cleMoi(m), { n: 0, der: '' }); let n = srv.n || 0, cx = false;
+    const srv = store.get('jtSrv:' + cleMoi(m), null);
+    if (!C.urlScript || !srv) return getJetonsLocal().n || 0; // pas de tableur, ou script pas encore à jour : compteur de l'appareil
+    let n = srv.n || 0, cx = false;
     store.get('file', []).filter((x) => cleMoi(x) === cleMoi(m)).forEach((x) => {
-      if (x.action === 'etat') { if (x.cx && x.cxJour !== srv.der && !cx) { n++; cx = true; } if (x.dep) n -= x.dep; }
+      if (x.action === 'etat') { if (x.cx && x.cxJour !== srv.der && !cx) { n += 2; cx = true; } if (x.dep) n -= x.dep; }
       else if (x.themeId && !/^bonus-/.test(x.themeId)) n++;
     });
     return Math.max(0, n);
   }
   const getJetons = () => ({ n: soldeJetons() });
-  function gagnerJeton(k) { if (!getMoi() || C.urlScript) return; const j = getJetonsLocal(); j.n = Math.min(99, (j.n || 0) + k); store.set('jetons:' + cleJ(), j); }
+  function gagnerJeton(k) { if (!getMoi()) return; const j = getJetonsLocal(); j.n = Math.min(99, (j.n || 0) + k); store.set('jetons:' + cleJ(), j); }
   function jetonConnexion() {
     const auj = jourISO();
-    if (!C.urlScript) { const j = getJetonsLocal(); if (j.d !== auj) { j.d = auj; j.n = Math.min(99, (j.n || 0) + 1); store.set('jetons:' + cleJ(), j); } return; }
-    if (store.get('cxDer:' + cleJ(), '') !== auj) { store.set('cxDer:' + cleJ(), auj); envoyerEtat({ cx: true, cxJour: auj }); }
+    const j = getJetonsLocal(); if (j.d !== auj) { j.d = auj; j.n = Math.min(99, (j.n || 0) + 2); store.set('jetons:' + cleJ(), j); } // 2 jetons par jour
+    if (C.urlScript && store.get('cxDer:' + cleJ(), '') !== auj) { store.set('cxDer:' + cleJ(), auj); envoyerEtat({ cx: true, cxJour: auj }); }
   }
   function depenserJeton() {
     if (soldeJetons() < 1) return false;
-    if (!C.urlScript) { const j = getJetonsLocal(); j.n--; store.set('jetons:' + cleJ(), j); } else envoyerEtat({ dep: 1 });
+    const j = getJetonsLocal(); j.n = Math.max(0, (j.n || 0) - 1); store.set('jetons:' + cleJ(), j);
+    if (C.urlScript) envoyerEtat({ dep: 1 });
     return true;
   }
   // fin d'une série : jeton (mode démonstration) et envoi des 2 dernières erreurs au tableur si la liste a changé
@@ -445,7 +447,7 @@
       (L.length ? '<span class="err-chips">' + Object.keys(parCh).slice(0, 4).map((k) => '<span>' + esc(k) + ' · ' + parCh[k] + '</span>').join('') + '</span>' : '') + '</span>' +
       (L.length ? '<button class="btn btn-primary" id="go-err">Revoir</button>' : '') + '</section>';
   }
-  const bandeauArcade = () => { const n = getJetons().n || 0; return '<a class="arc-bandeau" href="#arcade"><span class="arc-jetons">🪙 ' + n + ' jeton' + (n > 1 ? 's' : '') + '</span><b>🕹️ Salle d’arcade</b><small>1 jeton par jour de connexion + 1 jeton par série tentée. Viens battre ton record !</small></a>'; };
+  const bandeauArcade = () => { const n = getJetons().n || 0; return '<a class="arc-bandeau" href="#arcade"><span class="arc-jetons">🪙 ' + n + ' jeton' + (n > 1 ? 's' : '') + '</span><b>🕹️ Salle d’arcade</b><small>2 jetons par jour de connexion + 1 jeton par série tentée. Viens battre ton record !</small></a>'; };
   function afficherQuotidien(z, niveau) {
     if (!z) return;
     z.innerHTML = carteQdj(niveau) + carteErreurs();

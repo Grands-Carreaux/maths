@@ -68,7 +68,7 @@
     const j = ctx.jetons();
     app.innerHTML = '<div class="arcade-page"><div class="arc-haut"><a class="arc-retour" href="#">← Accueil</a><button class="arc-son" id="arc-son" type="button">' + (ctx.sons() ? '🔊' : '🔇') + '</button></div>' +
       '<h1 class="titre-neon">SALLE D’ARCADE</h1><p class="sous-neon">🪙 <b>' + j + '</b> jeton' + (j > 1 ? 's' : '') + ' · 1 partie = 1 jeton</p>' +
-      '<p class="arc-aide">Tu gagnes 1 jeton par jour de connexion et 1 jeton par série tentée (exercices ou mission de l’Expédition).</p>' +
+      '<p class="arc-aide">Tu gagnes 2 jetons par jour de connexion et 1 jeton par série tentée (exercices ou mission de l’Expédition).</p>' +
       JEUX.map((g) => { const r = ctx.record(g.id); return '<button class="borne" style="--c:' + g.c + '" data-jeu="' + g.id + '"><span class="ico">' + g.ico + '</span><span class="borne-txt"><b>' + g.nom + '</b><small>' + g.txt + '</small><span class="rec">' + (r != null ? g.rec(r) : 'Pas encore de record') + '</span></span></button>'; }).join('') +
       '<p class="arc-niv">Questions de calcul mental de <b>' + ctx.niveau + '</b></p></div>';
     app.querySelector('#arc-son').onclick = () => { ctx.setSons(!ctx.sons()); vueSalle(app, ctx); };
