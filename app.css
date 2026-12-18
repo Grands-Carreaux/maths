@@ -193,7 +193,7 @@ a { color: var(--blue); }
 .frac .ph { color: var(--line-strong); }
 
 .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.key {
+.key { color: var(--ink);
   min-height: 56px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
   font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 1px 0 var(--border);
   touch-action: manipulation; user-select: none; -webkit-user-select: none;
@@ -1321,9 +1321,9 @@ body.arcade-on .pied-fam { display: none; }
 .nom-v.moi { color: #fff; top: auto; bottom: 6px; }
 .qcourse { padding: 0 14px; text-align: center; }
 .qcourse .q { font: 900 26px var(--f-head); margin: 6px 0 12px; }
-.choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.choix button, .plateforme { border-radius: 14px; padding: 14px 8px; font: 900 20px var(--f-head); background: rgba(255,255,255,.07); color: #fff; border: 2px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 50%, transparent); cursor: pointer; }
-.choix button.faux, .plateforme.faux { background: #f72585; }
+.qcourse .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qcourse .choix button, .plateforme { border-radius: 14px; padding: 14px 8px; font: 900 20px var(--f-head); background: rgba(255,255,255,.07); color: #fff; border: 2px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 50%, transparent); cursor: pointer; }
+.qcourse .choix button.faux, .plateforme.faux { background: #f72585; }
 .cible { position: absolute; left: 0; top: 0; width: 68px; height: 68px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; color: #fff; font: 900 17px var(--f-head); will-change: transform;
   background: radial-gradient(circle, #0d0c26 0 34%, var(--c) 35% 45%, #0d0c26 46% 60%, var(--c) 61% 70%, #0d0c26 71%); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 70%, transparent); }
 .cible span { background: #0d0c26; border-radius: 8px; padding: 1px 4px; }

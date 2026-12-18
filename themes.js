@@ -240,6 +240,14 @@
   const L2 = (c) => fmtC(c * c, 10000);          // carré d'une longueur en centièmes
   const UNITES_L = ['cm', 'cm', 'cm', 'm', 'mm'];
 
+  // Étiquette de longueur : perpendiculaire au côté, vers l'extérieur, décalée selon la taille du texte (jamais sur le segment).
+  const etiqCote = (P1, P2, G, t, fs) => {
+    const m = [(P1[0] + P2[0]) / 2, (P1[1] + P2[1]) / 2]; let nx = -(P2[1] - P1[1]), ny = P2[0] - P1[0]; const dn = Math.hypot(nx, ny) || 1; nx /= dn; ny /= dn;
+    if ((m[0] - G[0]) * nx + (m[1] - G[1]) * ny < 0) { nx = -nx; ny = -ny; }
+    const w = String(t).replace(/<[^>]*>/g, '').length * fs * 0.6, h = fs * 0.8, d = 6 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
+    return [m[0] + nx * d, m[1] + ny * d + fs * 0.35];
+  };
+
   // Figure : triangle rectangle tourné au hasard, codage de l'angle droit, longueurs connues et « ? » pour la longueur cherchée.
   function figureTriangle(droit, etiquettes) {
     const autres = SOMMETS.filter((s) => s !== droit), [P1, P2] = Math.random() < 0.5 ? autres : autres.slice().reverse();
@@ -248,7 +256,7 @@
     const th = Math.random() * Math.PI * 2, a = 1, b = r;
     const pts = { [droit]: [0, 0], [P1]: [a * Math.cos(th), a * Math.sin(th)], [P2]: [-b * Math.sin(th), b * Math.cos(th)] };
     const xs = Object.values(pts).map((p) => p[0]), ys = Object.values(pts).map((p) => p[1]);
-    const Wf = 260, Hf = 170, pad = 34, sx = (Wf - 2 * pad) / (Math.max(...xs) - Math.min(...xs) || 1), sy = (Hf - 2 * pad) / (Math.max(...ys) - Math.min(...ys) || 1), s = Math.min(sx, sy);
+    const Wf = 300, Hf = 190, pad = 40, sx = (Wf - 2 * pad - 24) / (Math.max(...xs) - Math.min(...xs) || 1), sy = (Hf - 2 * pad) / (Math.max(...ys) - Math.min(...ys) || 1), s = Math.min(sx, sy);
     const ox = (Wf - (Math.max(...xs) - Math.min(...xs)) * s) / 2 - Math.min(...xs) * s, oy = (Hf - (Math.max(...ys) - Math.min(...ys)) * s) / 2 - Math.min(...ys) * s;
     const P = {}; for (const k in pts) P[k] = [pts[k][0] * s + ox, pts[k][1] * s + oy];
     const G = [(P.A[0] + P.B[0] + P.C[0]) / 3, (P.A[1] + P.B[1] + P.C[1]) / 3];
@@ -263,8 +271,8 @@
     SOMMETS.forEach((k) => { const [x, y] = dehors(P[k][0], P[k][1], 14); svg += '<text x="' + x.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" class="fig-sommet">' + k + '</text>'; });
     [['A', 'B'], ['A', 'C'], ['B', 'C']].forEach(([p, q]) => {
       const t = etiquettes.txt[p + q]; if (!t) return;
-      const m = [(P[p][0] + P[q][0]) / 2, (P[p][1] + P[q][1]) / 2], [x, y] = dehors(m[0], m[1], 15);
-      svg += '<text x="' + x.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" class="fig-long' + (t === '?' ? ' fig-inc' : '') + '">' + t + '</text>';
+      const [x, y] = etiqCote(P[p], P[q], G, t, t === '?' ? 17 : 13);
+      svg += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" class="fig-long' + (t === '?' ? ' fig-inc' : '') + '">' + t + '</text>';
     });
     return svg + '</svg>';
   }
@@ -1766,7 +1774,7 @@
     const r = Math.max(0.6, Math.min(1.7, opp / adj)), th = Math.random() * Math.PI * 2; // figure à main levée : pas de triangle trop étroit
     const pts = { R: [0, 0], V: [Math.cos(th), Math.sin(th)], W: [-r * Math.sin(th), r * Math.cos(th)] };
     const xs = Object.values(pts).map((p) => p[0]), ys = Object.values(pts).map((p) => p[1]), Wf = 300, Hf = 210, pad = 46;
-    const sc = Math.min((Wf - 2 * pad) / (Math.max(...xs) - Math.min(...xs) || 1), (Hf - 2 * pad) / (Math.max(...ys) - Math.min(...ys) || 1));
+    const sc = Math.min((Wf - 2 * pad - 30) / (Math.max(...xs) - Math.min(...xs) || 1), (Hf - 2 * pad) / (Math.max(...ys) - Math.min(...ys) || 1));
     const ox = (Wf - (Math.max(...xs) - Math.min(...xs)) * sc) / 2 - Math.min(...xs) * sc, oy = (Hf - (Math.max(...ys) - Math.min(...ys)) * sc) / 2 - Math.min(...ys) * sc;
     const P = {}; for (const k in pts) P[k] = [pts[k][0] * sc + ox, pts[k][1] * sc + oy];
     const G = [(P.R[0] + P.V[0] + P.W[0]) / 3, (P.R[1] + P.V[1] + P.W[1]) / 3];
@@ -1780,11 +1788,10 @@
     const a1 = u('V', 'R'), a2 = u('V', 'W'), ra = 24, d1 = [P.V[0] + a1[0] * ra, P.V[1] + a1[1] * ra], d2 = [P.V[0] + a2[0] * ra, P.V[1] + a2[1] * ra];
     const sweep = (a1[0] * a2[1] - a1[1] * a2[0]) > 0 ? 1 : 0;
     svg += '<path d="M' + f(d1) + ' A' + ra + ' ' + ra + ' 0 0 ' + sweep + ' ' + f(d2) + '" class="fig-arc"/>';
-    if (lab.angle) { const b = [(a1[0] + a2[0]), (a1[1] + a2[1])], m = Math.hypot(...b) || 1, t = [P.V[0] + b[0] / m * 50, P.V[1] + b[1] / m * 50]; svg += '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" text-anchor="middle" class="fig-long' + (lab.angle === '?' ? ' fig-inc' : '') + '">' + lab.angle + '</text>'; }
+    if (lab.angle) { const b = [(a1[0] + a2[0]), (a1[1] + a2[1])], m = Math.hypot(...b) || 1, t = [P.V[0] + b[0] / m * 50, P.V[1] + b[1] / m * 50]; svg += '<text data-ang="1" x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" text-anchor="middle" class="fig-long' + (lab.angle === '?' ? ' fig-inc' : '') + '">' + lab.angle + '</text>'; }
     ['R', 'V', 'W'].forEach((k) => { const [x, y] = dehors(P[k][0], P[k][1], 14); svg += '<text x="' + x.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="middle" class="fig-sommet">' + n[k] + '</text>'; });
-    [['R', 'V', lab.adj], ['R', 'W', lab.opp], ['V', 'W', lab.hyp]].forEach(([p, q, t]) => { if (!t) return; const m = [(P[p][0] + P[q][0]) / 2, (P[p][1] + P[q][1]) / 2], dx = -(P[q][1] - P[p][1]), dy = P[q][0] - P[p][0], dn = Math.hypot(dx, dy) || 1;
-      const sgn = ((m[0] - G[0]) * dx + (m[1] - G[1]) * dy) >= 0 ? 1 : -1, x = m[0] + sgn * dx / dn * 18, y = m[1] + sgn * dy / dn * 18; // perpendiculaire au côté, vers l'extérieur
-      svg += '<text x="' + x.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="middle" class="fig-long' + (t === '?' ? ' fig-inc' : '') + '">' + t + '</text>'; });
+    [['R', 'V', lab.adj], ['R', 'W', lab.opp], ['V', 'W', lab.hyp]].forEach(([p, q, t]) => { if (!t) return; const [x, y] = etiqCote(P[p], P[q], G, t, t === '?' ? 17 : 13);
+      svg += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" class="fig-long' + (t === '?' ? ' fig-inc' : '') + '">' + t + '</text>'; });
     return svg + '</svg>';
   }
   const nomsTrigo = () => { const L = shuffle(pick(NOMS_TRIGO).slice()); return { R: L[0], V: L[1], W: L[2] }; };
