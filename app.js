@@ -1447,7 +1447,12 @@
     let bbSuiv = null;
     if (t.bb && !t.sujet) {
       const mB = /^bb-e-(.+)-(\d)$/.exec(t.id);
-      if (mB) { const k = +mB[2], tn = themeParId('bb-e-' + mB[1] + '-' + (k + 1)); bbSuiv = { etoiles: '★'.repeat(k), txt: tn ? 'Passer à la série ' + '★'.repeat(k + 1) : 'Retour à l’étape', t: tn, l: 1 }; }
+      if (mB) { const k = +mB[2], tn = themeParId('bb-e-' + mB[1] + '-' + (k + 1)); bbSuiv = { etoiles: '★'.repeat(k), txt: tn ? 'Passer à la série ' + '★'.repeat(k + 1) : 'Retour au brevet blanc', t: tn, l: 1 };
+        if (!tn) { // dernière série (★★★) : si les 3 niveaux sont réussis, on propose de valider le chapitre (8/10 à la série finale)
+          const et = BB && BB.etapes.find((e) => e.etoiles.some((x) => x.id === t.id));
+          if (et && et.etoiles.every(etoileOk)) Object.assign(bbSuiv, { txt: 'Valider le chapitre', t: themeParId(et.serie), valider: true });
+          else if (p >= 0.6) bbSuiv.manque = et ? et.etoiles.filter((x) => !etoileOk(x)).map((x) => '★'.repeat(x.k)).join(' et ') : '';
+        } }
       else if (t.niveaux.length > 1) bbSuiv = { etoiles: 'de ce niveau', txt: t.niveaux[lvl] ? 'Passer au niveau suivant' : 'Retour au brevet blanc', t: t.niveaux[lvl] ? t : null, l: lvl + 1 };
     }
     const recap = S.hist.map((h, i) => '<li><span class="n">' + (i + 1) + '.</span><span>' + h.enonce + '</span><span class="' + (h.juste ? 'ok">✓' : 'ko">✗ ' + (h.nonTraitee ? '(non traitée) ' : '') + h.att) + '</span></li>').join('');
@@ -1460,9 +1465,12 @@
       xpTxt + (S.ratt && S.ratt.n ? '<p class="ratt-bilan">Rattrapages : ' + S.ratt.ok + ' réussi' + (S.ratt.ok > 1 ? 's' : '') + ' sur ' + S.ratt.n + '</p>' : '') +
       '<p class="send" id="send">' + (C.urlScript ? 'Envoi du résultat à ton professeur…' : 'Mode démonstration : le résultat n’est pas envoyé.') + '</p>' +
       (t.bb ? '' : carteExpBilan()) +
-      (bbSuiv ? '<p class="bb-fin-conseil">' + (p < 0.6 ? 'Moins de 6/10 : refais une série de même niveau avant de passer à la suivante.' : 'Au moins 6/10 : tu peux passer à la série suivante, ou refaire celle-ci pour progresser encore.') + '</p>' +
+      (bbSuiv && bbSuiv.valider ? '<p class="bb-fin-conseil">' + (p < 0.6 ? 'Moins de 6/10 : refais une série ★★★ pour bien t’entraîner.' : '🎉 Les 3 niveaux sont réussis ! Valide maintenant le chapitre : il faut au moins 8/10 à la série finale.') + '</p>' +
+        '<div class="btn-row"><button class="btn' + (p < 0.6 ? ' btn-primary' : '') + '" id="again">Refaire une série ' + bbSuiv.etoiles + '</button></div>' +
+        '<div class="btn-row"><button class="btn bb-valider' + (p < 0.6 ? '' : ' btn-primary') + '" id="bb-suiv">✔ Valider le chapitre</button>' :
+      bbSuiv ? '<p class="bb-fin-conseil">' + (p < 0.6 ? 'Moins de 6/10 : refais une série de même niveau avant de passer à la suivante.' : bbSuiv.manque ? 'Bravo ! Pour valider le chapitre, réussis aussi la série ' + bbSuiv.manque + '.' : 'Au moins 6/10 : tu peux passer à la série suivante, ou refaire celle-ci pour progresser encore.') + '</p>' +
         '<div class="btn-row"><button class="btn' + (p < 0.6 ? ' btn-primary' : '') + '" id="again">Refaire une série ' + bbSuiv.etoiles + '</button>' +
-        '<button class="btn' + (p < 0.6 ? '' : ' btn-primary') + '" id="bb-suiv">' + esc(bbSuiv.txt) + '</button>' :
+        (bbSuiv.t ? '<button class="btn' + (p < 0.6 ? '' : ' btn-primary') + '" id="bb-suiv">' + esc(bbSuiv.txt) + '</button>' : '') :
       '<div class="btn-row">' +
       (p >= 0.8 && lvl < 3 && t.niveaux[lvl] ? '<button class="btn btn-primary" id="up">Passer au niveau ' + '★'.repeat(lvl + 1) + '</button>' : '') +
       '<button class="btn ' + (p >= 0.8 && lvl < 3 && t.niveaux[lvl] ? '' : 'btn-primary') + '" id="again">' + (t.sujet ? 'Nouveau sujet' : 'Nouvelle série') + '</button>') +
@@ -1476,7 +1484,7 @@
     const up = app.querySelector('#up');
     if (up) up.onclick = () => demarrer(t, lvl + 1);
     const bs = app.querySelector('#bb-suiv');
-    if (bs) bs.onclick = () => { if (bbSuiv.t) { const e = lireEnCours(bbSuiv.t); if (e && bbSuiv.l === 1 && bbSuiv.t !== t) reprendre(bbSuiv.t, e); else demarrer(bbSuiv.t, bbSuiv.l); } else { location.hash = '#brevet-blanc'; vueBrevetBlanc(); } };
+    if (bs) bs.onclick = () => { if (bbSuiv.t) { const e = bbSuiv.t.sansPause ? null : lireEnCours(bbSuiv.t); if (e && bbSuiv.l === 1 && bbSuiv.t !== t) reprendre(bbSuiv.t, e); else demarrer(bbSuiv.t, bbSuiv.l); } else { location.hash = '#brevet-blanc'; vueBrevetBlanc(); } };
     if (C.urlScript) {
       const file = store.get('file', []);
       file.push(res);

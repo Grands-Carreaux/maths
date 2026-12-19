@@ -1374,3 +1374,9 @@ body.arcade-on .pied-fam { display: none; }
 .bb-fin-conseil { margin: 4px 0 0; font-weight: 600; color: var(--muted); text-align: center; }
 .rac { white-space: nowrap; }
 .rac-in { border-top: 1.5px solid currentColor; padding: 0 2px 0 1px; margin-left: 1px; }
+.pyr { display: grid; gap: 4px; justify-items: center; margin: 8px 0; }
+.pyr > div { display: flex; gap: 4px; }
+.pyr-c { min-width: 52px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--surface); font-weight: 700; padding: 0 4px; }
+.pyr-q { color: var(--margin); font-size: 20px; }
+ul.prog9 { font-size: 16px; line-height: 1.4; margin: 4px 0 8px; padding: 6px 10px 6px 28px; background: var(--paper); border-left: 4px solid var(--blue); border-radius: 6px; font-weight: 600; }
+ul.prog9 li { margin: 2px 0; }
