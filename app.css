@@ -1361,3 +1361,13 @@ body.arcade-on .pied-fam { display: none; }
 .vit-go { margin-top: auto; align-self: flex-start; background: #ffd166; color: #073b4c; font: 900 16px var(--f-head); padding: 8px 16px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.2); position: relative; }
 .vit-arc .vit-go { background: #f72585; color: #fff; box-shadow: 0 0 14px rgba(247,37,133,.7); }
 .vit-arc .arc-jetons { top: 12px; }
+
+/* Statistiques 4e : diagramme circulaire et feuille de calcul */
+.st-camv { font: 700 13px var(--f-body); fill: #22223b; }
+.st-camn { font: 600 12px var(--f-body); fill: currentColor; }
+.tab-defile { overflow-x: auto; max-width: 100%; margin-right: -8px; }
+.tab-proba.tab-tableur { width: auto; table-layout: auto; font-size: 13px; }
+.tab-proba.tab-tableur th, .tab-proba.tab-tableur td { padding: 3px 2px; white-space: nowrap; overflow-wrap: normal; font-size: 12px; min-width: 20px; }
+.tab-proba.tab-tableur th { background: var(--line-strong); color: var(--ink); font-weight: 600; font-size: 11px; }
+.tab-proba.tab-tableur tr > :first-child { width: auto; text-align: center; padding-left: 4px; }
+.tab-proba.tab-tableur td:nth-child(2) { white-space: normal; min-width: 52px; max-width: 60px; font-size: 10px; line-height: 1.15; text-align: left; }
