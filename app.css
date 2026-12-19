@@ -1371,3 +1371,6 @@ body.arcade-on .pied-fam { display: none; }
 .tab-proba.tab-tableur th { background: var(--line-strong); color: var(--ink); font-weight: 600; font-size: 11px; }
 .tab-proba.tab-tableur tr > :first-child { width: auto; text-align: center; padding-left: 4px; }
 .tab-proba.tab-tableur td:nth-child(2) { white-space: normal; min-width: 52px; max-width: 60px; font-size: 10px; line-height: 1.15; text-align: left; }
+.bb-fin-conseil { margin: 4px 0 0; font-weight: 600; color: var(--muted); text-align: center; }
+.rac { white-space: nowrap; }
+.rac-in { border-top: 1.5px solid currentColor; padding: 0 2px 0 1px; margin-left: 1px; }
