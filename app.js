@@ -701,6 +701,23 @@
     if (rep) rep.onclick = () => reprendre(ts, enCours);
     window.scrollTo(0, 0);
   }
+  // Espace prof : qui joue à la salle d'arcade (parties jouées et jeux essayés, sans les scores)
+  function tableauArcade() {
+    const J = window.ARCADE.JEUX, nomJeu = (id) => { const g = J.find((x) => id === x.id || id.indexOf(x.id) === 0); return g ? g.nom : id; };
+    const tous = Object.keys(profilsProf).map((cle) => { const pf = profilsProf[cle]; return pf[4] ? { cle, prenom: pf[4], classe: pf[5], parties: pf[2] || 0, jeux: pf[3] || [] } : null; }).filter(Boolean);
+    const R = tous.filter((e) => (!F.classe || e.classe === F.classe) && (!F.q || e.prenom.toLowerCase().includes(F.q)));
+    if (Object.keys(profilsProf).length && !tous.length) return '<div class="card empty">Pour voir l’arcade, mets à jour le script Google (Code.gs) et redéploie-le (nouvelle version) : les parties jouées n’y sont pas encore envoyées.</div>';
+    const ta = TRI.arcade, vA = { prenom: (e) => e.prenom, classe: (e) => e.classe, parties: (e) => e.parties, jeux: (e) => e.jeux.length };
+    const nomC = (a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr');
+    R.sort((a, b) => { const x = vA[ta.col](a), y = vA[ta.col](b), r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true }); return r * ta.sens || nomC(a, b); });
+    const thA = (id, titre) => '<th><button class="tri' + (ta.col === id ? ' actif' : '') + '" data-triar="' + id + '">' + titre + (ta.col === id ? (ta.sens > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
+    const joueurs = R.filter((e) => e.parties || e.jeux.length), total = R.reduce((a, e) => a + e.parties, 0);
+    return '<p class="jeu-note">Qui joue à la salle d’arcade : parties jouées (1 jeton = 1 partie) et jeux essayés. Les scores ne sont pas affichés. Les filtres Classe et Élève s’appliquent.</p>' +
+      '<div class="kpis"><div class="card kpi"><b>' + joueurs.length + '</b><span>élèves qui ont joué</span></div><div class="card kpi"><b>' + total + '</b><span>parties jouées</span></div><div class="card kpi"><b>' + R.length + '</b><span>élèves inscrits</span></div></div>' +
+      (R.length ? '<div class="card tablewrap"><table><thead><tr>' + thA('prenom', 'Élève') + thA('classe', 'Classe') + thA('parties', 'Parties jouées') + thA('jeux', 'Jeux essayés') + '</tr></thead><tbody>' +
+        R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td><td class="num">' + (e.parties || '—') + '</td><td>' + (e.jeux.length ? e.jeux.map((j) => esc(nomJeu(j))).join(' · ') : '—') + '</td></tr>').join('') + '</tbody></table></div>'
+        : '<div class="card empty">Aucun élève pour ces filtres.</div>');
+  }
   // Espace prof : suivi des révisions des élèves de 3e
   function tableauBrevetBlanc() {
     const deb = new Date(BB.debut + 'T00:00:00').getTime(), E = new Map();
@@ -714,14 +731,18 @@
       const th = BB.themes.find((t) => t.id === l.themeId);
       if (th) { const nt = noteBB(th, l.score, l.total); if (!(nt <= e.notes[th.id])) e.notes[th.id] = nt; }
     });
-    const R = [...E.values()].sort((a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr'));
     const nEt = (e) => BB.etapes.filter((et) => e.ok[et.id]).length;
+    const tb = TRI.brevet, vB = { prenom: (e) => e.prenom, classe: (e) => e.classe, etapes: (e) => nEt(e), n: (e) => e.n, bonus: (e) => (bonusProf.has(e.cle) ? 1 : 0) };
+    BB.etapes.forEach((et) => { vB['e:' + et.id] = (e) => (e.ok[et.id] ? 1 : 0); }); BB.themes.forEach((t) => { vB['t:' + t.id] = (e) => (e.notes[t.id] != null ? e.notes[t.id] : -1); });
+    const fv = vB[tb.col] || vB.classe, nomC = (a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr');
+    const R = [...E.values()].sort((a, b) => { const x = fv(a), y = fv(b), r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true }); return r * tb.sens || nomC(a, b); });
+    const thB = (id, titre, tip) => '<th' + (tip ? ' title="' + esc(tip) + '"' : '') + '><button class="tri' + (tb.col === id ? ' actif' : '') + '" data-tribb="' + id + '">' + titre + (tb.col === id ? (tb.sens > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
     const actifs = R.filter((e) => e.n).length, complets = R.filter((e) => nEt(e) === BB.etapes.length).length;
     const dDeb = new Date(BB.debut + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
     return '<p class="jeu-note">Révisions du brevet blanc (' + esc(dateBB()) + ') : séries faites depuis le ' + dDeb + '. Une étape est validée par 8/10 ou plus à sa série de révision (lancée depuis la page Brevet blanc des élèves). Notes estimées : Partie 1 sur 6, Partie 2 sur 14 (meilleure note). Les filtres Classe et Élève s’appliquent, pas la période.</p>' +
       '<div class="kpis"><div class="card kpi"><b>' + actifs + '</b><span>élèves de 3e qui révisent</span></div><div class="card kpi"><b>' + complets + '</b><span>planning terminé</span></div><div class="card kpi"><b>' + R.filter((e) => bonusProf.has(e.cle)).length + '</b><span>bonus reçus</span></div></div>' +
-      (R.length ? '<div class="card tablewrap"><table class="bb-prof"><thead><tr><th>Élève</th><th>Classe</th>' + BB.etapes.map((et) => '<th title="' + esc(et.nom + ' : ' + et.objectif) + '">' + esc(et.court || et.nom) + '</th>').join('') +
-        '<th>Étapes</th><th>P1 /6</th><th>P2 /14</th><th>Séries</th><th>Bonus</th></tr></thead><tbody>' +
+      (R.length ? '<p class="jeu-note">Clique sur le titre d’une colonne pour trier (classe, élève, une étape, les notes…). Un 2<sup>e</sup> clic inverse l’ordre.</p><div class="card tablewrap"><table class="bb-prof"><thead><tr>' + thB('prenom', 'Élève') + thB('classe', 'Classe') + BB.etapes.map((et) => thB('e:' + et.id, esc(et.court || et.nom), et.nom + ' : ' + et.objectif)).join('') +
+        thB('etapes', 'Étapes') + BB.themes.map((t, i) => thB('t:' + t.id, i === 0 ? 'P1 /6' : 'P2 /14')).join('') + thB('n', 'Séries') + thB('bonus', 'Bonus') + '</tr></thead><tbody>' +
         R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td>' +
           BB.etapes.map((et) => '<td class="num">' + (e.ok[et.id] ? '<span class="pill ok">✓</span>' : '·') + '</td>').join('') +
           '<td class="num"><b>' + nEt(e) + '/' + BB.etapes.length + '</b></td>' +
@@ -1784,7 +1805,7 @@
   }
 
   // Tri (clic sur un titre de colonne) et sélection (cases à cocher) propres à chaque onglet
-  const TRI = { eleves: { col: 'classe', sens: 1 }, series: { col: 'date', sens: -1 }, jeu: { col: 'date', sens: -1 } };
+  const TRI = { brevet: { col: 'classe', sens: 1 }, arcade: { col: 'parties', sens: -1 }, eleves: { col: 'classe', sens: 1 }, series: { col: 'date', sens: -1 }, jeu: { col: 'date', sens: -1 } };
   const SEL = { eleves: new Set(), series: new Set(), jeu: new Set() };
   let dernierCoche = null;
   const MAX_LIGNES = 500;
@@ -1842,7 +1863,7 @@
         { id: 'duree', titre: 'Durée', v: (l) => l.duree, h: (l) => fmtDuree(l.duree), num: true }
       ]
     };
-    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + '</div>';
+    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
     const kpis = '<div class="kpis"><div class="card kpi"><b>' + eleves.size + '</b><span>élèves actifs</span></div><div class="card kpi"><b>' + L.length + '</b><span>séries terminées</span></div><div class="card kpi"><b>' + moy + ' %</b><span>réussite moyenne</span></div></div>';
     if (o === 'bord' && profRole.admin) {
       el.innerHTML = onglets + tableauDeBord();
@@ -1868,8 +1889,16 @@
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;
     }
+    if (o === 'arcade' && window.ARCADE) {
+      el.innerHTML = onglets + tableauArcade();
+      el.querySelectorAll('[data-triar]').forEach((b) => b.onclick = () => { const c = b.dataset.triar, t = TRI.arcade; if (t.col === c) t.sens = -t.sens; else { t.col = c; t.sens = c === 'parties' || c === 'jeux' ? -1 : 1; } tableaux(el); });
+      el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
+      el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
+      return;
+    }
     if (o === 'brevet' && BB) {
       el.innerHTML = onglets + tableauBrevetBlanc();
+      el.querySelectorAll('[data-tribb]').forEach((b) => b.onclick = () => { const c = b.dataset.tribb, t = TRI.brevet; if (t.col === c) t.sens = -t.sens; else { t.col = c; t.sens = /^(e:|t:|etapes|n|bonus)/.test(c) ? -1 : 1; } tableaux(el); });
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;

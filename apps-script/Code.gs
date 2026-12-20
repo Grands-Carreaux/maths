@@ -369,7 +369,7 @@ function resumeProfils_(classesOk) {
   lireProfils_().v.forEach(function (l) {
     if (classesOk && !classesOk[norm_(l[0])]) return;
     const p = prog_(l);
-    res[cleEleve_(l[1], l[0])] = [Number(l[2]) || 0, !!p.av];
+    res[cleEleve_(l[1], l[0])] = [Number(l[2]) || 0, !!p.av, jetons_(p).dep, Object.keys(p.ar || {}), String(l[1]), String(l[0])]; // 3 à 5 : arcade (parties jouées, jeux essayés), prénom, classe
   });
   return res;
 }
