@@ -1,3 +1,4 @@
+/* © 2026 Maths DR (Grands Carreaux), collège Louis-Aragon. Tous droits réservés : copie, modification et rediffusion interdites sans autorisation écrite. */
 /* =====================================================================
    Grands Carreaux — banque d'exercices (4e – 3e)
    Chaque thème a 3 niveaux ; chaque niveau a une fonction gen() qui

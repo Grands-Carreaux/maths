@@ -761,3 +761,7 @@ les résultats, ou son adresse changerait pour les élèves.
 | « Code incorrect » dans la page professeur | Le code tapé ne correspond pas à `CODE_PROF`. Si vous avez changé le code, redéployez une nouvelle version (encadré de l'étape 1). |
 | « Choisissez un code professeur… » dans la page professeur | Les guillemets de la ligne `CODE_PROF` sont vides (ou le code fait moins de 4 caractères). Tapez votre code, puis redéployez une nouvelle version (encadré de l'étape 1). |
 | Page GitHub vide ou erreur 404 | Vérifiez que `index.html` est à la racine du dépôt et non dans un sous-dossier, et que GitHub Pages est activé (étape 3, point 6). |
+
+
+---
+© 2026 Maths DR (Grands Carreaux), collège Louis-Aragon. Tous droits réservés (voir le fichier LICENSE).

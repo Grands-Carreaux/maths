@@ -1,3 +1,4 @@
+/* © 2026 Maths DR (Grands Carreaux), collège Louis-Aragon. Tous droits réservés : copie, modification et rediffusion interdites sans autorisation écrite. */
 /* =====================================================================
    SALLE D'ARCADE : 4 mini-jeux de calcul mental (Pluie de nombres, Course des Carreaux, Tir sur cible, Grand Saut)
    Les questions dépendent du niveau de l'élève. 1 partie = 1 jeton (les jetons sont gérés par app.js).

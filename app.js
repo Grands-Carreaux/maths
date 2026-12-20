@@ -1,3 +1,4 @@
+/* © 2026 Maths DR (Grands Carreaux), collège Louis-Aragon. Tous droits réservés : copie, modification et rediffusion interdites sans autorisation écrite. */
 /* Grands Carreaux — moteur du site (portail, séries d'exercices, espace professeur). */
 (function () {
   'use strict';
