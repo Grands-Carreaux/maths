@@ -724,16 +724,16 @@
     const deb = new Date(BB.debut + 'T00:00:00').getTime(), E = new Map();
     donneesProf.forEach((l) => {
       if (niveauDeClasse(l.classe) !== '3e' || (F.classe && l.classe !== F.classe) || (F.q && !l.prenom.toLowerCase().includes(F.q))) return;
-      const e = E.get(l.cleEleve) || { cle: l.cleEleve, prenom: l.prenom, classe: l.classe, ok: {}, n: 0, notes: {} };
+      const e = E.get(l.cleEleve) || { cle: l.cleEleve, prenom: l.prenom, classe: l.classe, ok: {}, n: 0, der: 0, notes: {} };
       E.set(l.cleEleve, e);
       if (l.t < deb) return;
-      e.n++;
+      e.n++; if (l.t > e.der) e.der = l.t;
       if (l.score >= Math.ceil(0.8 * l.total)) BB.etapes.forEach((et) => { if (et.serie === l.themeId) e.ok[et.id] = true; });
       const th = BB.themes.find((t) => t.id === l.themeId);
       if (th) { const nt = noteBB(th, l.score, l.total); if (!(nt <= e.notes[th.id])) e.notes[th.id] = nt; }
     });
     const nEt = (e) => BB.etapes.filter((et) => e.ok[et.id]).length;
-    const tb = TRI.brevet, vB = { prenom: (e) => e.prenom, classe: (e) => e.classe, etapes: (e) => nEt(e), n: (e) => e.n, bonus: (e) => (bonusProf.has(e.cle) ? 1 : 0) };
+    const tb = TRI.brevet, vB = { prenom: (e) => e.prenom, classe: (e) => e.classe, etapes: (e) => nEt(e), n: (e) => e.n, der: (e) => e.der, bonus: (e) => (bonusProf.has(e.cle) ? 1 : 0) };
     BB.etapes.forEach((et) => { vB['e:' + et.id] = (e) => (e.ok[et.id] ? 1 : 0); }); BB.themes.forEach((t) => { vB['t:' + t.id] = (e) => (e.notes[t.id] != null ? e.notes[t.id] : -1); });
     const fv = vB[tb.col] || vB.classe, nomC = (a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr');
     const R = [...E.values()].sort((a, b) => { const x = fv(a), y = fv(b), r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true }); return r * tb.sens || nomC(a, b); });
@@ -743,12 +743,12 @@
     return '<p class="jeu-note">Révisions du brevet blanc (' + esc(dateBB()) + ') : séries faites depuis le ' + dDeb + '. Une étape est validée par 8/10 ou plus à sa série de révision (lancée depuis la page Brevet blanc des élèves). Notes estimées : Partie 1 sur 6, Partie 2 sur 14 (meilleure note). Les filtres Classe et Élève s’appliquent, pas la période.</p>' +
       '<div class="kpis"><div class="card kpi"><b>' + actifs + '</b><span>élèves de 3e qui révisent</span></div><div class="card kpi"><b>' + complets + '</b><span>planning terminé</span></div><div class="card kpi"><b>' + R.filter((e) => bonusProf.has(e.cle)).length + '</b><span>bonus reçus</span></div></div>' +
       (R.length ? '<p class="jeu-note">Clique sur le titre d’une colonne pour trier (classe, élève, une étape, les notes…). Un 2<sup>e</sup> clic inverse l’ordre.</p><div class="card tablewrap"><table class="bb-prof"><thead><tr>' + thB('prenom', 'Élève') + thB('classe', 'Classe') + BB.etapes.map((et) => thB('e:' + et.id, esc(et.court || et.nom), et.nom + ' : ' + et.objectif)).join('') +
-        thB('etapes', 'Étapes') + BB.themes.map((t, i) => thB('t:' + t.id, i === 0 ? 'P1 /6' : 'P2 /14')).join('') + thB('n', 'Séries') + thB('bonus', 'Bonus') + '</tr></thead><tbody>' +
+        thB('etapes', 'Étapes') + BB.themes.map((t, i) => thB('t:' + t.id, i === 0 ? 'P1 /6' : 'P2 /14')).join('') + thB('n', 'Séries') + thB('der', 'Dernière série') + thB('bonus', 'Bonus') + '</tr></thead><tbody>' +
         R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td>' +
           BB.etapes.map((et) => '<td class="num">' + (e.ok[et.id] ? '<span class="pill ok">✓</span>' : '·') + '</td>').join('') +
           '<td class="num"><b>' + nEt(e) + '/' + BB.etapes.length + '</b></td>' +
           BB.themes.map((t) => '<td class="num">' + (e.notes[t.id] != null ? virgule(e.notes[t.id]) : '—') + '</td>').join('') +
-          '<td class="num">' + e.n + '</td><td class="num">' + (bonusProf.has(e.cle) ? '✓' : '—') + '</td></tr>').join('') + '</tbody></table></div>'
+          '<td class="num">' + e.n + '</td><td class="num">' + (e.der ? new Date(e.der).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—') + '</td><td class="num">' + (bonusProf.has(e.cle) ? '✓' : '—') + '</td></tr>').join('') + '</tbody></table></div>'
         : '<div class="card empty">Aucun élève de 3e pour ces filtres.</div>');
   }
 
@@ -1899,7 +1899,7 @@
     }
     if (o === 'brevet' && BB) {
       el.innerHTML = onglets + tableauBrevetBlanc();
-      el.querySelectorAll('[data-tribb]').forEach((b) => b.onclick = () => { const c = b.dataset.tribb, t = TRI.brevet; if (t.col === c) t.sens = -t.sens; else { t.col = c; t.sens = /^(e:|t:|etapes|n|bonus)/.test(c) ? -1 : 1; } tableaux(el); });
+      el.querySelectorAll('[data-tribb]').forEach((b) => b.onclick = () => { const c = b.dataset.tribb, t = TRI.brevet; if (t.col === c) t.sens = -t.sens; else { t.col = c; t.sens = /^(e:|t:|etapes|n|der|bonus)/.test(c) ? -1 : 1; } tableaux(el); });
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;
