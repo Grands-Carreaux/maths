@@ -70,6 +70,7 @@ function doPost(e) {
   if (r && r.action === 'conseils') return ecrireConseils_(r);
   if (r && r.action === 'etat') return etat_(r);
   if (r && r.action === 'acces') return ecrireAcces_(r);
+  if (r && r.action === 'devoir') return devoir_(r);
   if (!r || !r.id || !r.prenom || !r.classe) return json_({ ok: false, erreur: 'incomplet' });
   if (r.type === 'jeu') return json_({ ok: true, ignore: true }); // ancien jeu « Au tableau ! » (supprimé) : rien n'est enregistré
 
@@ -231,7 +232,7 @@ function profilPublic_(l) {
     xp: Number(l[2]), jours: actif ? Number(l[5]) || 0 : 0,
     sem: { n: sem.k === k ? sem.n : 0, suite: sem.derV === k || sem.derV === lundiAvant_(k) ? sem.suite || 0 : 0 },
     best: p.best || {}, av: p.av || null, comp: p.comp || null,
-    jt: { n: soldeJetons_(p), der: (p.jt && p.jt.der) || '' }, qj: p.qj || null, er: p.er || [], ar: p.ar || {}
+    jt: { n: soldeJetons_(p), der: (p.jt && p.jt.der) || '' }, qj: p.qj || null, er: p.er || [], ar: p.ar || {}, dv: p.dv || {}
   };
 }
 function lireProfil_(prenom, classe) {
@@ -267,11 +268,57 @@ function etat_(r) {
     if (r.ar && typeof r.ar === 'object') { p.ar = p.ar || {}; ['pluie', 'course', 'tir', 'saut'].forEach(function (k) {
       if (r.ar[k] == null) return; const v = Number(r.ar[k]); if (!isFinite(v) || v < 0 || v > 1e6) return;
       if (p.ar[k] == null || (k === 'course' ? v < p.ar[k] : v > p.ar[k])) p.ar[k] = v; }); }
+    if (r.dv && typeof r.dv === 'object') { const id = texte_(r.dv.id, 20), s0 = entier_(r.dv.s, 0, 100), t0 = entier_(r.dv.t, 1, 100); // série faite pour un « À faire » : on garde la meilleure
+      if (id) { p.dv = p.dv || {}; const a = p.dv[id]; if (!a || s0 / t0 > a[0] / a[1]) p.dv[id] = [s0, t0];
+        const ids = Object.keys(p.dv); if (ids.length > 40) ids.slice(0, ids.length - 40).forEach(function (k) { delete p.dv[k]; }); } }
     l[6] = JSON.stringify(p); ecrireProfil_(P, i);
     return json_({ ok: true, profil: profilPublic_(l) });
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------- « À faire » : une série demandée à une classe pour une date. Le professeur principal le propose à toutes les classes ;
+   un collègue seulement aux siennes. Rangé dans les réglages du script. ---------- */
+function lireDevoirs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('devoirs') || '[]'); } catch (e) { return []; } }
+function devoirsVisibles_(moi) {
+  const L = lireDevoirs_(); if (moi.admin) return L;
+  const ok = {}; (moi.classes || []).forEach(function (c) { ok[norm_(c)] = true; });
+  return L.filter(function (d) { return ok[norm_(d.classe)]; });
+}
+function devoir_(r) {
+  const moi = qui_(r.cle);
+  if (!moi) { Utilities.sleep(800); return json_({ ok: false, erreur: 'cle' }); }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    let L = lireDevoirs_();
+    const permis = function (classe) { return moi.admin || (moi.classes || []).some(function (c) { return norm_(c) === norm_(classe); }); };
+    if (r.op === 'del') {
+      const id = texte_(r.id, 20), d = L.find(function (x) { return x.id === id; });
+      if (d && permis(d.classe)) L = L.filter(function (x) { return x.id !== id; });
+    } else if (r.op === 'add') {
+      const themeId = texte_(r.themeId, 40), niveau = entier_(r.niveau, 1, 20), titre = texte_(r.titre, 80), lim = texte_(r.lim, 10);
+      if (!themeId || !/^\d{4}-\d{2}-\d{2}$/.test(lim)) return json_({ ok: false, erreur: 'incomplet' });
+      (r.classes || []).slice(0, 25).forEach(function (c) {
+        const classe = texte_(c, 30); if (!classe || !permis(classe)) return;
+        L.push({ id: Utilities.getUuid().slice(0, 8), classe: classe, themeId: themeId, niveau: niveau, titre: titre, lim: lim, cree: new Date().toISOString(), par: moi.admin ? '' : texte_(moi.nom, 40) });
+      });
+    } else return json_({ ok: false, erreur: 'incomplet' });
+    // on ne garde que les 200 plus récents, et on oublie ce qui est échu depuis plus de 60 jours
+    const vieux = jour_(new Date(Date.now() - 60 * 864e5));
+    L = L.filter(function (d) { return d.lim >= vieux; }).slice(-200);
+    PropertiesService.getScriptProperties().setProperty('devoirs', JSON.stringify(L));
+    return json_({ ok: true, devoirs: devoirsVisibles_(moi) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+// Les « À faire » d'une classe, pour l'accueil des élèves : ceux dont l'échéance n'est pas passée depuis plus de 14 jours
+function devoirsClasse_(classe) {
+  const c = norm_(classe), vieux = jour_(new Date(Date.now() - 14 * 864e5));
+  return lireDevoirs_().filter(function (d) { return norm_(d.classe) === c && d.lim >= vieux; })
+    .map(function (d) { return { id: d.id, themeId: d.themeId, niveau: d.niveau, titre: d.titre, lim: d.lim, cree: d.cree }; });
 }
 
 /* ---------- Conseils du prof : l'ordre des exerciseurs conseillé pour chaque niveau (modifiable dans l'espace professeur) ---------- */
@@ -378,7 +425,7 @@ function resumeProfils_(classesOk) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'accueil') return json_({ ok: true, conseils: lireConseils_(), classes: statsClasses_(), profil: p.prenom && p.classe ? lireProfil_(p.prenom, p.classe) : null,
-    expedition: p.classe ? statsExpedition_(p.classe) : null });
+    expedition: p.classe ? statsExpedition_(p.classe) : null, devoirs: p.classe ? devoirsClasse_(p.classe) : [] });
   if (!codeChoisi_()) return json_({ ok: false, erreur: 'Choisissez un code professeur (au moins 4 caractères) dans le script, ligne CODE_PROF, puis redéployez une nouvelle version.' });
   const moi = qui_(p.cle);
   if (!moi) { Utilities.sleep(800); return json_({ ok: false, erreur: 'cle' }); }
@@ -395,7 +442,7 @@ function doGet(e) {
   if (!moi.admin) { // un collègue ne reçoit que ses classes ; sa connexion est notée
     const ok = {}; moi.classes.forEach(function (c) { ok[norm_(c)] = true; });
     try { noterConnexion_(moi.nom); } catch (e) { /* la consultation fonctionne même si la note échoue */ }
-    return json_({ ok: true, admin: false, nom: moi.nom, classes: moi.classes, lignes: lignes.filter(function (l) { return ok[norm_(l.classe)]; }), profils: resumeProfils_(ok) });
+    return json_({ ok: true, admin: false, nom: moi.nom, classes: moi.classes, lignes: lignes.filter(function (l) { return ok[norm_(l.classe)]; }), profils: resumeProfils_(ok), devoirs: devoirsVisibles_(moi) });
   }
-  return json_({ ok: true, admin: true, lignes: lignes, conseils: lireConseils_(), acces: lireAcces_(), connexions: lireConnexions_(), profils: resumeProfils_(null) });
+  return json_({ ok: true, admin: true, lignes: lignes, conseils: lireConseils_(), acces: lireAcces_(), connexions: lireConnexions_(), profils: resumeProfils_(null), devoirs: lireDevoirs_() });
 }
