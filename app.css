@@ -1402,3 +1402,4 @@ ul.prog9 li { margin: 2px 0; }
 .dv-tete { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .dv-score { text-align: center; } .dv-score b { font-size: 22px; } .dv-score small { display: block; font-size: 11px; color: var(--muted); }
 .dv-noms { line-height: 1.9; margin: 6px 0; }
+.stats-invite { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--blue-soft); font-weight: 600; font-size: 14px; }

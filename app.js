@@ -221,6 +221,7 @@
     }).join('') + '</ul></section>';
   }
   // « Le défi des classes » : élèves actifs cette semaine dans les classes du niveau (seulement celles qui ont travaillé, et la sienne)
+  const INVITE = '<p class="stats-invite">📣 Invite tes camarades, de ta classe ou d’une autre, à s’entraîner : chaque élève qui fait une série fait grimper ta classe !</p>';
   function htmlStatsClasses(niveau) {
     const st = store.get('statsClasses', null), moi = getMoi();
     if (!st || st.semaine !== lundiDe() || !moi) return '';
@@ -228,16 +229,17 @@
     if (EF[mienne] > 0) { // effectifs connus : on classe les classes selon la part d’élèves actifs, pour que les grandes classes ne gagnent pas d’office
       const L2 = Object.keys(st.c).filter((c) => c.startsWith(niveau) && EF[c] > 0).map((c) => ({ c, a: st.c[c][0], s: st.c[c][1], e: EF[c], p: Math.min(100, Math.round(st.c[c][0] / EF[c] * 100)) }));
       if (!L2.some((x) => x.c === mienne)) L2.push({ c: mienne, a: 0, s: 0, e: EF[mienne], p: 0 });
-      if (!L2.some((x) => x.a > 0)) return '';
+      // les autres classes à 0 % restent cachées (on ne montre que celles qui travaillent, et la sienne, même à 0 %)
       L2.sort((x, y) => y.p - x.p || y.a - x.a || x.c.localeCompare(y.c, 'fr', { numeric: true }));
       const mo = L2.find((x) => x.c === mienne), rg = L2.indexOf(mo) + 1, dev = rg > 1 ? L2[rg - 2] : null, totS = L2.reduce((t, x) => t + x.s, 0);
-      const manque = dev ? Math.max(1, Math.floor(dev.p / 100 * mo.e) + 1 - mo.a) : 0;
-      const msg2 = mo.a === 0 ? 'Personne de ta classe n’a encore travaillé cette semaine : sois le premier !' : mo.p >= 100 ? 'Toute ta classe a travaillé cette semaine : bravo !'
-        : rg === 1 ? 'Ta classe est en tête ! Encore ' + (mo.e - mo.a) + ' élève' + (mo.e - mo.a > 1 ? 's' : '') + ' pour que ce soit toute la classe.'
+      const manque = dev ? Math.max(1, Math.floor(dev.p / 100 * mo.e) + 1 - mo.a) : 0, serre = rg === 1 && L2.length > 1 && mo.p - L2[1].p <= 10;
+      const msg2 = mo.a === 0 ? (L2.some((x) => x.a > 0) ? 'Personne de ta classe n’a encore travaillé cette semaine, alors que d’autres classes sont déjà en route : lance-toi !' : 'Personne n’a encore travaillé cette semaine : sois le premier de ta classe !') : mo.p >= 100 ? 'Toute ta classe a travaillé cette semaine : bravo !'
+        : rg === 1 && L2.length === 1 ? 'Ta classe est la seule à s’entraîner cette semaine ! Encore ' + (mo.e - mo.a) + ' élève' + (mo.e - mo.a > 1 ? 's' : '') + ' pour que ce soit toute la classe.'
+        : rg === 1 ? 'Ta classe est en tête' + (serre ? ', mais c’est serré' : '') + ' ! Encore ' + (mo.e - mo.a) + ' élève' + (mo.e - mo.a > 1 ? 's' : '') + ' pour que ce soit toute la classe.'
         : 'Ta classe est ' + rg + 'e sur ' + L2.length + '. Encore ' + manque + ' élève' + (manque > 1 ? 's' : '') + ' actif' + (manque > 1 ? 's' : '') + ' pour passer devant la ' + esc(dev.c) + ' !';
       return '<section class="card stats-cl"><h2>Le défi des classes</h2><p class="stats-tot">Quelle classe a le plus d’élèves qui s’entraînent cette semaine ? <b>' + totS + '</b> série' + (totS > 1 ? 's' : '') + ' en tout.</p>' +
         '<div class="sc-barres">' + L2.map((x) => '<div class="sc-ligne' + (x.c === mienne ? ' moi' : '') + '"><span class="sc-nom">' + esc(x.c) + '</span><span class="sc-barre"><i style="width:' + (x.p ? Math.max(6, x.p) : 0) + '%"></i></span><span class="sc-val"><b>' + x.p + ' %</b> <small>' + x.a + '/' + x.e + '</small></span></div>').join('') + '</div>' +
-        '<p class="stats-msg">' + msg2 + '</p><p class="stats-note">Part des élèves de la classe qui ont fait au moins une série cette semaine. Remise à zéro chaque lundi.</p></section>';
+        '<p class="stats-msg">' + msg2 + '</p>' + (mo.p >= 100 ? '<p class="stats-invite">📣 Invite les élèves des autres classes à relever le défi, eux aussi !</p>' : INVITE) + '<p class="stats-note">Part des élèves de la classe qui ont fait au moins une série cette semaine. Remise à zéro chaque lundi.</p></section>';
     }
     const L = Object.keys(st.c).filter((c) => c.startsWith(niveau) && (st.c[c][0] > 0 || c === mienne)).map((c) => ({ c, a: st.c[c][0], s: st.c[c][1] }));
     if (mienne.startsWith(niveau) && !L.some((x) => x.c === mienne)) L.push({ c: mienne, a: 0, s: 0 });
@@ -250,7 +252,7 @@
       : 'Ta classe est ' + rang + 'e sur ' + L.length + '. Encore ' + (devant.a - moiL.a + 1) + ' élève' + (devant.a - moiL.a + 1 > 1 ? 's' : '') + ' actif' + (devant.a - moiL.a + 1 > 1 ? 's' : '') + ' pour passer devant la ' + esc(devant.c) + ' !';
     return '<section class="card stats-cl"><h2>Le défi des classes</h2><p class="stats-tot"><b>' + totA + '</b> élève' + (totA > 1 ? 's' : '') + ' de ' + niveau + ' ' + (totA > 1 ? 'ont' : 'a') + ' fait <b>' + totS + '</b> série' + (totS > 1 ? 's' : '') + ' cette semaine</p>' +
       '<div class="sc-barres">' + L.map((x) => '<div class="sc-ligne' + (x.c === mienne ? ' moi' : '') + '"><span class="sc-nom">' + esc(x.c) + '</span><span class="sc-barre"><i style="width:' + (x.a ? Math.max(6, x.a / max * 100) : 0) + '%"></i></span><span class="sc-val"><b>' + x.a + '</b> <small>' + x.s + ' série' + (x.s > 1 ? 's' : '') + '</small></span></div>').join('') + '</div>' +
-      (msg ? '<p class="stats-msg">' + msg + '</p>' : '') + '<p class="stats-note">Élèves actifs : au moins une série cette semaine. Remise à zéro chaque lundi.</p></section>';
+      (msg ? '<p class="stats-msg">' + msg + '</p>' : '') + INVITE + '<p class="stats-note">Élèves actifs : au moins une série cette semaine. Remise à zéro chaque lundi.</p></section>';
   }
   function htmlConseils(niveau) {
     const liste = (store.get('conseils', {})[niveau] || []).map((c) => ({ t: consTheme(c.id, niveau), l: c.l })).filter((c) => c.t && c.t.niveaux[c.l - 1] && !(c.t.fin && Date.now() > c.t.fin));
