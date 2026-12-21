@@ -1751,6 +1751,13 @@
     const parTheme = new Map(); D.forEach((l) => parTheme.set(l.themeId, (parTheme.get(l.themeId) || 0) + 1));
     const plus = [...parTheme.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
     const nomT = nomTheme;
+    // Quand les séries sont-elles faites ? « En classe » : du lundi au vendredi, de 8 h à 12 h ou de 14 h à 17 h
+    const heureLoc = (t) => new Date(t), enClasse = (t) => { const d = heureLoc(t), j = d.getDay(), h = d.getHours() + d.getMinutes() / 60; return j >= 1 && j <= 5 && ((h >= 8 && h < 12) || (h >= 14 && h < 17)); };
+    const SX = D.filter((l) => l.themeId !== 'chrono'), nClasse = SX.filter((l) => enClasse(l.t)).length, nHors = SX.length - nClasse;
+    const parH = Array.from({ length: 16 }, (_, i) => ({ v: SX.filter((l) => heureLoc(l.t).getHours() === i + 7).length, l: (i + 7) + 'h' }));
+    const JN = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], parJ = [1, 2, 3, 4, 5, 6, 0].map((j, i) => ({ v: SX.filter((l) => heureLoc(l.t).getDay() === j).length, l: JN[i] }));
+    const horsEl = new Set(SX.filter((l) => !enClasse(l.t)).map((l) => l.cleEleve)), classeEl = new Set(SX.filter((l) => enClasse(l.t)).map((l) => l.cleEleve)), maisonSeuls = [...horsEl].filter((c) => !classeEl.has(c)).length;
+    const pcH = SX.length ? Math.round(nHors / SX.length * 100) : 0;
     return '<section class="bord">' +
       '<p class="bord-sous">Toutes les données du site, sans tenir compte des filtres · au ' + new Date().toLocaleDateString('fr-FR') + '</p>' +
       '<div class="kpis bord-kpis">' + [[tous.size, 'élèves ont utilisé le site'], [actifs, 'élèves actifs cette semaine'], [S0.length, 'séries terminées'], [moy + ' %', 'de réussite moyenne'], [classes.length, 'classes concernées']]
@@ -1758,6 +1765,9 @@
       '<div class="bord-graphes card">' + barres(parSem.map((x) => ({ v: x.eleves.size, l: lab(x.w) })), 'var(--blue)', 'Élèves actifs par semaine') +
         barres(parSem.map((x) => ({ v: x.n, l: lab(x.w) })), 'var(--ok)', 'Séries terminées par semaine') +
         '<p class="jeu-note">Les dix dernières semaines ; chaque date est le lundi de la semaine, la dernière barre est la semaine en cours.</p></div>' +
+      '<h2 class="bord-h">Quand les élèves travaillent-ils ?</h2><div class="kpis bord-kpis">' + [[(100 - pcH) + ' %', 'des séries en classe (lun-ven, 8-12 h et 14-17 h)'], [pcH + ' %', 'des séries hors classe (soir, mercredi après-midi, week-end…)'], [horsEl.size, 'élève(s) ont fait au moins une série hors classe'], [maisonSeuls, 'élève(s) ne travaillent jamais qu’en dehors de la classe']].map(([v, t]) => '<div class="card kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      '<div class="bord-graphes card">' + barres(parH, 'var(--blue)', 'Séries terminées selon l’heure (toutes dates)') + barres(parJ, 'var(--ok)', 'Séries terminées selon le jour (lundi à dimanche)') +
+        '<p class="jeu-note">L’heure est celle de la fin de la série, sur l’appareil de l’élève. Une série faite le mercredi après-midi, le soir ou le week-end compte comme « hors classe ».</p></div>' +
       '<h2 class="bord-h">Par classe</h2><div class="card tablewrap"><table class="bord-table"><thead><tr><th>Classe</th><th>Élèves ayant utilisé le site</th><th>Actifs cette semaine</th><th>Séries terminées</th><th>Réussite moyenne</th><th>Dernière activité</th></tr></thead><tbody>' +
         parClasse.map((x) => '<tr><td><strong>' + esc(x.c) + '</strong></td><td class="num">' + x.util + '</td><td class="num">' + x.act + '</td><td class="num">' + x.n + '</td><td class="num">' + x.r + '</td><td class="num">' + x.der + '</td></tr>').join('') + '</tbody></table></div>' +
       '<h2 class="bord-h">Les exerciseurs les plus faits</h2><div class="card tablewrap"><table class="bord-table"><thead><tr><th>Exerciseur</th><th>Séries</th><th>Part</th></tr></thead><tbody>' +

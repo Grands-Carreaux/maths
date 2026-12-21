@@ -4449,7 +4449,6 @@
     'un cylindre': '<ellipse cx="80" cy="30" rx="44" ry="13"/><path d="M36 30v76M124 30v76M36 106a44 13 0 0 0 88 0"/><path class="cache" d="M36 106a44 13 0 0 1 88 0"/>',
     'un cône': '<path d="M80 12L36 106M80 12l44 94M36 106a44 13 0 0 0 88 0"/><path class="cache" d="M36 106a44 13 0 0 1 88 0M80 12v94"/>',
     'une pyramide': '<path d="M84 12L28 98l46 18 60-22zM84 12l-10 104"/><path class="cache" d="M28 98l58-20 48 16M84 12l2 66"/>',
-    'une boule': '<circle cx="80" cy="62" r="50"/><path d="M30 62a50 14 0 0 0 100 0"/><path class="cache" d="M30 62a50 14 0 0 1 100 0"/>',
     'un prisme droit': '<path d="M24 104h82l-41-58zM24 104l26-20M106 104l26-20M65 46l26-20M91 26l41 58"/><path class="cache" d="M50 84h82M50 84l41-58"/>'
   };
   const figureSolide = (nom) => '<svg class="fig solide" viewBox="0 0 160 124" role="img" aria-label="Un solide">' + SOLIDES[nom] + '</svg>';
@@ -4483,6 +4482,9 @@
     },
     () => AUTO_GEOMETRIE[4]()
   ];
+  // La reconnaissance d'un solide fait aussi partie des automatismes de révision (partie Géométrie), en bonne place
+  [0, 1, 2].forEach(() => AUTO_GEOMETRIE.push(BB_AUTO_PRIO[3]));
+  const THEME_SOLIDE = { id: 'bb-solide-src', consigne: 'Automatisme', niveaux: [{ nom: 'Géométrie', gen: BB_AUTO_PRIO[3] }] };
   const BB_AUTO_AUTRES = [
     () => pick([AUTO_NOMBRES[0], AUTO_NOMBRES[0], AUTO_NOMBRES[9]])(),
     () => { // distributivité simple avec un facteur négatif devant
@@ -4660,7 +4662,7 @@
   };
   // Parcours de chaque étape : ★, ★★, ★★★ (au moins 6/10 à chacun), puis la série de validation
   const ETOILES_BB = {
-    auto: [[['automatismes', 1]], [['automatismes', 2]], [['automatismes', 3], ['automatismes', 4]]],
+    auto: [[['automatismes', 1]], [['automatismes', 2]], [['automatismes', 3], ['automatismes', 3], ['automatismes', 4], ['automatismes', 4], ['@solide', 1]]],
     fonctions: [[['fonctions', 1]], [['fonctions', 2]], [['fonctions', 3]]],
     arith: [[['arithmetique', 1]], [['arithmetique', 2]], [['arithmetique', 3]]],
     proba: [[['probabilites', 1]], [['probabilites', 2]], [['probabilites', 3]]],
@@ -4678,8 +4680,8 @@
     } }]
   });
   g.BREVET_BLANC.etapes.forEach((e) => { e.etoiles = (ETOILES_BB[e.id] || []).map((srcs, k) => {
-    const sources = srcs.map(([id, l]) => [THEMES.find((t) => t.id === id), l]).filter(([t, l]) => t && t.niveaux[l - 1]);
-    const nom = sources.map(([t, l]) => t.niveaux[l - 1].nom).join(' · ');
+    const sources = srcs.map(([id, l]) => [id === '@solide' ? THEME_SOLIDE : THEMES.find((t) => t.id === id), l]).filter(([t, l]) => t && t.niveaux[l - 1]);
+    const nom = [...new Set(srcs.filter(([id]) => id !== '@solide').map(([id, l]) => (THEMES.find((t) => t.id === id) || { niveaux: [] }).niveaux[l - 1]).filter(Boolean).map((n) => n.nom))].join(' · ');
     return { id: 'bb-e-' + e.id + '-' + (k + 1), k: k + 1, nom, theme: serieBB('bb-e-' + e.id + '-' + (k + 1), 'Brevet blanc · ' + e.nom + ' ' + '★'.repeat(k + 1), nom + '.', e.nom, sources, '★'.repeat(k + 1) + ' ' + nom) };
   }); });
   // Séries de révision du planning : 10 questions mélangées, prises dans les niveaux indiqués (tests) de chaque chapitre
@@ -6746,7 +6748,7 @@
     probabilite: 'probabilites:2', 'p-auto-nombres': 'probabilites:2', 'p-auto-contraire': 'probabilites:3', 'p-auto-cartes': 'probabilites:2', 'p-auto-tableau': 'probabilites:3',
     image: 'fonctions:2', 'lecture-graphique': 'fonctions:1', 'bb-voc': 'fonctions:1',
     reciproque: 'reciproque-pythagore:1', 'pythagore-egalite': 'pythagore:1', 'pythagore-calcul': 'pythagore:3', thales: 'thales:1', trigo: 'trigonometrie:1',
-    formules: { t: p('Volumes : pavé droit V = L × l × h ; cube V = c × c × c ; prisme droit et cylindre V = aire de la base × hauteur ; pyramide et cône V = (aire de la base × hauteur) ÷ 3 ; boule V = ' + F(4, 3) + ' × π × r³.') },
+    formules: { t: p('Volumes : pavé droit V = L × l × h ; cube V = c × c × c ; prisme droit et cylindre V = aire de la base × hauteur ; pyramide et cône V = (aire de la base × hauteur) ÷ 3 .') },
     'aire-perimetre': { t: p('Carré de côté c : P = 4 × c et A = c × c. Rectangle : P = 2 × (L + l) et A = L × l.') + p('Si on connaît l’aire d’un carré, son côté est le nombre qui, multiplié par lui-même, donne l’aire.') },
     angles: { t: p('La somme des angles d’un triangle vaut 180°. Deux angles adjacents qui forment un angle plat ont pour somme 180°. Deux angles opposés par le sommet ont la même mesure.') + p('Dans un triangle isocèle, les deux angles à la base ont la même mesure ; dans un triangle équilatéral, chaque angle mesure 60°.') },
     'bb-coord': { t: p('Les coordonnées d’un point s’écrivent A(abscisse ; ordonnée) : d’abord l’<strong>abscisse</strong>, lue sur l’axe horizontal, puis l’<strong>ordonnée</strong>, lue sur l’axe vertical.') + p('À droite de l’origine, l’abscisse est positive ; à gauche, négative. En haut, l’ordonnée est positive ; en bas, négative.') },
