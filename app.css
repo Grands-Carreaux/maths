@@ -1381,3 +1381,4 @@ body.arcade-on .pied-fam { display: none; }
 ul.prog9 { font-size: 16px; line-height: 1.4; margin: 4px 0 8px; padding: 6px 10px 6px 28px; background: var(--paper); border-left: 4px solid var(--blue); border-radius: 6px; font-weight: 600; }
 ul.prog9 li { margin: 2px 0; }
 .pied-copy { display: block; font-size: 12px; opacity: .75; margin-bottom: 4px; }
+.cmp-ligne { display: block; text-align: center; font-size: 1.35em; font-weight: 700; margin: 10px 0 4px; }
