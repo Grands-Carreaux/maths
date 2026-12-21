@@ -1382,3 +1382,23 @@ ul.prog9 { font-size: 16px; line-height: 1.4; margin: 4px 0 8px; padding: 6px 10
 ul.prog9 li { margin: 2px 0; }
 .pied-copy { display: block; font-size: 12px; opacity: .75; margin-bottom: 4px; }
 .cmp-ligne { display: block; text-align: center; font-size: 1.35em; font-weight: 700; margin: 10px 0 4px; }
+
+/* À faire (élèves) et onglet À faire (professeur) */
+.devoirs { border-left: 5px solid var(--blue); }
+.devoirs h2 small { font-weight: 500; color: var(--muted); font-size: 13px; }
+.devoirs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.devoirs li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--paper); border: 1px solid var(--border); }
+.devoirs li a { color: var(--ink); text-decoration: none; }
+.devoirs li.fait { opacity: .75; }
+.devoirs li.retard { border-color: var(--ko); }
+.devoirs .dv-quand { font-size: 13px; color: var(--muted); }
+.devoirs li.retard .dv-quand { color: var(--ko); font-weight: 700; }
+.devoirs .dv-ok { margin: 4px 0; font-weight: 700; color: var(--ok); }
+.dv-form .dv-ligne { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.dv-form label { display: grid; gap: 3px; font-size: 13px; font-weight: 600; }
+.dv-form select, .dv-form input[type=date] { padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; max-width: 100%; }
+.dv-carte { margin: 8px 0; }
+.dv-carte.echu { opacity: .8; }
+.dv-tete { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.dv-score { text-align: center; } .dv-score b { font-size: 22px; } .dv-score small { display: block; font-size: 11px; color: var(--muted); }
+.dv-noms { line-height: 1.9; margin: 6px 0; }

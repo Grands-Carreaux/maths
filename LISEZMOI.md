@@ -765,3 +765,12 @@ les résultats, ou son adresse changerait pour les élèves.
 
 ---
 © 2026 Maths DR (Grands Carreaux), collège Louis-Aragon. Tous droits réservés (voir le fichier LICENSE).
+
+
+## « À faire » et défi des classes
+
+- **À faire** : dans l'espace professeur, onglet **À faire**, choisissez le niveau, l'exerciseur, le niveau de difficulté, la date et les classes. Les élèves de ces classes voient la série sur leur accueil, avec la date. Elle est « faite » à partir de **6/10**, et seules les séries terminées après la demande comptent. Vous voyez, classe par classe, qui l'a réussie et qui ne l'a pas encore faite. Un collègue peut aussi demander une série, mais **seulement à ses classes**.
+- **Défi des classes** : pour que le classement soit juste (en pourcentage de la classe), ajoutez les effectifs dans `config.js`, à la suite de la liste des classes, par exemple :
+  `effectifs: { '3e 6': 27, '4e 2': 29, '4e 4': 25 },`
+  Sans cette ligne, le classement reste celui du nombre d'élèves actifs.
+- Ces deux fonctions demandent la dernière version de `apps-script/Code.gs` (redéployer en « Nouvelle version »).

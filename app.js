@@ -143,6 +143,7 @@
       store.set('prefs:' + cleMoi(m), pr);
     }
     const ck = cleMoi(m);
+    if (srv.dv) { const loc = store.get('dv:' + ck, {}); Object.keys(srv.dv).forEach((id) => { const v = srv.dv[id]; if (!loc[id] || v[0] / v[1] > loc[id][0] / loc[id][1]) loc[id] = v; }); store.set('dv:' + ck, loc); }
     if (srv.jt) { store.set('jtSrv:' + ck, srv.jt); if (srv.jt.der !== jourISO()) setTimeout(jetonConnexion, 0); }
     if (srv.qj && srv.qj.der) { const loc = store.get('serieJ:' + ck, null); if (!loc || !loc.der || srv.qj.der >= loc.der) store.set('serieJ:' + ck, Object.assign({ n: 0, der: '', jours: [], record: 0 }, srv.qj, { record: Math.max(srv.qj.record || 0, (loc && loc.record) || 0) })); }
     if (Array.isArray(srv.er) && srv.er.length) { const L = store.get('erreurs:' + ck, []); let ajout = false;
@@ -185,16 +186,60 @@
         if (!j || !j.ok) return;
         if (j.conseils) store.set('conseils', j.conseils);
         if (j.classes) store.set('statsClasses', { semaine: lundiDe(), c: j.classes });
+        if (moi) store.set('devoirs', { classe: moi.classe, l: Array.isArray(j.devoirs) ? j.devoirs : [] });
         if (moi && j.expedition) store.set('expClasse', Object.assign({ classe: moi.classe }, j.expedition));
         if (moi && j.profil) appliquerProfil(moi, j.profil, store.get('file', []));
         apres();
       }).catch(() => { /* hors connexion : on garde ce qu'on a */ });
   }
-  // « Les classes en action » : élèves actifs cette semaine dans les classes du niveau (seulement celles qui ont travaillé, et la sienne)
+  /* ---------- « À faire » : les séries demandées à ma classe pour une date ---------- */
+  const devoirFait = (d, dv) => !!dv && dv[0] >= Math.ceil(0.6 * dv[1]);
+  function mesDevoirs() {
+    const moi = getMoi(), st = store.get('devoirs', null);
+    if (!moi || !st || String(st.classe).toLowerCase() !== String(moi.classe).toLowerCase()) return [];
+    return (st.l || []).filter((d) => themeParId(d.themeId) && themeParId(d.themeId).niveaux[d.niveau - 1]);
+  }
+  function noterDevoirs(themeId, lvl, score, n) {
+    const moi = getMoi(); if (!moi) return;
+    mesDevoirs().filter((d) => d.themeId === themeId && +d.niveau === lvl).forEach((d) => {
+      const k = 'dv:' + cleMoi(moi), loc = store.get(k, {}), a = loc[d.id];
+      if (!a || score / n > a[0] / a[1]) { loc[d.id] = [score, n]; store.set(k, loc); }
+      envoyerEtat({ dv: { id: d.id, s: score, t: n } });
+    });
+  }
+  const dateCourte = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'numeric' });
+  function htmlDevoirs() {
+    const moi = getMoi(), L = mesDevoirs(); if (!moi || !L.length) return '';
+    const dv = store.get('dv:' + cleMoi(moi), {}), auj = jourISO();
+    const F = L.map((d) => ({ d, t: themeParId(d.themeId), f: devoirFait(d, dv[d.id]), v: dv[d.id], retard: d.lim < auj }));
+    F.sort((a, b) => (a.f - b.f) || a.d.lim.localeCompare(b.d.lim));
+    const reste = F.filter((x) => !x.f).length;
+    return '<section class="card devoirs"><h2>À faire <small>pour ta classe</small></h2>' + (reste ? '' : '<p class="dv-ok">Tout est fait : bravo ! ✓</p>') + '<ul>' + F.map((x) => {
+      const niv = x.t.parties ? (x.t.niveaux[x.d.niveau - 1].court || x.t.niveaux[x.d.niveau - 1].nom) : '★'.repeat(x.d.niveau);
+      return '<li class="' + (x.f ? 'fait' : x.retard ? 'retard' : '') + '"><a href="#ex-' + esc(x.d.themeId) + '"><b>' + esc(x.t.titre) + '</b> <span class="cons-niv">' + esc(niv) + '</span></a>' +
+        '<span class="dv-quand">' + (x.f ? '✓ fait · ' + x.v[0] + '/' + x.v[1] : x.v ? 'à refaire (' + x.v[0] + '/' + x.v[1] + ' : il faut au moins 6/10) · ' + (x.retard ? 'en retard' : 'pour le ' + esc(dateCourte(x.d.lim))) : x.retard ? 'en retard · c’était pour le ' + esc(dateCourte(x.d.lim)) : 'pour le ' + esc(dateCourte(x.d.lim))) + '</span></li>';
+    }).join('') + '</ul></section>';
+  }
+  // « Le défi des classes » : élèves actifs cette semaine dans les classes du niveau (seulement celles qui ont travaillé, et la sienne)
   function htmlStatsClasses(niveau) {
     const st = store.get('statsClasses', null), moi = getMoi();
     if (!st || st.semaine !== lundiDe() || !moi) return '';
-    const mienne = moi.classe, L = Object.keys(st.c).filter((c) => c.startsWith(niveau) && (st.c[c][0] > 0 || c === mienne)).map((c) => ({ c, a: st.c[c][0], s: st.c[c][1] }));
+    const mienne = moi.classe, EF = C.effectifs || {};
+    if (EF[mienne] > 0) { // effectifs connus : on classe les classes selon la part d’élèves actifs, pour que les grandes classes ne gagnent pas d’office
+      const L2 = Object.keys(st.c).filter((c) => c.startsWith(niveau) && EF[c] > 0).map((c) => ({ c, a: st.c[c][0], s: st.c[c][1], e: EF[c], p: Math.min(100, Math.round(st.c[c][0] / EF[c] * 100)) }));
+      if (!L2.some((x) => x.c === mienne)) L2.push({ c: mienne, a: 0, s: 0, e: EF[mienne], p: 0 });
+      if (!L2.some((x) => x.a > 0)) return '';
+      L2.sort((x, y) => y.p - x.p || y.a - x.a || x.c.localeCompare(y.c, 'fr', { numeric: true }));
+      const mo = L2.find((x) => x.c === mienne), rg = L2.indexOf(mo) + 1, dev = rg > 1 ? L2[rg - 2] : null, totS = L2.reduce((t, x) => t + x.s, 0);
+      const manque = dev ? Math.max(1, Math.floor(dev.p / 100 * mo.e) + 1 - mo.a) : 0;
+      const msg2 = mo.a === 0 ? 'Personne de ta classe n’a encore travaillé cette semaine : sois le premier !' : mo.p >= 100 ? 'Toute ta classe a travaillé cette semaine : bravo !'
+        : rg === 1 ? 'Ta classe est en tête ! Encore ' + (mo.e - mo.a) + ' élève' + (mo.e - mo.a > 1 ? 's' : '') + ' pour que ce soit toute la classe.'
+        : 'Ta classe est ' + rg + 'e sur ' + L2.length + '. Encore ' + manque + ' élève' + (manque > 1 ? 's' : '') + ' actif' + (manque > 1 ? 's' : '') + ' pour passer devant la ' + esc(dev.c) + ' !';
+      return '<section class="card stats-cl"><h2>Le défi des classes</h2><p class="stats-tot">Quelle classe a le plus d’élèves qui s’entraînent cette semaine ? <b>' + totS + '</b> série' + (totS > 1 ? 's' : '') + ' en tout.</p>' +
+        '<div class="sc-barres">' + L2.map((x) => '<div class="sc-ligne' + (x.c === mienne ? ' moi' : '') + '"><span class="sc-nom">' + esc(x.c) + '</span><span class="sc-barre"><i style="width:' + (x.p ? Math.max(6, x.p) : 0) + '%"></i></span><span class="sc-val"><b>' + x.p + ' %</b> <small>' + x.a + '/' + x.e + '</small></span></div>').join('') + '</div>' +
+        '<p class="stats-msg">' + msg2 + '</p><p class="stats-note">Part des élèves de la classe qui ont fait au moins une série cette semaine. Remise à zéro chaque lundi.</p></section>';
+    }
+    const L = Object.keys(st.c).filter((c) => c.startsWith(niveau) && (st.c[c][0] > 0 || c === mienne)).map((c) => ({ c, a: st.c[c][0], s: st.c[c][1] }));
     if (mienne.startsWith(niveau) && !L.some((x) => x.c === mienne)) L.push({ c: mienne, a: 0, s: 0 });
     if (!L.some((x) => x.a > 0)) return '';
     L.sort((x, y) => y.a - x.a || y.s - x.s || x.c.localeCompare(y.c, 'fr', { numeric: true }));
@@ -203,7 +248,7 @@
     const msg = !moiL ? '' : moiL.a === 0 ? 'Ta classe n’a encore personne cette semaine : sois le premier !'
       : rang === 1 ? (L.length > 1 ? 'Ta classe est en tête ! Ne lâchez rien.' : 'Ta classe est la seule à s’entraîner cette semaine : bravo !')
       : 'Ta classe est ' + rang + 'e sur ' + L.length + '. Encore ' + (devant.a - moiL.a + 1) + ' élève' + (devant.a - moiL.a + 1 > 1 ? 's' : '') + ' actif' + (devant.a - moiL.a + 1 > 1 ? 's' : '') + ' pour passer devant la ' + esc(devant.c) + ' !';
-    return '<section class="card stats-cl"><h2>Les classes en action</h2><p class="stats-tot"><b>' + totA + '</b> élève' + (totA > 1 ? 's' : '') + ' de ' + niveau + ' ' + (totA > 1 ? 'ont' : 'a') + ' fait <b>' + totS + '</b> série' + (totS > 1 ? 's' : '') + ' cette semaine</p>' +
+    return '<section class="card stats-cl"><h2>Le défi des classes</h2><p class="stats-tot"><b>' + totA + '</b> élève' + (totA > 1 ? 's' : '') + ' de ' + niveau + ' ' + (totA > 1 ? 'ont' : 'a') + ' fait <b>' + totS + '</b> série' + (totS > 1 ? 's' : '') + ' cette semaine</p>' +
       '<div class="sc-barres">' + L.map((x) => '<div class="sc-ligne' + (x.c === mienne ? ' moi' : '') + '"><span class="sc-nom">' + esc(x.c) + '</span><span class="sc-barre"><i style="width:' + (x.a ? Math.max(6, x.a / max * 100) : 0) + '%"></i></span><span class="sc-val"><b>' + x.a + '</b> <small>' + x.s + ' série' + (x.s > 1 ? 's' : '') + '</small></span></div>').join('') + '</div>' +
       (msg ? '<p class="stats-msg">' + msg + '</p>' : '') + '<p class="stats-note">Élèves actifs : au moins une série cette semaine. Remise à zéro chaque lundi.</p></section>';
   }
@@ -506,7 +551,7 @@
       '<div id="identzone"></div>' + '<div id="quotidien"></div>' +
       '<nav class="niveaux" aria-label="Niveau"><span class="niv-label">Ton niveau</span>' +
       NIVEAUX.map((n) => '<button class="niv" data-n="' + n + '" aria-pressed="' + (n === niveau) + '">' + n + '</button>').join('') +
-      '</nav><div id="statszone">' + (niveau ? htmlStatsClasses(niveau) : '') + '</div><div id="conszone">' + (niveau ? htmlConseils(niveau) : '') + '</div><div id="jeuzone"></div><div id="grid"></div>' + CARTE_CLIO +
+      '</nav><div id="dvzone">' + (niveau ? htmlDevoirs() : '') + '</div><div id="statszone">' + (niveau ? htmlStatsClasses(niveau) : '') + '</div><div id="conszone">' + (niveau ? htmlConseils(niveau) : '') + '</div><div id="jeuzone"></div><div id="grid"></div>' + CARTE_CLIO +
       '<footer class="foot"><a class="btn btn-ghost" href="#prof">Espace professeur</a></footer></div>';
 
     const iz = app.querySelector('#identzone');
@@ -527,7 +572,7 @@
     brancherVitrine(app);
     if (moi) app.querySelector('#jeuzone').innerHTML = (niveau ? carteChrono() + carteBrevet(niveau) + carteCiel(niveau) : '');
     brancherXP(app);
-    chargerAccueil(() => { majProfilAffiche(); const qz = app.querySelector('#quotidien'); if (qz && niveau && getMoi()) afficherQuotidien(qz, niveau); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const vt = app.querySelector('.vitrine'); if (vt) { vt.outerHTML = vitrineJeux(niveau); brancherVitrine(app); } });
+    chargerAccueil(() => { majProfilAffiche(); const qz = app.querySelector('#quotidien'); if (qz && niveau && getMoi()) afficherQuotidien(qz, niveau); const dz = app.querySelector('#dvzone'); if (dz && niveau) dz.innerHTML = htmlDevoirs(); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const vt = app.querySelector('.vitrine'); if (vt) { vt.outerHTML = vitrineJeux(niveau); brancherVitrine(app); } });
     const grid = app.querySelector('#grid');
     if (!niveau) { grid.innerHTML = '<div class="card empty">Choisis ton niveau pour voir les exerciseurs.</div>'; return; }
     const liste = THEMES.filter((t) => t.classes.includes(niveau));
@@ -701,6 +746,59 @@
     const rep = app.querySelector('#bb-rep');
     if (rep) rep.onclick = () => reprendre(ts, enCours);
     window.scrollTo(0, 0);
+  }
+  // Espace prof : « À faire » : demander une série à une classe pour une date, et voir qui l’a faite
+  const DV = { classes: [], niv: '', themeId: '', lvl: 1, lim: '', msg: '' };
+  const classesPermises = () => (profRole.admin ? C.classes : C.classes.filter((c) => profRole.classes.some((x) => x.toLowerCase() === c.toLowerCase())));
+  const themesDuNiveau = (niv) => THEMES.filter((t) => t.classes.includes(niv) && !/^exp-/.test(t.id)).sort((a, b) => (domaineDe(a).nom || '').localeCompare(domaineDe(b).nom || '', 'fr') || a.titre.localeCompare(b.titre, 'fr'));
+  function tableauDevoirs() {
+    const cl = classesPermises(), now = jourISO();
+    if (!DV.lim) { const d = new Date(); d.setDate(d.getDate() + 4); DV.lim = jourISO(d); }
+    if (!DV.niv || !cl.some((c) => niveauDeClasse(c) === DV.niv)) DV.niv = (cl.map(niveauDeClasse).filter(Boolean)[0]) || '';
+    const lt = DV.niv ? themesDuNiveau(DV.niv) : [], th = lt.find((t) => t.id === DV.themeId) || lt[0]; if (th) { DV.themeId = th.id; if (!th.niveaux[DV.lvl - 1]) DV.lvl = 1; }
+    const nivs = [...new Set(cl.map(niveauDeClasse).filter(Boolean))].sort(), lvlNom = (t, l) => (t.parties ? (t.niveaux[l - 1].court || t.niveaux[l - 1].nom) : '★'.repeat(l));
+    const formulaire = '<section class="card panel dv-form"><h2>Demander une série à une classe</h2>' +
+      '<div class="dv-ligne"><label>Niveau <select id="dv-niv">' + nivs.map((n) => '<option' + (n === DV.niv ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+      '<label>Exerciseur <select id="dv-th">' + lt.map((t) => '<option value="' + esc(t.id) + '"' + (th && t.id === th.id ? ' selected' : '') + '>' + esc((domaineDe(t).nom || '') + ' · ' + t.titre) + '</option>').join('') + '</select></label>' +
+      '<label>Niveau / partie <select id="dv-lvl">' + (th ? th.niveaux.map((n, i) => '<option value="' + (i + 1) + '"' + (DV.lvl === i + 1 ? ' selected' : '') + '>' + esc(lvlNom(th, i + 1) + (th.parties ? '' : ' ' + n.nom)) + '</option>').join('') : '') + '</select></label>' +
+      '<label>À faire pour le <input type="date" id="dv-lim" min="' + now + '" value="' + DV.lim + '"></label></div>' +
+      '<fieldset class="acces-classes"><legend>Classes</legend>' + cl.filter((c) => niveauDeClasse(c) === DV.niv).map((c) => '<label><input type="checkbox" data-dvc value="' + esc(c) + '"' + (DV.classes.includes(c) ? ' checked' : '') + '> ' + esc(c) + '</label>').join('') + '</fieldset>' +
+      '<p class="jeu-note">L’élève voit cette série sur son accueil, avec la date. Elle est « faite » à partir de 6/10, et seules les séries terminées après la demande comptent.</p>' +
+      '<div class="btn-row"><button class="btn btn-primary" id="dv-ajouter">Demander cette série</button></div>' + (DV.msg ? '<p class="flash" role="status">' + esc(DV.msg) + '</p>' : '') + '</section>';
+    const liste = devoirsProf.slice().sort((a, b) => b.lim.localeCompare(a.lim) || a.classe.localeCompare(b.classe, 'fr', { numeric: true }));
+    const corps = liste.map((d) => {
+      const t = themeParId(d.themeId), cree = Date.parse(d.cree) || 0, cc = d.classe.toLowerCase();
+      const eleves = new Map(); Object.keys(profilsProf).forEach((k) => { const pf = profilsProf[k]; if (pf[5] && String(pf[5]).toLowerCase() === cc) eleves.set(k, pf[4]); });
+      donneesProf.forEach((l) => { if (l.classe.toLowerCase() === cc && !eleves.has(l.cleEleve)) eleves.set(l.cleEleve, l.prenom); });
+      const fait = new Map(); donneesProf.forEach((l) => { if (l.classe.toLowerCase() === cc && l.themeId === d.themeId && l.niveau === +d.niveau && l.t >= cree) { const b = fait.get(l.cleEleve); if (!b || l.score / l.total > b.s / b.t) fait.set(l.cleEleve, { s: l.score, t: l.total }); } });
+      const reussi = [...fait.entries()].filter(([, v]) => v.s >= Math.ceil(0.6 * v.t)), restants = [...eleves.entries()].filter(([k]) => !reussi.some(([c]) => c === k)).map(([k, p]) => ({ k, p, v: fait.get(k) })).sort((a, b) => a.p.localeCompare(b.p, 'fr'));
+      const retard = d.lim < now, n = eleves.size;
+      return '<div class="card panel dv-carte' + (retard ? ' echu' : '') + '"><div class="dv-tete"><div><strong>' + esc(d.classe) + '</strong> · ' + esc(t ? t.titre + ' ' + lvlNom(t, d.niveau) : d.titre) + '<br><small>pour le ' + esc(dateCourte(d.lim)) + (retard ? ' (échu)' : '') + (d.par ? ' · demandé par ' + esc(d.par) : '') + '</small></div>' +
+        '<div class="dv-score"><b>' + reussi.length + '</b>/' + n + '<small>ont réussi (≥ 6/10)</small></div><button class="btn btn-ghost danger" data-dvsup="' + esc(d.id) + '">Retirer</button></div>' +
+        '<details><summary>Pas encore réussi (' + restants.length + ')</summary><p class="dv-noms">' + (restants.length ? restants.map((x) => '<button class="lien-eleve" data-fiche="' + esc(x.k) + '">' + esc(x.p) + '</button>' + (x.v ? ' <small>(' + x.v.s + '/' + x.v.t + ')</small>' : '')).join(' · ') : 'Tout le monde l’a fait.') + '</p></details>' +
+        '<details><summary>Réussi (' + reussi.length + ')</summary><p class="dv-noms">' + (reussi.length ? reussi.map(([k, v]) => esc(eleves.get(k) || '?') + ' <small>(' + v.s + '/' + v.t + ')</small>').join(' · ') : '—') + '</p></details></div>';
+    }).join('');
+    return '<p class="jeu-note">Les élèves de la classe voient la série à faire sur leur page d’accueil. Les effectifs viennent des élèves déjà inscrits sur le site : un élève jamais venu n’apparaît pas.</p>' + formulaire + '<h2 class="bord-h">Séries demandées</h2>' + (corps || '<div class="card empty">Aucune série demandée pour l’instant.</div>');
+  }
+  function brancherDevoirs(el) {
+    const re = () => tableaux(el);
+    const g = (id) => el.querySelector(id);
+    const niv = g('#dv-niv'); if (niv) niv.onchange = () => { DV.niv = niv.value; DV.classes = []; DV.themeId = ''; DV.lvl = 1; re(); };
+    const th = g('#dv-th'); if (th) th.onchange = () => { DV.themeId = th.value; DV.lvl = 1; re(); };
+    const lv = g('#dv-lvl'); if (lv) lv.onchange = () => { DV.lvl = +lv.value; };
+    const lim = g('#dv-lim'); if (lim) lim.onchange = () => { DV.lim = lim.value; };
+    el.querySelectorAll('[data-dvc]').forEach((b) => b.onchange = () => { DV.classes = [...el.querySelectorAll('[data-dvc]:checked')].map((x) => x.value); });
+    const envoyerDv = async (corps) => { let cle = ''; try { cle = sessionStorage.getItem('gc:cle') || ''; } catch (e) { /* */ }
+      const j = await (await fetch(C.urlScript, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'devoir', cle }, corps)) })).json();
+      if (j.ok) devoirsProf = j.devoirs; return j; };
+    const add = g('#dv-ajouter'); if (add) add.onclick = async () => {
+      const t = themeParId(DV.themeId), cls = [...el.querySelectorAll('[data-dvc]:checked')].map((x) => x.value);
+      if (!t) return; if (!cls.length) { DV.msg = 'Coche au moins une classe.'; return re(); }
+      if (!DV.lim || DV.lim < jourISO()) { DV.msg = 'Choisis une date à partir d’aujourd’hui.'; return re(); }
+      try { const j = await envoyerDv({ op: 'add', classes: cls, themeId: t.id, niveau: DV.lvl, titre: (t.titre + ' ' + (t.parties ? (t.niveaux[DV.lvl - 1].court || t.niveaux[DV.lvl - 1].nom) : '★'.repeat(DV.lvl))).slice(0, 80), lim: DV.lim });
+        DV.msg = j.ok ? 'C’est demandé : les élèves de ' + cls.join(', ') + ' le voient sur leur accueil.' : j.erreur === 'cle' ? 'Code refusé : reconnectez-vous.' : 'Erreur : ' + (j.erreur || 'inconnue') + '. Le script Google est-il à jour ?'; if (j.ok) DV.classes = [];
+      } catch (e) { DV.msg = 'Impossible de joindre le tableur.'; } re(); };
+    el.querySelectorAll('[data-dvsup]').forEach((b) => b.onclick = async () => { try { const j = await envoyerDv({ op: 'del', id: b.dataset.dvsup }); DV.msg = j.ok ? 'Retiré.' : 'Impossible de retirer.'; } catch (e) { DV.msg = 'Impossible de joindre le tableur.'; } re(); });
   }
   // Espace prof : qui joue à la salle d'arcade (parties jouées et jeux essayés, sans les scores)
   function tableauArcade() {
@@ -1453,6 +1551,7 @@
     }
     const duree = (Date.now() - S.debut) / 1000;
     if (t.id !== 'chrono') { const best = getBest(t.id, lvl); if (!best || score > best.s) setBest(t.id, lvl, { s: score, t: n }); }
+    noterDevoirs(t.id, lvl, score, n);
     const bonusBB = donnerBonusBB();
     if (bonusBB) xpTxt += '<div class="card gain-xp monte bb-bonus-gain"><strong>+' + BB.bonus.xp + ' XP</strong><span>Bonus révisions : tu as validé les 6 étapes du planning du brevet blanc. Bravo !</span></div>';
     if (S.tempsEcoule) for (let k = S.hist.length; k < n; k++) S.hist.push({ enonce: S.liste[k].enonce, att: reponseHTML(S.liste[k]), juste: false, ex: S.liste[k].ex, nonTraitee: true });
@@ -1592,7 +1691,7 @@
       const j = await rep.json();
       if (!j.ok) { try { sessionStorage.removeItem('gc:cle'); } catch (e) { /* */ } return formCle(pz, j.erreur === 'cle' ? 'Code incorrect.' : 'Erreur : ' + (j.erreur || 'inconnue')); }
       try { sessionStorage.setItem('gc:cle', cle); } catch (e) { /* */ }
-      profRole = { admin: j.admin !== false, nom: j.nom || '', classes: j.classes || [] }; accesProf = j.acces || []; connexionsProf = j.connexions || []; profilsProf = j.profils || {};
+      profRole = { admin: j.admin !== false, nom: j.nom || '', classes: j.classes || [] }; accesProf = j.acces || []; connexionsProf = j.connexions || []; profilsProf = j.profils || {}; devoirsProf = j.devoirs || [];
       if (profRole.admin && !ongletChoisi) F.onglet = 'bord';
       if (!profRole.admin && (F.onglet === 'bord')) F.onglet = 'eleves';
       donneesProf = j.lignes.map((l) => Object.assign(l, { t: new Date(l.date).getTime(), cleEleve: (l.classe + '|' + l.prenom).toLowerCase() }));
@@ -1607,7 +1706,7 @@
   }
 
   const F = { classe: '', theme: '', periode: '30', q: '', onglet: 'eleves' };
-  let profRole = { admin: true, nom: '', classes: [] }, accesProf = [], ongletChoisi = false, connexionsProf = [], profilsProf = {}, bonusProf = new Set();
+  let devoirsProf = [], profRole = { admin: true, nom: '', classes: [] }, accesProf = [], ongletChoisi = false, connexionsProf = [], profilsProf = {}, bonusProf = new Set();
   let flash = '';
   async function supprimerDistant(payload) {
     let cle = '';
@@ -1874,7 +1973,7 @@
         { id: 'duree', titre: 'Durée', v: (l) => l.duree, h: (l) => fmtDuree(l.duree), num: true }
       ]
     };
-    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
+    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + '<button class="chip" data-o="devoirs" aria-pressed="' + (o === 'devoirs') + '">À faire</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
     const kpis = '<div class="kpis"><div class="card kpi"><b>' + eleves.size + '</b><span>élèves actifs</span></div><div class="card kpi"><b>' + L.length + '</b><span>séries terminées</span></div><div class="card kpi"><b>' + moy + ' %</b><span>réussite moyenne</span></div></div>';
     if (o === 'bord' && profRole.admin) {
       el.innerHTML = onglets + tableauDeBord();
@@ -1897,6 +1996,13 @@
     if (o === 'expedition' && window.EXPEDITION) {
       el.innerHTML = onglets + tableauExpedition();
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
+      el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
+      return;
+    }
+    if (o === 'devoirs') {
+      el.innerHTML = onglets + tableauDevoirs();
+      el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
+      brancherDevoirs(el);
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;
     }
