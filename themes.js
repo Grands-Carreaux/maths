@@ -710,6 +710,17 @@
     s += '<line class="g-axe" x1="32" y1="' + Y(0) + '" x2="' + (W - 6) + '" y2="' + Y(0) + '"/><text class="g-titre" x="' + (W / 2) + '" y="' + (H - 4) + '" text-anchor="middle">' + titreX + '</text>';
     return s + '</svg>';
   }
+  // Version plus douce du calcul littéral (révisions du brevet) : seulement la distributivité simple et la double, sans grande réduction.
+  const AUTO_LITTERAL_FACILE = [
+    () => { // distributivité simple : k(ax + b)
+      const k = X1(pick([2, 3, 4, 5, -2, -3]), 'x'), B = [X1(pick([1, 1, 2, 3]), 'x'), T(rndNZ(-9, 9))], dev = B.map((t) => mulT(k, t)), disp = kAvant(k) + par(B);
+      return autoExpr(exprQ(pick(NOMS), disp, dev, [{ m: disp }, { m: fmtL(dev) }], 'On multiplie ' + fmtT(k, true) + ' par chaque terme de la parenthèse.', ['x']), 'developper', 'Développe :');
+    },
+    () => { // distributivité double : (x + a)(x + b), parfois (2x + a)(x + b)
+      const c1 = Math.random() < 0.25 ? 2 : 1, B1 = [X1(c1, 'x'), T(rndNZ(-6, 6))], B2 = [X1(1, 'x'), T(rndNZ(-6, 6))], dev = expand(B1, B2), disp = par(B1) + par(B2);
+      return autoExpr(exprQ(pick(NOMS), disp, dev, [{ m: disp }, { m: fmtL(dev) }, { m: fmtL(canon(dev)), c: 'On réduit.' }], TXT_DOUBLE, ['x']), 'developper', 'Développe et réduis :');
+    }
+  ];
   const AUTO_FONCTIONS = [
     () => { // image par le calcul
       const a = rndNZ(-6, 6), b = rndNZ(-9, 9), x = rndNZ(-6, 6), r = a * x + b, xs = x < 0 ? '(' + num(x) + ')' : String(x);
@@ -826,7 +837,7 @@
         correction: { texte: 'Les ' + n + ' angles au centre sont égaux et font un tour complet : 360°.', lignes: [{ m: '360 ÷ ' + n + ' = ' + 360 / n + '°' }] } }), 'angles', 'Angles');
     }
   ];
-  const AUTO_PARTIES = [AUTO_NOMBRES, AUTO_LITTERAL, AUTO_FONCTIONS, AUTO_GEOMETRIE];
+  const AUTO_PARTIES = [AUTO_NOMBRES, AUTO_LITTERAL_FACILE, AUTO_FONCTIONS, AUTO_GEOMETRIE];
 
   /* =====================================================================
      THÈMES
@@ -3488,7 +3499,7 @@
       consigne: 'Automatisme', rappel: 'Sans calculatrice !',
       niveaux: [
         { nom: 'Nombres et calculs', court: 'Nombres', gen: () => pick(AUTO_NOMBRES)() },
-        { nom: 'Calcul littéral', court: 'Littéral', gen: () => pick(AUTO_LITTERAL)() },
+        { nom: 'Calcul littéral', court: 'Littéral', gen: () => pick(AUTO_LITTERAL_FACILE)() },
         { nom: 'Fonctions et données', court: 'Fonctions', gen: () => pick(AUTO_FONCTIONS)() },
         { nom: 'Géométrie', court: 'Géométrie', gen: () => pick(AUTO_GEOMETRIE)() },
         { nom: 'Tout mélangé', court: 'Mélange', gen: () => pick(pick(AUTO_PARTIES))() }
