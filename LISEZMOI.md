@@ -782,3 +782,7 @@ les résultats, ou son adresse changerait pour les élèves.
 - **Le mur** : 12 × 12 briques. Une multiplication est « maîtrisée » quand l'élève l'a réussie deux jours différents (une erreur fait perdre le dernier jour). Le mur suit l'élève d'un appareil à l'autre (script Google à jour).
 - **Expédition 6e** : une 17e île, **l'île des Tables** (4 missions et le boss « La Pieuvre des Tables »). L'exerciseur « Les tables de multiplication » est aussi disponible dans le domaine Opérations, et peut être demandé dans l'onglet **À faire**.
 - Espace professeur : le record du défi apparaît dans l'onglet **Arcade** (« Défi des tables »).
+
+## Accessibilité
+
+Bouton **Aa** (en bas à gauche, sur toutes les pages) : police facile à lire, taille du texte (grande / très grande), contraste renforcé, mode calme (sans animations), règle de lecture, lecture à voix haute de la question (bouton 🔊). Les réglages sont gardés sur l'appareil de l'élève.

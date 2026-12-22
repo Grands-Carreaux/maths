@@ -651,6 +651,57 @@
       app.querySelector('#d-sec').textContent = Math.ceil(r / 1000); app.querySelector('#d-ring').style.setProperty('--p', Math.round(r / 600) + '%'); if (r <= 0) return fin(); setTimeout(tic, 100); };
     tic();
   }
+  /* =====================================================================
+     ACCESSIBILITÉ : police facile à lire (dys), taille du texte, contraste, mode calme, règle de lecture, lecture à voix haute.
+     Les réglages sont gardés sur l'appareil (store 'a11y') et valables sur toutes les pages.
+     ===================================================================== */
+  const A11Y_DEF = { dys: 0, taille: 0, contraste: 0, calme: 0, regle: 0, voix: 0 };
+  const lireA11y = () => Object.assign({}, A11Y_DEF, store.get('a11y', {}));
+  function appliquerA11y() {
+    const A = lireA11y(), R = document.documentElement.classList;
+    R.toggle('a11y-dys', !!A.dys); R.toggle('a11y-t1', A.taille === 1); R.toggle('a11y-t2', A.taille === 2);
+    R.toggle('a11y-contraste', !!A.contraste); R.toggle('a11y-calme', !!A.calme);
+    let reg = document.getElementById('a11y-regle');
+    if (A.regle && !reg) { reg = document.createElement('div'); reg.id = 'a11y-regle'; reg.setAttribute('aria-hidden', 'true'); document.body.appendChild(reg);
+      const suit = (y) => { reg.style.top = (y - 22) + 'px'; };
+      document.addEventListener('pointermove', (e) => { if (document.getElementById('a11y-regle')) suit(e.clientY); }, { passive: true });
+      document.addEventListener('touchmove', (e) => { if (e.touches[0] && document.getElementById('a11y-regle')) suit(e.touches[0].clientY); }, { passive: true }); }
+    if (!A.regle && reg) reg.remove();
+    let v = document.getElementById('a11y-voix');
+    const peutParler = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+    if (A.voix && peutParler && !v) { v = document.createElement('button'); v.id = 'a11y-voix'; v.type = 'button'; v.textContent = '🔊'; v.setAttribute('aria-label', 'Lire la question à voix haute');
+      v.onclick = () => { try { speechSynthesis.cancel(); } catch (e) { /* */ }
+        const sel = String(window.getSelection ? window.getSelection() : '').trim(), zone = document.querySelector('.enonce') || document.querySelector('main') || document.body;
+        const clone = zone.cloneNode(true); clone.querySelectorAll('.trou').forEach((t) => { t.textContent = ' blanc '; }); clone.querySelectorAll('svg,script,style').forEach((n) => n.remove());
+        const txt = (sel || clone.textContent).replace(/×/g, ' fois ').replace(/÷/g, ' divisé par ').replace(/−|–/g, ' moins ').replace(/\s+/g, ' ').trim();
+        const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 0.9; speechSynthesis.speak(u); };
+      document.body.appendChild(v); }
+    if ((!A.voix || !peutParler) && v) { v.remove(); try { speechSynthesis.cancel(); } catch (e) { /* */ } }
+  }
+  function panneauA11y() {
+    let b = document.getElementById('a11y-bt'); if (b) return;
+    b = document.createElement('button'); b.id = 'a11y-bt'; b.type = 'button'; b.setAttribute('aria-label', 'Accessibilité : réglages de lecture'); b.setAttribute('aria-expanded', 'false'); b.textContent = 'Aa';
+    document.body.appendChild(b);
+    const peutParler = typeof speechSynthesis !== 'undefined';
+    b.onclick = () => {
+      const ex = document.getElementById('a11y-pan'); if (ex) { ex.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+      const A = lireA11y(), p = document.createElement('div'); p.id = 'a11y-pan'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Accessibilité');
+      const opt = (k, v, nom) => '<button type="button" class="o" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (A[k] === v) + '">' + nom + '</button>';
+      p.innerHTML = '<h2>Confort de lecture</h2>' +
+        '<div class="l"><b>Police</b><div class="c">' + opt('dys', 0, 'Normale') + opt('dys', 1, 'Facile à lire') + '</div></div>' +
+        '<div class="l"><b>Taille du texte</b><div class="c">' + opt('taille', 0, 'Normale') + opt('taille', 1, 'Grande') + opt('taille', 2, 'Très grande') + '</div></div>' +
+        '<div class="l"><b>Contraste</b><div class="c">' + opt('contraste', 0, 'Normal') + opt('contraste', 1, 'Renforcé') + '</div></div>' +
+        '<div class="l"><b>Animations</b><div class="c">' + opt('calme', 0, 'Oui') + opt('calme', 1, 'Mode calme') + '</div></div>' +
+        '<div class="l"><b>Règle de lecture</b><div class="c">' + opt('regle', 0, 'Non') + opt('regle', 1, 'Oui') + '</div></div>' +
+        (peutParler ? '<div class="l"><b>Lecture à voix haute</b><div class="c">' + opt('voix', 0, 'Non') + opt('voix', 1, 'Oui (bouton 🔊)') + '</div></div>' : '') +
+        '<div class="f"><button type="button" id="a11y-ok">Fermer</button></div>';
+      document.body.appendChild(p); b.setAttribute('aria-expanded', 'true');
+      p.onclick = (e) => { const o = e.target.closest('.o'); if (!o) return; const s = lireA11y(); s[o.dataset.k] = +o.dataset.v; store.set('a11y', s); appliquerA11y();
+        p.querySelectorAll('.o').forEach((x) => x.setAttribute('aria-pressed', String(lireA11y()[x.dataset.k] === +x.dataset.v))); };
+      p.querySelector('#a11y-ok').onclick = () => { p.remove(); b.setAttribute('aria-expanded', 'false'); b.focus(); };
+    };
+  }
+  function initA11y() { appliquerA11y(); panneauA11y(); }
   function vuePortail() {
     const moi = getMoi();
     let niveau = store.get('niveau', null);
@@ -2635,6 +2686,7 @@
 
   /* ---------- Démarrage ---------- */
   window.__gc = Object.assign(window.__gc || {}, { question: () => (S ? S.q : null), lireFacto: (s) => lireFacto(s) }); // aide aux tests automatiques
+  initA11y();
   route();
   envoyer(); // renvoie les résultats restés en attente (hors connexion)
 })();
