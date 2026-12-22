@@ -774,3 +774,11 @@ les résultats, ou son adresse changerait pour les élèves.
   `effectifs: { '3e 6': 27, '4e 2': 29, '4e 4': 25 },`
   Sans cette ligne, le classement reste celui du nombre d'élèves actifs.
 - Ces deux fonctions demandent la dernière version de `apps-script/Code.gs` (redéployer en « Nouvelle version »).
+
+
+## Le Mur des Tables (6e)
+
+- **Accueil des 6e** : une carte « Le Mur des Tables » (page `#tables`). Trois modes : **Ma table** (une ou plusieurs tables, questions directes, à trous ou à réfléchir), **Toutes les tables** (mélange) et **Défi 60 secondes** (record personnel).
+- **Le mur** : 12 × 12 briques. Une multiplication est « maîtrisée » quand l'élève l'a réussie deux jours différents (une erreur fait perdre le dernier jour). Le mur suit l'élève d'un appareil à l'autre (script Google à jour).
+- **Expédition 6e** : une 17e île, **l'île des Tables** (4 missions et le boss « La Pieuvre des Tables »). L'exerciseur « Les tables de multiplication » est aussi disponible dans le domaine Opérations, et peut être demandé dans l'onglet **À faire**.
+- Espace professeur : le record du défi apparaît dans l'onglet **Arcade** (« Défi des tables »).

@@ -143,6 +143,7 @@
       store.set('prefs:' + cleMoi(m), pr);
     }
     const ck = cleMoi(m);
+    if (srv.tb) { const loc = store.get('tb:' + ck, {}), sale = store.get('tbSale:' + ck, {}); Object.keys(srv.tb).forEach((k) => { if (!sale[k]) loc[k] = srv.tb[k]; }); store.set('tb:' + ck, loc); }
     if (srv.dv) { const loc = store.get('dv:' + ck, {}); Object.keys(srv.dv).forEach((id) => { const v = srv.dv[id]; if (!loc[id] || v[0] / v[1] > loc[id][0] / loc[id][1]) loc[id] = v; }); store.set('dv:' + ck, loc); }
     if (srv.jt) { store.set('jtSrv:' + ck, srv.jt); if (srv.jt.der !== jourISO()) setTimeout(jetonConnexion, 0); }
     if (srv.qj && srv.qj.der) { const loc = store.get('serieJ:' + ck, null); if (!loc || !loc.der || srv.qj.der >= loc.der) store.set('serieJ:' + ck, Object.assign({ n: 0, der: '', jours: [], record: 0 }, srv.qj, { record: Math.max(srv.qj.record || 0, (loc && loc.record) || 0) })); }
@@ -365,6 +366,8 @@
     else if (h === 'profil') vueProfil();
     else if (h === 'chrono') lancerChrono();
     else if (h === 'brevet-blanc') vueBrevetBlanc();
+    else if (h === 'tables') vueTables();
+    else if (h.startsWith('tables-')) vueTables(h.slice(7));
     else if (h === 'arcade') vueArcade();
     else if (h.startsWith('arcade-')) vueArcade(h.slice(7));
     else if (h === 'erreurs') lancerErreurs();
@@ -419,7 +422,7 @@
     return true;
   }
   // fin d'une série : jeton (mode démonstration) et envoi des 2 dernières erreurs au tableur si la liste a changé
-  function finSerieSync() { gagnerJeton(1); if (store.get('erSale:' + cleJ(), false)) { store.set('erSale:' + cleJ(), false); envoyerEtat({ er: store.get('erreurs:' + cleJ(), []).slice(-2) }); } }
+  function finSerieSync() { gagnerJeton(1); envoyerTb(); if (store.get('erSale:' + cleJ(), false)) { store.set('erSale:' + cleJ(), false); envoyerEtat({ er: store.get('erreurs:' + cleJ(), []).slice(-2) }); } }
   const dateDe = (s) => { const [a, m, j] = s.split('-').map(Number); return new Date(a, m - 1, j, 12); };
   // la série ne se casse pas le week-end : on compte les jours d'école (lundi → vendredi) manqués entre deux réponses
   const joursEcoleManques = (der, auj) => { let d = dateDe(der), n = 0; d.setDate(d.getDate() + 1); const fin = dateDe(auj); while (d < fin) { const w = d.getDay(); if (w !== 0 && w !== 6) n++; d.setDate(d.getDate() + 1); } return n; };
@@ -532,11 +535,121 @@
       '<a class="vit vit-arc" href="#arcade" data-vit="arcade"><span class="vit-eyebrow">Le défi</span><strong class="vit-neon">SALLE D’ARCADE</strong>' +
         '<span class="vit-txt">4 jeux de calcul mental : Pluie de nombres, Course des Carreaux, Tir sur cible, Grand Saut. Bats ton record !</span>' +
         (moi ? '<span class="arc-jetons">🪙 ' + soldeJetons() + ' jeton' + (soldeJetons() > 1 ? 's' : '') + '</span>' : '') +
-        '<span class="vit-go">Jouer <span aria-hidden="true">→</span></span></a></section>';
+        '<span class="vit-go">Jouer <span aria-hidden="true">→</span></span></a>' +
+      (niv === '6e' ? '<a class="vit vit-tab" href="#tables" data-vit="tables"><span class="vit-brik" aria-hidden="true">' + COUL_T.slice(0, 8).map((c) => '<i style="--c:' + c + '"></i>').join('') + '</span><span class="vit-eyebrow">Pour les 6<sup>e</sup></span><strong>Le Mur des Tables</strong>' +
+        '<span class="vit-txt">Construis ton mur, une brique par multiplication : choisis ta table, mélange tout, ou relève le défi des 60 secondes.</span><span class="vit-go">Je construis <span aria-hidden="true">→</span></span></a>' : '') + '</section>';
   }
   // sans identification, un clic sur la vitrine demande d'abord le prénom et la classe
   function brancherVitrine(racine) {
     racine.querySelectorAll('[data-vit]').forEach((a) => a.onclick = (e) => { if (getMoi()) return; e.preventDefault(); const cible = a.dataset.vit; demanderMoi(() => { location.hash = cible; }); });
+  }
+  /* =====================================================================
+     LE MUR DES TABLES (6e) : un mur de 12 × 12 briques ; une brique se pose quand une multiplication est maîtrisée
+     (réussie le jour même, puis un autre jour). Trois modes : Ma table, Toutes les tables, Défi 60 secondes.
+     ===================================================================== */
+  const COUL_T = ['#ff6b6b', '#ff9f43', '#ffcf33', '#9bd24b', '#3ec97b', '#2cc5b8', '#38a8ff', '#5c7cff', '#8f6bff', '#c15cf0', '#ee5fb3', '#9a8a7e'];
+  const tbKey = (a, b) => Math.min(a, b) + 'x' + Math.max(a, b);
+  const getTb = () => { const m = getMoi(); return m ? store.get('tb:' + cleMoi(m), {}) : {}; };
+  const tbMaitrise = (f) => !!f && Array.isArray(f.j) && f.j.length >= 2;
+  function noterTable(q, juste) {
+    const m = getMoi(); if (!q || !Array.isArray(q.fait) || !m) return;
+    const ck = cleMoi(m), tb = store.get('tb:' + ck, {}), k = tbKey(q.fait[0], q.fait[1]), f = tb[k] || { j: [], e: 0 }, auj = jourISO();
+    if (juste) { if (!f.j.includes(auj)) f.j.push(auj); f.j = f.j.slice(-2); f.e = Math.max(0, f.e - 1); } else { f.e = Math.min(9, f.e + 1); f.j = f.j.slice(0, -1); }
+    tb[k] = f; store.set('tb:' + ck, tb);
+    const sale = store.get('tbSale:' + ck, {}); sale[k] = true; store.set('tbSale:' + ck, sale);
+  }
+  // envoie au tableur les multiplications modifiées depuis le dernier envoi
+  function envoyerTb() {
+    const m = getMoi(); if (!m) return; const ck = cleMoi(m), sale = store.get('tbSale:' + ck, {}), tb = store.get('tb:' + ck, {}), out = {};
+    Object.keys(sale).forEach((k) => { if (tb[k]) out[k] = tb[k]; });
+    if (!Object.keys(out).length) return;
+    store.set('tbSale:' + ck, {}); envoyerEtat({ tb: out });
+  }
+  const nbMaitrisees = (tb) => { let n = 0; for (let a = 1; a <= 12; a++) for (let b = a; b <= 12; b++) if (tbMaitrise(tb[a + 'x' + b])) n++; return n; };
+  function htmlMurTables(grand) {
+    const tb = getTb(); let h = '<div class="mur' + (grand ? ' grand' : '') + '"' + (grand ? ' role="grid"' : ' aria-hidden="true"') + '>';
+    if (grand) { h += '<i class="coin"></i>'; for (let c = 1; c <= 12; c++) h += '<b class="ent" style="--c:' + COUL_T[c - 1] + '">' + c + '</b>'; }
+    for (let l = 1; l <= 12; l++) { if (grand) h += '<b class="ent lig">' + l + '</b>';
+      for (let c = 1; c <= 12; c++) { const f = tb[tbKey(l, c)], ok = tbMaitrise(f);
+        h += grand ? '<button class="brique' + (ok ? ' f' : f && f.e ? ' e' : '') + '" data-t="' + c + '" style="--c:' + COUL_T[c - 1] + '" aria-label="' + l + ' fois ' + c + (ok ? ' : maîtrisé' : '') + '">' + (ok ? '' : '') + '</button>'
+          : '<i class="' + (ok ? 'f' : '') + '" style="--c:' + COUL_T[c - 1] + '"></i>'; } }
+    return h + '</div>';
+  }
+  function lancerTables(cfg, id) {
+    window.TABLES_CFG = cfg; const t = THEMES.find((x) => x.id === (id || 'tables-libre'));
+    if (t) demarrer(t, 1);
+  }
+  function vueTables(mode) {
+    if (S) { arreterMinuteur(); stopKeys(); S = null; }
+    const moi = getMoi(), tb = getTb(), nb = nbMaitrisees(tb);
+    const retour = '<a class="btn btn-ghost back" href="#tables">← Le Mur des Tables</a>';
+    if (mode === 'defi') { if (!moi) return demanderMoi(() => vueTables('defi')); return defiTables(); }
+    if (mode === 'mur') {
+      const renf = Object.keys(tb).filter((k) => !tbMaitrise(tb[k]) && tb[k].e > 0).sort((a, b) => tb[b].e - tb[a].e).slice(0, 5);
+      app.innerHTML = '<div class="wrap page-tables"><a class="btn btn-ghost back" href="#tables">← Retour</a><h1>Mon mur</h1><p class="lead"><b>' + nb + '</b> multiplication' + (nb > 1 ? 's' : '') + ' maîtrisée' + (nb > 1 ? 's' : '') + ' sur 78. Une case colorée : tu l’as réussie sur deux jours différents.</p>' +
+        '<section class="card mur-carte">' + htmlMurTables(true) + '<div class="legende">' + COUL_T.map((c, i) => '<span style="--c:' + c + '">' + (i + 1) + '</span>').join('') + '</div></section>' +
+        (renf.length ? '<section class="card panel"><h2>À renforcer</h2><p class="dv-noms">' + renf.map((k) => '<b>' + k.replace('x', ' × ') + '</b>').join(' · ') + '</p></section>' : '') +
+        '<p class="stats-note">Touche une case pour travailler la table de sa colonne.</p></div>';
+      app.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => lancerTables({ tables: [+b.dataset.t], types: ['direct', 'trous'] }));
+      return;
+    }
+    if (mode === 'ma') {
+      const cfg = store.get('tablesCfg', { tables: [], types: ['direct', 'trous'] });
+      const TYPES = [['direct', '7 × 8 = ?', 'Directes', 'Je donne le produit'], ['trous', '7 × ? = 56', 'À trous', 'Je cherche le facteur manquant'], ['reflechir', 'Combien de fois 7 dans 56 ?', 'À réfléchir', 'Astuces, doubles, petits problèmes']];
+      const dessiner = () => {
+        app.innerHTML = '<div class="wrap page-tables">' + retour + '<h1>Ma table</h1><p class="lead">Choisis la ou les tables à travailler, puis le type de questions.</p>' +
+          '<div class="tuiles">' + COUL_T.map((c, i) => '<button class="tuile' + (cfg.tables.includes(i + 1) ? ' sel' : '') + '" data-tb="' + (i + 1) + '" style="--c:' + c + '" aria-pressed="' + cfg.tables.includes(i + 1) + '">' + (i + 1) + '</button>').join('') + '</div>' +
+          '<div class="types">' + TYPES.map(([id, ex, nom, sous]) => '<button class="type' + (cfg.types.includes(id) ? ' sel' : '') + '" data-ty="' + id + '" aria-pressed="' + cfg.types.includes(id) + '"><span class="ex">' + esc(ex) + '</span><span><b>' + nom + '</b><small>' + sous + '</small></span></button>').join('') + '</div>' +
+          '<button class="btn btn-primary go-tables" id="tb-go"' + (cfg.tables.length && cfg.types.length ? '' : ' disabled') + '>C’est parti ! · 10 questions</button>' +
+          (cfg.tables.length ? '' : '<p class="stats-note">Touche au moins une table.</p>') + '</div>';
+        app.querySelectorAll('[data-tb]').forEach((b) => b.onclick = () => { const n = +b.dataset.tb; cfg.tables = cfg.tables.includes(n) ? cfg.tables.filter((x) => x !== n) : cfg.tables.concat(n).sort((a, b2) => a - b2); store.set('tablesCfg', cfg); dessiner(); });
+        app.querySelectorAll('[data-ty]').forEach((b) => b.onclick = () => { const t = b.dataset.ty; cfg.types = cfg.types.includes(t) ? cfg.types.filter((x) => x !== t) : cfg.types.concat(t); store.set('tablesCfg', cfg); dessiner(); });
+        const go = app.querySelector('#tb-go'); if (go) go.onclick = () => lancerTables({ tables: cfg.tables.slice(), types: cfg.types.slice() });
+      };
+      return dessiner();
+    }
+    app.innerHTML = '<div class="wrap page-tables"><a class="btn btn-ghost back" href="#">← Accueil</a><h1>🧱 Le Mur des Tables</h1>' +
+      '<section class="card mur-carte"><p class="lead"><b>' + nb + '</b> multiplication' + (nb > 1 ? 's' : '') + ' maîtrisée' + (nb > 1 ? 's' : '') + ' sur 78' + (moi ? '' : ' · identifie-toi pour construire ton mur') + '</p>' + htmlMurTables(false) +
+      '<a class="btn btn-ghost" href="#tables-mur">Voir mon mur en grand</a></section>' +
+      '<a class="mode-tab" href="#tables-ma" style="--c:#38a8ff"><span class="ico">7</span><span><b>Ma table</b><small>Je choisis les tables à travailler et le type de questions.</small></span></a>' +
+      '<button class="mode-tab" id="tb-melange" style="--c:#ff9f43"><span class="ico">×</span><span><b>Toutes les tables</b><small>Un mélange de tout : directes, à trous, à réfléchir.</small></span></button>' +
+      '<a class="mode-tab" href="#tables-defi" style="--c:#22223b"><span class="ico">⏱</span><span><b>Défi 60 secondes</b><small>Combien de briques en une minute ? Bats ton record' + (moi ? ' (' + (store.get('arcade:' + cleMoi(moi) + ':tables', 0) || 0) + ')' : '') + '.</small></span></a></div>';
+    const bm = app.querySelector('#tb-melange'); if (bm) bm.onclick = () => demarrer(THEMES.find((x) => x.id === 'tables-melange'), 1);
+  }
+  const tbPick = (a) => a[Math.floor(Math.random() * a.length)], tbRnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  // Défi 60 secondes : on enchaîne, la réponse part toute seule dès qu’on a tapé tous les chiffres
+  function defiTables() {
+    const moi = getMoi(), ck = cleMoi(moi), cleRec = 'arcade:' + ck + ':tables', rec0 = store.get(cleRec, 0) || 0;
+    const E = { fin: 0, bonnes: 0, total: 0, serie: 0, meilleure: 0, saisie: '', q: null, bloque: false, fini: false };
+    app.innerHTML = '<div class="wrap page-tables defi"><div class="defi-haut"><a class="iconbtn" href="#tables" aria-label="Quitter">✕</a><div class="anneau" id="d-ring"><b id="d-sec">60</b></div><span class="defi-rec">Record : <b>' + rec0 + '</b></span></div>' +
+      '<section class="feuille-defi"><span class="pastille" id="d-pas"></span><div class="tab-calc grand" id="d-q"></div></section>' +
+      '<div class="defi-stats"><div><b id="d-bonnes">0</b><small>briques</small></div><div><b id="d-serie">0</b><small>🔥 d’affilée</small></div></div>' +
+      '<div class="pad" id="d-pad">' + ['7', '8', '9', 'del', '4', '5', '6', '', '1', '2', '3', '', '0'].map((v) => (v === '' ? '<span></span>' : '<button class="key' + (v === 'del' ? ' op' : '') + '" data-k="' + v + '">' + (v === 'del' ? '⌫' : v) + '</button>')).join('') + '<span></span><span></span></div></div>';
+    const nouvelle = () => { const T = tbPick([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), k = tbRnd(2, 12), trou = Math.random() < 0.3, a = Math.random() < 0.5 ? [T, k] : [k, T];
+      E.q = trou ? { txt: T + ' × <span class="trou" id="d-rep"></span> = ' + T * k, rep: String(k), fait: [T, k], T } : { txt: a[0] + ' × ' + a[1] + ' = <span class="trou" id="d-rep"></span>', rep: String(T * k), fait: [T, k], T };
+      E.saisie = ''; app.querySelector('#d-q').innerHTML = E.q.txt; app.querySelector('#d-pas').textContent = 'table de ' + T; app.querySelector('#d-pas').style.setProperty('--c', COUL_T[T - 1]); };
+    const maj = () => { const r = app.querySelector('#d-rep'); if (r) r.textContent = E.saisie; };
+    const repondre = () => { if (E.bloque || E.fini) return; E.bloque = true; const juste = E.saisie === E.q.rep; E.total++;
+      noterTable({ fait: E.q.fait }, juste);
+      if (juste) { E.bonnes++; E.serie++; E.meilleure = Math.max(E.meilleure, E.serie); } else E.serie = 0;
+      app.querySelector('#d-bonnes').textContent = E.bonnes; app.querySelector('#d-serie').textContent = E.serie;
+      const f = app.querySelector('.feuille-defi'); f.classList.add(juste ? 'ok' : 'ko'); if (!juste) app.querySelector('#d-rep').textContent = E.q.rep;
+      setTimeout(() => { f.classList.remove('ok', 'ko'); E.bloque = false; if (!E.fini) nouvelle(); }, juste ? 180 : 700); };
+    const touche = (v) => { if (E.bloque || E.fini) return; if (v === 'del') E.saisie = E.saisie.slice(0, -1); else if (/^\d$/.test(v) && E.saisie.length < E.q.rep.length) E.saisie += v; maj(); if (E.saisie.length === E.q.rep.length) repondre(); };
+    app.querySelector('#d-pad').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) touche(b.dataset.k); };
+    const clavier = (e) => { if (!document.body.contains(app.querySelector('.defi'))) { document.removeEventListener('keydown', clavier); return; } if (e.key === 'Backspace') touche('del'); else if (/^\d$/.test(e.key)) touche(e.key); };
+    document.addEventListener('keydown', clavier);
+    const fin = () => { E.fini = true; document.removeEventListener('keydown', clavier);
+      const nouveau = E.bonnes > rec0; if (nouveau) { store.set(cleRec, E.bonnes); envoyerEtat({ ar: { tables: E.bonnes } }); }
+      envoyerTb();
+      app.innerHTML = '<div class="wrap page-tables"><div class="end"><span class="eyebrow">Défi 60 secondes</span><div class="big">' + E.bonnes + '<small> briques</small></div><h1>' + (nouveau ? 'Nouveau record !' : E.bonnes >= rec0 ? 'Record égalé !' : 'Bien joué !') + '</h1>' +
+        '<div class="stats"><div class="card stat"><b>' + E.total + '</b><span>questions</span></div><div class="card stat"><b>' + E.meilleure + '</b><span>meilleure série</span></div><div class="card stat"><b>' + Math.max(rec0, E.bonnes) + '</b><span>record</span></div></div>' +
+        '<div class="btn-row"><button class="btn btn-primary" id="d-again">Rejouer</button><a class="btn" href="#tables-mur">Voir mon mur</a><a class="btn btn-ghost" href="#tables">Retour</a></div></div></div>';
+      app.querySelector('#d-again').onclick = () => defiTables(); if (nouveau) pluie(); };
+    nouvelle(); E.fin = Date.now() + 60000;
+    const tic = () => { if (!document.body.contains(app.querySelector('.defi')) || E.fini) return; const r = Math.max(0, E.fin - Date.now());
+      app.querySelector('#d-sec').textContent = Math.ceil(r / 1000); app.querySelector('#d-ring').style.setProperty('--p', Math.round(r / 600) + '%'); if (r <= 0) return fin(); setTimeout(tic, 100); };
+    tic();
   }
   function vuePortail() {
     const moi = getMoi();
@@ -804,7 +917,7 @@
   }
   // Espace prof : qui joue à la salle d'arcade (parties jouées et jeux essayés, sans les scores)
   function tableauArcade() {
-    const J = window.ARCADE.JEUX, nomJeu = (id) => { const g = J.find((x) => id === x.id || id.indexOf(x.id) === 0); return g ? g.nom : id; };
+    const J = window.ARCADE.JEUX, nomJeu = (id) => { if (id === 'tables') return 'Défi des tables'; const g = J.find((x) => id === x.id || id.indexOf(x.id) === 0); return g ? g.nom : id; };
     const tous = Object.keys(profilsProf).map((cle) => { const pf = profilsProf[cle]; return pf[4] ? { cle, prenom: pf[4], classe: pf[5], parties: pf[2] || 0, jeux: pf[3] || [] } : null; }).filter(Boolean);
     const R = tous.filter((e) => (!F.classe || e.classe === F.classe) && (!F.q || e.prenom.toLowerCase().includes(F.q)));
     if (Object.keys(profilsProf).length && !tous.length) return '<div class="card empty">Pour voir l’arcade, mets à jour le script Google (Code.gs) et redéploie-le (nouvelle version) : les parties jouées n’y sont pas encore envoyées.</div>';
@@ -1461,7 +1574,7 @@
     else {
       if (juste) { S.score++; S.serie++; S.meilleureSerie = Math.max(S.meilleureSerie, S.serie); } else S.serie = 0;
       S.hist.push({ enonce: S.q.enonce, att: reponseHTML(S.q), juste, ex: S.q.ex, aide: !!S.aideQ }); S.aideQ = false;
-      noterErreur(S.q, S.t, S.lvl, juste);
+      noterErreur(S.q, S.t, S.lvl, juste); noterTable(S.q, juste);
       S.erreursSuite = juste ? 0 : (S.erreursSuite || 0) + 1;
       if (S.erreursSuite >= 2 && !S.coursMontre && aideDispo()) S.coursAFaire = true; // rappel affiché avant la question suivante
     }
