@@ -358,7 +358,7 @@
     stopKeys(); arreterMinuteur();
     if (window.__jeuStop) window.__jeuStop();
     if (window.ARCADE) window.ARCADE.arreter();
-    document.body.classList.remove('arcade-on');
+    document.body.classList.remove('arcade-on', 'cd-ouvert');
     if (getMoi()) jetonConnexion(); // 2 jetons par jour, quelle que soit la page d'arrivée
     const h = decodeURIComponent(location.hash.slice(1));
     if (h === 'prof') vueProf();
@@ -2855,11 +2855,89 @@
     window.scrollTo(0, 0);
     chargerAccueil(() => { if (app.querySelector('.ch-zone') && location.hash === '#exp') vueCarteExp(); });
   }
+  /* =====================================================================
+     LA CARTE VUE DU DESSUS : des îles dans la mer, le compagnon marche d'une île à l'autre ; un panneau donne les missions
+     ===================================================================== */
+  function vueCarteDessus(niv, R) {
+    const tot = totauxExp(niv), cl = texteClasseExp(), dern = store.get('expDerniere:' + idEleve(), null), comp = compDe(), accs = accComp(niv);
+    const finie = (r) => { const e = etatRegion(r); return r.missions.length && e.cles === r.missions.length && (!r.boss || e.boss); };
+    const cur = R.find((r) => r.id === dern && r.missions.length && !finie(r)) || R.find((r) => r.missions.length && !finie(r)) || R[0];
+    const n = R.length, H = 170, X = (i) => (i === n ? 195 : i % 2 ? 265 : 125), Y = (i) => 110 + i * H, haut = Y(n) + 150;
+    const seg = (a, b) => 'M' + X(a) + ' ' + Y(a) + ' C ' + X(a) + ' ' + (Y(a) + H / 2) + ', ' + X(b) + ' ' + (Y(b) - H / 2) + ', ' + X(b) + ' ' + Y(b);
+    const noeuds = R.map((r, i) => ({ i, r })).concat([{ i: n, r: null }]);
+    const calme = () => document.documentElement.classList.contains('a11y-calme') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let fond = '<defs><linearGradient id="cd-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2a5e"/><stop offset=".5" stop-color="#0e4a86"/><stop offset="1" stop-color="#0a2a5e"/></linearGradient>' +
+      '<pattern id="cd-v" width="46" height="26" patternUnits="userSpaceOnUse"><path d="M2 14q8-9 16 0t16 0" fill="none" stroke="#6fc4ff" stroke-width="1.4" opacity=".28"/></pattern>' +
+      '<radialGradient id="cd-br"><stop offset="0" stop-color="#e8f0ff" stop-opacity=".95"/><stop offset="1" stop-color="#9db4e6" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="390" height="' + haut + '" fill="url(#cd-mer)"/><rect width="390" height="' + haut + '" fill="url(#cd-v)" class="cd-vague"/>';
+    for (let i = 0; i < n; i++) { const ok = i === n - 1 ? tot.finalOuvert : R[i + 1].missions.length > 0;
+      fond += '<path id="cd-s' + i + '" d="' + seg(i, i + 1) + '" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="9" stroke-linecap="round"/><path d="' + seg(i, i + 1) + '" fill="none" stroke="' + (ok ? '#ffc233' : '#ffffff55') + '" stroke-width="4" stroke-dasharray="1 11" stroke-linecap="round"/>'; }
+    const arbres = (col) => [[-34, -8], [30, -14], [-10, 18], [22, 16], [-2, -22]].map(([x, y]) => '<circle cx="' + x + '" cy="' + (y + 3) + '" r="9" fill="#000" opacity=".22"/><circle cx="' + x + '" cy="' + y + '" r="9" fill="' + col + '"/><circle cx="' + (x - 2) + '" cy="' + (y - 2) + '" r="5" fill="#fff" opacity=".18"/>').join('');
+    const BLOB = 'M-66 4C-70-30-20-52 22-46S74-18 66 14 28 52-14 50-62 36-66 4Z', GAZON = 'M-52 2C-54-24-16-40 20-35S58-14 52 12 24 40-10 38-50 26-52 2Z';
+    noeuds.forEach(({ i, r }) => {
+      if (!r) { // la Tour du Gardien
+        const ou = tot.finalOuvert;
+        fond += '<g class="cd-ile' + (ou ? '' : ' brume') + '" id="cd-i' + i + '" tabindex="0" role="button" aria-label="Tour du Gardien, boss final' + (ou ? '' : ' (pas encore ouverte)') + '" transform="translate(' + X(i) + ' ' + Y(i) + ')">' +
+          '<ellipse cx="0" cy="8" rx="80" ry="54" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><path d="M-56 30 L0 -34 L56 30Z" fill="#22223b" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-linejoin="round"/><rect x="-34" y="4" width="68" height="30" fill="#22223b"/><path d="M-12 34v-18a12 12 0 0 1 24 0v18" fill="' + (ou ? '#ffb703' : '#4a4a6a') + '"/>' +
+          (ou ? '' : '<text y="-2" text-anchor="middle" font-size="22">🔒</text>') + '<text class="cd-lbl" y="68">Tour du Gardien</text><text class="cd-sub" y="82">' + (ou ? (tot.finalBattu ? 'Gardien vaincu · rejouer' : 'Ouverte ! Affronte le Gardien') : 'Boss final · bats les boss des îles') + '</text></g>';
+        return; }
+      const e = etatRegion(r), jouable = r.missions.length > 0, fin = finie(r), actu = r === cur;
+      fond += '<g class="cd-ile' + (jouable ? '' : ' brume') + '" id="cd-i' + i + '" tabindex="0" role="button" aria-label="' + esc(r.nom) + (jouable ? '' : ' (bientôt)') + '" transform="translate(' + X(i) + ' ' + Y(i) + ')">' +
+        '<ellipse cx="0" cy="6" rx="86" ry="58" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/><ellipse cx="0" cy="6" rx="76" ry="50" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>' +
+        '<path d="' + BLOB + '" fill="#f3d9a4"/><path d="' + GAZON + '" fill="' + (jouable ? r.c : '#4b6a73') + '"/>' + (jouable ? '<path d="' + GAZON + '" fill="#2a8a4e" opacity=".72"/>' + arbres('#1f6b3a') : '') +
+        (fin ? '<g transform="translate(0 2)"><rect x="-10" y="-8" width="20" height="14" fill="#fff"/><path d="M-13-8L0-20 13-8Z" fill="#ef476f"/><rect x="-3" y="-1" width="6" height="7" fill="#7a4a21"/></g>' : '') +
+        (actu && jouable && !fin ? '<g class="cd-puls"><circle cx="40" cy="-30" r="12" fill="#ff2d55" stroke="#fff" stroke-width="2.5"/><text x="40" y="-25" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">!</text></g>' : '') +
+        (fin ? '<g transform="translate(-52 -34)"><circle r="13" fill="#ffc233" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="14" fill="#7a4a00">★</text></g>' : (jouable && r.boss && !e.boss && e.bossOuvert ? '<g transform="translate(-52 -34)" class="cd-puls"><circle r="13" fill="#ff2d55" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="13">⚔</text></g>' : '')) +
+        (jouable ? '' : '<g class="cd-brume"><ellipse cx="0" cy="4" rx="92" ry="62" fill="url(#cd-br)"/><ellipse cx="-30" cy="-8" rx="46" ry="26" fill="url(#cd-br)"/><ellipse cx="36" cy="14" rx="48" ry="28" fill="url(#cd-br)"/></g><text y="12" text-anchor="middle" font-size="26">🔒</text>') +
+        '<text class="cd-lbl" y="74">' + esc(courtRegion(r)) + '</text><text class="cd-sub" y="88">' + (jouable ? esc(r.sous) : 'Bientôt') + '</text></g>';
+    });
+    fond += '<g id="cd-hero"><g class="cd-bob"><ellipse cx="0" cy="22" rx="16" ry="5" fill="#000" opacity=".35"/><g transform="translate(-23 -26)">' + (comp ? svgComp(comp.c, accs, 46, 'joie') : '') + '</g></g></g>';
+    const ic = Math.max(0, R.indexOf(cur));
+    const msg = !tot.cles ? 'Commence par l’île du Départ, ou va directement à l’île du chapitre que tu étudies en classe. Toutes les îles sont ouvertes !' : 'Ton île du moment : <b>' + esc(courtRegion(cur)) + (cur.num ? ' · ' + esc(cur.nom) : '') + '</b>. On y va ?';
+    app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#', 'Expédition · ' + niv, 'La carte des îles',
+      '<div class="exp-compteurs"><span class="exp-c sombre">' + icoEtoile(true, 16) + tot.etoiles + '</span><span class="exp-c">' + icoCle + tot.cles + '</span></div>') +
+      (cl ? '<p class="exp-classe-ligne">' + cl + '</p>' : '') +
+      '<section class="exp-proch ch-proch">' + (bulleComp(niv, msg, 'joie') || '<div><strong>' + msg + '</strong></div>') + '<div class="btn-row"><button class="btn btn-primary" id="cd-aller">Aller à mon île</button></div></section>' +
+      '<div class="cd-zone"><svg class="cd-svg" id="cd-svg" viewBox="0 0 390 ' + haut + '" role="group" aria-label="Carte de l’Expédition">' + fond + '</svg></div>' +
+      '<div class="cd-sheet" id="cd-sheet" role="dialog" aria-live="polite"></div></div>';
+    const svg = app.querySelector('#cd-svg'), hero = app.querySelector('#cd-hero'), sheet = app.querySelector('#cd-sheet'); let pos = ic, occupe = false;
+    const poser = (x, y) => hero.setAttribute('transform', 'translate(' + x + ' ' + y + ')'), poserSur = (i) => poser(X(i) + 4, Y(i) - 6);
+    poserSur(pos);
+    const suivre = (y) => { const rc = svg.getBoundingClientRect(), d = rc.top + y * rc.width / 390 - innerHeight * 0.4; if (Math.abs(d) > 6) window.scrollBy(0, d); };
+    const fermer = () => { sheet.classList.remove('on'); document.body.classList.remove('cd-ouvert'); };
+    const montrer = (couleur, html) => { sheet.style.setProperty('--c', couleur); sheet.innerHTML = '<button class="cd-x" aria-label="Fermer">✕</button>' + html; sheet.classList.add('on'); document.body.classList.add('cd-ouvert'); sheet.querySelector('.cd-x').onclick = fermer; const go = sheet.querySelector('.cd-go'); if (go) go.focus({ preventScroll: true }); };
+    const ouvrir = (i) => {
+      if (i === n) { const ou = tot.finalOuvert;
+        montrer('#ffb703', '<small>Boss final</small><h2>Tour du Gardien</h2>' + (ou ? '<p class="cd-p">' + (tot.finalBattu ? 'Tu as vaincu le Gardien. Tu peux le rejouer !' : 'Toutes les îles à boss sont battues : le Gardien t’attend !') + '</p><button class="cd-go" id="cd-final">' + (tot.finalBattu ? 'Rejouer' : 'Affronter') + '</button>' : '<p class="cd-p">Bats les boss des îles pour ouvrir la tour (' + tot.bossRegions + ' sur ' + tot.nbRegions + ').</p>'));
+        const f = sheet.querySelector('#cd-final'); if (f) f.onclick = () => lancerExp(tot.final, 2); return; }
+      const r = R[i], e = etatRegion(r);
+      if (!r.missions.length) { montrer('#9fb3ff', '<small>Île ' + (i + 1) + ' / ' + n + '</small><h2>' + esc(r.nom) + '</h2><p class="cd-p">Cette île arrive bientôt.</p>'); return; }
+      const ms = e.et.map((st, k) => '<span class="cd-mi' + (st ? ' ok' : '') + '"><i>' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</i>Mission ' + (k + 1) + '</span>').join('');
+      const boss = r.boss ? '<span class="cd-mi' + (e.boss ? ' ok' : e.bossOuvert ? ' ouvert' : '') + '"><i>' + (e.boss ? '✓' : e.bossOuvert ? '⚔' : '🔒') + '</i>Boss</span>' : '';
+      montrer(r.c, '<small>Île ' + (i + 1) + ' / ' + n + ' · ' + esc(r.sous) + '</small><h2>' + esc(r.nom) + '</h2><div class="cd-ms">' + ms + boss + '</div><a class="cd-go" href="#exp-' + r.id + '">' + (finie(r) ? 'Rejouer' : e.cles ? 'Continuer' : 'Entrer') + '</a>');
+    };
+    const marcher = (a, b, fin) => {
+      if (calme() || a === b) { pos = b; poserSur(b); suivre(Y(b)); fin(); return; }
+      const sens = b > a ? 1 : -1, etapes = []; for (let i = a; i !== b; i += sens) etapes.push([sens > 0 ? i : i - 1, sens < 0]);
+      let k = 0; app.classList.add('cd-marche');
+      (function suite() {
+        if (k >= etapes.length || !document.body.contains(hero)) { app.classList.remove('cd-marche'); pos = b; if (document.body.contains(hero)) poserSur(b); fin(); return; }
+        const [id, rev] = etapes[k++], p = svg.querySelector('#cd-s' + id), L = p.getTotalLength(), d = Math.min(L * 3.2, 1800 / etapes.length), t0 = performance.now();
+        (function f(t) { const u = Math.min(1, (t - t0) / d), pt = p.getPointAtLength(rev ? L * (1 - u) : L * u); poser(pt.x, pt.y - 6); suivre(pt.y); if (u < 1 && document.body.contains(hero)) requestAnimationFrame(f); else suite(); })(t0);
+      })();
+    };
+    const aller = (i) => { if (occupe) return; fermer(); occupe = true; marcher(pos, i, () => { occupe = false; ouvrir(i); }); };
+    noeuds.forEach(({ i }) => { const g = svg.querySelector('#cd-i' + i); g.onclick = () => aller(i); g.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); aller(i); } }; });
+    app.querySelector('#cd-aller').onclick = () => aller(ic);
+    window.scrollTo(0, 0);
+    setTimeout(() => { if (document.body.contains(svg)) { const rc = svg.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + rc.top + Y(ic) * rc.width / 390 - innerHeight * 0.4), behavior: 'auto' }); } }, 60);
+    chargerAccueil(() => { if (app.querySelector('.cd-zone') && location.hash === '#exp') vueCarteExp(); });
+  }
   function vueCarteExp() {
     const moi = getMoi(), niv = nivExp(), R = regionsExp(niv);
     if (!moi || !R) { location.hash = ''; return; }
     if (!compDe()) return vueCompIntro(niv, vueCarteExp); // première visite : le compagnon se présente
-    if (EXPE.cartes[niv] === 'chemin') return vueCheminExp(niv, R);
+    return vueCarteDessus(niv, R);
     const tot = totauxExp(niv), cl = texteClasseExp();
     const svg = '<svg class="exp-svg" viewBox="0 0 390 560" aria-hidden="true"><path d="M110 92 C 190 110, 250 120, 282 178 S 250 300, 160 296 S 70 380, 118 440 S 260 470, 292 500" fill="none" stroke="#22223b" stroke-width="2.4" stroke-dasharray="2 9" stroke-linecap="round"/>' +
       R.map((g) => '<path d="' + g.ile + '" fill="' + g.fond + '" stroke="' + g.c + '" stroke-width="2.2" transform="translate(' + (g.x + 75) + ' ' + (g.y + 46) + ') scale(1.22) translate(' + (-g.x - 75) + ' ' + (-g.y - 46) + ')"/>').join('') +

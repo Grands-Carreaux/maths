@@ -821,3 +821,7 @@ Sur l'accueil, les cartes **Expédition** et **Salle d'arcade** font défiler le
 ## Habillage « jeu vidéo » de l'accueil
 
 Les cartes Expédition et Arcade ont un habillage de jeu (coins taillés, bordure lumineuse, interface avec puces d'infos, barre de vie des boss, titres en italique, boutons fléchés). Le défilement des images est plus rapide (0,45 s). Pour les 4e et les 3e, l'Expédition est placée sous le reste de l'accueil ; elle reste en haut pour les 6e et les 5e. Un bouton « Ajouter le site sur l’écran d’accueil » est placé tout en haut de l’accueil, sous le nom du site (il disparaît une fois le site installé ; il est aussi dans « Mon profil »). Pour les 4e et les 3e, la salle d’arcade reste en haut et l’Expédition passe tout en bas.
+
+## Carte de l'Expédition vue du dessus
+
+La carte des îles est vue du dessus : une mer, des îles reliées par un chemin, et le compagnon de l'élève (avec ses accessoires) qui marche jusqu'à l'île touchée. Un panneau s'ouvre alors avec les missions (étoiles gagnées), le boss et le bouton « Entrer ». Toutes les îles restent ouvertes (l'élève va où il veut) ; seules les îles « bientôt » sont dans la brume. La Tour du Gardien est au bout du chemin. Le mode calme remplace la marche par un déplacement direct. Cette carte sert pour tous les niveaux (6e, 5e, 4e, 3e).
