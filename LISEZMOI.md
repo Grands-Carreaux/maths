@@ -825,3 +825,11 @@ Les cartes Expédition et Arcade ont un habillage de jeu (coins taillés, bordur
 ## Carte de l'Expédition vue du dessus
 
 La carte des îles est vue du dessus : une mer, des îles reliées par un chemin, et le compagnon de l'élève (avec ses accessoires) qui marche jusqu'à l'île touchée. Un panneau s'ouvre alors avec les missions (étoiles gagnées), le boss et le bouton « Entrer ». Toutes les îles restent ouvertes (l'élève va où il veut) ; seules les îles « bientôt » sont dans la brume. La Tour du Gardien est au bout du chemin. Le mode calme remplace la marche par un déplacement direct. Cette carte sert pour tous les niveaux (6e, 5e, 4e, 3e).
+
+## Habillage « jeu vidéo » de l'Expédition
+
+Les pages de la carte et des îles passent en mode « nuit » : mer sombre, chemin lumineux, missions en étapes, porte du boss qui brille quand elle est ouverte. Pendant un combat de boss, la barre de vie est en rouge, inclinée comme dans un jeu. Les écrans de questions gardent le fond cahier pour rester lisibles.
+
+## Habillage « borne d'arcade »
+
+La salle d'arcade a un titre néon à effet de décalage de couleurs, des cartes de jeux avec flèche, des lignes d'écran sur les parties, un bouton « Press start », et un écran de fin « Game over » avec le score (ou « New record ! »).

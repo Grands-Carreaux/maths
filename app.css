@@ -1628,3 +1628,50 @@ html.a11y-calme .vg-btn, html.a11y-calme .vc-hp u { animation: none !important; 
 @media (prefers-reduced-motion: reduce) { .cd-vague, .cd-brume, .cd-puls, .cd-bob { animation: none !important; } .cd-sheet { transition: none; } }
 html.a11y-calme .cd-vague, html.a11y-calme .cd-brume, html.a11y-calme .cd-puls, html.a11y-calme .cd-bob { animation: none !important; }
 .cd-ouvert #a11y-bt { display: none; }
+
+/* ---------- Expédition : habillage « jeu vidéo » (pages carte et île) ---------- */
+.exp-nuit { background-color: #081a47; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='26'%3E%3Cpath d='M2 14q8-9 16 0t16 0' fill='none' stroke='%236fc4ff' stroke-width='1.4' opacity='.18'/%3E%3C/svg%3E"); background-size: 46px 26px; color: #fff; }
+.exp-nuit::before { display: none; }
+.exp-nuit .exp-tete { padding-left: 16px; } .exp-nuit .exp-pills, .exp-nuit .exp-proch { margin-left: 16px; padding-left: 16px; } .exp-nuit .exp-pills { padding-left: 16px; margin-left: 0; }
+.exp-nuit .exp-retour { background: #ffffff18; color: #fff; border-color: #ffffff66; }
+.exp-nuit .exp-titre span { color: #9fb3ff; opacity: 1; letter-spacing: .14em; } .exp-nuit .exp-titre h1 { font-family: "Arial Black", var(--f-head); font-style: italic; text-transform: uppercase; font-size: 20px; }
+.exp-nuit .exp-c { background: #ffffff18; border-color: #ffffff44; color: #fff; }
+.exp-nuit .exp-c.sombre { background: #ffc233; border-color: #ffc233; color: #1a1200; }
+.exp-nuit .exp-proch { background: #0d1433; border: 2px solid #ffc233; box-shadow: none; color: #fff; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.exp-nuit .exp-proch small { color: #9fb3ff; } .exp-nuit .exp-proch strong { color: #fff; }
+.exp-nuit .exp-pills span { background: #0d1433cc; border: 1px solid #ffffff33; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); border-radius: 0; padding: 5px 14px; }
+.exp-nuit .exp-region-zone .exp-svg path { stroke: #ffc233; stroke-dasharray: 1 10; stroke-width: 4; }
+.exp-nuit .exp-noeud { color: #fff; } .exp-nuit .exp-n-txt small { color: #b9c6f0; }
+.exp-nuit .exp-rond { background: #2b3a6b; border-color: #fff; box-shadow: 0 0 0 4px #0a1a4a; }
+.exp-nuit .exp-rond.jaune { background: #ffc233; color: #1a1200; box-shadow: 0 0 0 6px rgba(255,194,51,.4), 0 0 18px rgba(255,194,51,.6); animation: cd-pu 1.6s ease-in-out infinite; }
+.exp-nuit .exp-rond.verrou { background: #0d1433; border: 2px dashed #ffffff88; color: #fff; }
+.exp-nuit .exp-noeud.actuel .exp-n-txt { background: #0d1433; border: 2px solid #ffc233; box-shadow: none; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding: 8px 18px; }
+.exp-nuit .exp-noeud.droite.actuel .exp-n-txt { clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.exp-nuit .exp-boss-porte { color: #fff; } .exp-nuit .exp-boss-porte:not(.ferme) svg { filter: drop-shadow(0 0 12px #ffc233); animation: cd-pu 1.8s ease-in-out infinite; } .exp-nuit .exp-boss-porte b { text-shadow: 0 2px 0 #000a; }
+.exp-nuit .exp-boss-porte.ferme { opacity: .8; }
+.exp-nuit .exp-retour:focus-visible, .exp-nuit .exp-noeud:focus-visible { outline-color: #ffc233; }
+/* combat de boss : barre de vie */
+.exp-boss-bandeau { background: linear-gradient(135deg, #0d1433, #2b1a66); border: 2px solid #ff2d55; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); border-radius: 0; }
+.exp-boss-info strong { font-family: "Arial Black", var(--f-head); font-style: italic; text-transform: uppercase; letter-spacing: .02em; }
+.exp-pv { border-radius: 0; transform: skewX(-20deg); background: #3a0d18; border: 1px solid #fff9; height: 14px; }
+.exp-pv i { border-radius: 0; background: linear-gradient(90deg, #ff2d55, #ff7a45); }
+@media (prefers-reduced-motion: reduce) { .exp-nuit .exp-rond.jaune, .exp-nuit .exp-boss-porte svg { animation: none !important; } }
+.exp-nuit .exp-boss-porte svg path:first-child { stroke: #ffffffaa; stroke-width: 2; }
+.exp-nuit .exp-boss-porte.ferme svg path:first-child { fill: #3a2f6b; }
+
+/* ---------- Salle d'arcade : habillage « borne » ---------- */
+.titre-neon { font-family: "Arial Black", var(--f-head); font-style: italic; letter-spacing: .01em; text-shadow: 2px 0 #00e5ff, -2px 0 #ff2bd6, 0 0 22px #ff2bd666; }
+.sous-neon { font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; }
+.borne { border-radius: 4px 18px 4px 18px; border-width: 2px; background: linear-gradient(100deg, color-mix(in srgb, var(--c) 24%, #0d0c26), #0d0c26 65%); position: relative; }
+.borne::after { content: "▶"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--c); font-size: 18px; text-shadow: 0 0 8px var(--c); }
+.borne-txt .rec { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.borne-txt { padding-right: 22px; }
+.arc-ecran::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5; background: repeating-linear-gradient(#0000 0 2px, #0000001f 2px 3px); }
+.arc-intro h2, .arc-fin h2 { font-family: "Arial Black", var(--f-head); font-style: italic; text-transform: uppercase; }
+.arc-fin h2 { letter-spacing: .04em; text-shadow: 2px 0 #00e5ff, -2px 0 #ff2bd6; }
+.arc-score-l { font: 800 12px var(--f-body); letter-spacing: .3em; text-transform: uppercase; color: #ff2bd6; text-shadow: 0 0 8px #ff2bd6; }
+.arc-score { font-family: "Arial Black", var(--f-head); letter-spacing: .04em; }
+.arc-go { border-radius: 0; padding: 12px 34px 12px 22px; font-family: "Arial Black", var(--f-head); font-style: italic; text-transform: uppercase; letter-spacing: .04em; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); animation: vg-lueur 1.8s ease-in-out infinite; }
+.arc-ecran { border-radius: 6px 22px 6px 22px; }
+@media (prefers-reduced-motion: reduce) { .arc-go { animation: none; } }
+html.a11y-calme .arc-go { animation: none; }

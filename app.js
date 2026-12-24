@@ -2894,7 +2894,7 @@
     fond += '<g id="cd-hero"><g class="cd-bob"><ellipse cx="0" cy="22" rx="16" ry="5" fill="#000" opacity=".35"/><g transform="translate(-23 -26)">' + (comp ? svgComp(comp.c, accs, 46, 'joie') : '') + '</g></g></g>';
     const ic = Math.max(0, R.indexOf(cur));
     const msg = !tot.cles ? 'Commence par l’île du Départ, ou va directement à l’île du chapitre que tu étudies en classe. Toutes les îles sont ouvertes !' : 'Ton île du moment : <b>' + esc(courtRegion(cur)) + (cur.num ? ' · ' + esc(cur.nom) : '') + '</b>. On y va ?';
-    app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#', 'Expédition · ' + niv, 'La carte des îles',
+    app.innerHTML = '<div class="exp-page exp-cahier exp-nuit">' + enteteExp('#', 'Expédition · ' + niv, 'La carte des îles',
       '<div class="exp-compteurs"><span class="exp-c sombre">' + icoEtoile(true, 16) + tot.etoiles + '</span><span class="exp-c">' + icoCle + tot.cles + '</span></div>') +
       (cl ? '<p class="exp-classe-ligne">' + cl + '</p>' : '') +
       '<section class="exp-proch ch-proch">' + (bulleComp(niv, msg, 'joie') || '<div><strong>' + msg + '</strong></div>') + '<div class="btn-row"><button class="btn btn-primary" id="cd-aller">Aller à mon île</button></div></section>' +
@@ -2994,7 +2994,7 @@
     const manque = Math.min(reglesDe(niv).cles, nb) - e.cles;
     const bossBloc = b ? (e.bossOuvert ? '<button class="exp-boss-porte" data-boss="1" style="top:' + (yBoss - 20) + 'px">' + porte + '<b>' + (e.boss ? 'Revoir le boss : ' + esc(b.nomCourt) : 'Affronter ' + esc(leBoss(b))) + '</b></button>'
       : '<div class="exp-boss-porte ferme" style="top:' + (yBoss - 20) + 'px">' + porte + '<b>Porte du boss · ' + manque + ' clé' + (manque > 1 ? 's' : '') + ' à trouver</b></div>') : '';
-    app.innerHTML = '<div class="exp-page exp-cahier">' + enteteExp('#exp', (reg.num ? 'Île ' + reg.num : /^Île/.test(reg.nom) ? 'Île' : 'Région') + ' · ' + esc(reg.sous), esc(g.nom), '', 'background:' + g.c + ';color:#fff') +
+    app.innerHTML = '<div class="exp-page exp-cahier exp-nuit">' + enteteExp('#exp', (reg.num ? 'Île ' + reg.num : /^Île/.test(reg.nom) ? 'Île' : 'Région') + ' · ' + esc(reg.sous), esc(g.nom), '', 'background:' + g.c + ';color:#fff') +
       '<div class="exp-pills" style="background:' + g.c + '"><span>★ ' + e.etoiles + ' / ' + e.max + '</span><span>Clés ' + e.cles + ' / ' + nb + '</span><span>Boss : ' + (e.boss ? 'battu' : e.bossOuvert ? 'ouvert' : Math.min(reglesDe(niv).cles, nb) + ' clés pour l’ouvrir') + '</span></div>' +
       '<div class="exp-region-zone" style="height:' + (yBoss + 110) + 'px"><svg class="exp-svg" viewBox="0 0 390 ' + (yBoss + 110) + '" style="height:' + (yBoss + 110) + 'px" aria-hidden="true"><path d="' + chemin + '" fill="none" stroke="#22223b" stroke-width="2.4" stroke-dasharray="2 9" stroke-linecap="round"/></svg>' +
       noeuds + bossBloc + '</div></div>';
