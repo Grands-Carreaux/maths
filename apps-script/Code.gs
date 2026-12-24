@@ -248,7 +248,7 @@ function lireProfil_(prenom, classe) {
   return profilPublic_(['', '', h.xp, h.series, '', 0, JSON.stringify(h.prog)]);
 }
 // Jetons d'arcade : 2 par jour de connexion + 1 par série tentée − parties jouées (le solde suit l'élève sur tous ses appareils)
-function jetons_(p) { const j = p.jt || {}; return { cx: Number(j.cx) || 0, ser: Number(j.ser) || 0, dep: Number(j.dep) || 0, der: j.der || '' }; }
+function jetons_(p) { const j = p.jt || {}; return { cx: Number(j.cx) || 0, ser: Number(j.ser) || 0, dep: Number(j.dep) || 0, der: j.der || '', lj: j.lj || null }; }
 function soldeJetons_(p) { const j = jetons_(p); return Math.max(0, 2 * j.cx + j.ser - j.dep); } // 2 jetons par jour de connexion
 // L'appareil de l'élève signale un changement : avatar, compagnon, jetons, série du jour, erreurs à revoir, records d'arcade
 function etat_(r) {
@@ -261,7 +261,8 @@ function etat_(r) {
     if (r.comp) p.comp = { n: entier_(r.comp.n, 0, 30), c: entier_(r.comp.c, 0, 20), off: !!r.comp.off };
     if (r.cx || r.dep) { p.jt = jetons_(p); const auj = jour_();
       if (r.cx && p.jt.der !== auj) { p.jt.der = auj; p.jt.cx++; } // un jour de connexion de plus (= 2 jetons)
-      if (r.dep) p.jt.dep += Math.min(entier_(r.dep, 0, 20), soldeJetons_(p)); } // parties d'arcade jouées
+      if (r.dep) { p.jt.dep += Math.min(entier_(r.dep, 0, 20), soldeJetons_(p));
+        if (/^(pluie|course|tir|saut)$/.test(String(r.jeu || ''))) p.jt.lj = { j: String(r.jeu), t: new Date().toISOString() }; } } // dernière partie d'arcade : jeu et heure // parties d'arcade jouées
     if (r.qj && typeof r.qj === 'object') { const q = r.qj, a = p.qj || {}, der = texte_(q.der, 10);
       if (!a.der || der >= a.der) p.qj = { n: entier_(q.n, 0, 999), der: der, record: Math.max(entier_(q.record, 0, 999), entier_(a.record, 0, 999)),
         jours: (Array.isArray(q.jours) ? q.jours : []).slice(-14).map(function (x) { return texte_(x, 10); }), rep: q.rep ? { jour: texte_(q.rep.jour, 10), juste: !!q.rep.juste } : null }; }
@@ -433,7 +434,7 @@ function resumeProfils_(classesOk) {
   lireProfils_().v.forEach(function (l) {
     if (classesOk && !classesOk[norm_(l[0])]) return;
     const p = prog_(l);
-    res[cleEleve_(l[1], l[0])] = [Number(l[2]) || 0, !!p.av, jetons_(p).dep, Object.keys(p.ar || {}), String(l[1]), String(l[0])]; // 3 à 5 : arcade (parties jouées, jeux essayés), prénom, classe
+    res[cleEleve_(l[1], l[0])] = [Number(l[2]) || 0, !!p.av, jetons_(p).dep, Object.keys(p.ar || {}), String(l[1]), String(l[0]), jetons_(p).lj]; // 3 à 5 : arcade (parties jouées, jeux essayés), prénom, classe
   });
   return res;
 }
