@@ -144,6 +144,7 @@
     }
     const ck = cleMoi(m);
     if (srv.tb) { const loc = store.get('tb:' + ck, {}), sale = store.get('tbSale:' + ck, {}); Object.keys(srv.tb).forEach((k) => { if (!sale[k]) loc[k] = srv.tb[k]; }); store.set('tb:' + ck, loc); }
+    if (srv.jd) { const loc = store.get('jd:' + ck, {}); Object.keys(srv.jd).forEach((k) => { const d = srv.jd[k] && srv.jd[k].d; if (d && (!loc[k] || loc[k].d < d)) loc[k] = { d }; }); store.set('jd:' + ck, loc); }
     if (srv.dv) { const loc = store.get('dv:' + ck, {}); Object.keys(srv.dv).forEach((id) => { const v = srv.dv[id]; if (!loc[id] || v[0] / v[1] > loc[id][0] / loc[id][1]) loc[id] = v; }); store.set('dv:' + ck, loc); }
     if (srv.jt) { store.set('jtSrv:' + ck, srv.jt); if (srv.jt.der !== jourISO()) setTimeout(jetonConnexion, 0); }
     if (srv.qj && srv.qj.der) { const loc = store.get('serieJ:' + ck, null); if (!loc || !loc.der || srv.qj.der >= loc.der) store.set('serieJ:' + ck, Object.assign({ n: 0, der: '', jours: [], record: 0 }, srv.qj, { record: Math.max(srv.qj.record || 0, (loc && loc.record) || 0) })); }
@@ -366,6 +367,7 @@
     else if (h === 'profil') vueProfil();
     else if (h === 'chrono') lancerChrono();
     else if (h === 'brevet-blanc') vueBrevetBlanc();
+    else if (h === 'jardin') vueJardin();
     else if (h === 'tables') vueTables();
     else if (h.startsWith('tables-')) vueTables(h.slice(7));
     else if (h === 'arcade') vueArcade();
@@ -702,6 +704,118 @@
     };
   }
   function initA11y() { appliquerA11y(); panneauA11y(); }
+  /* =====================================================================
+     LE JARDIN DES NOTIONS (6e) : une plante dont chaque partie pousse quand l'élève réussit (8/10) des séries
+     sur les exercices de cette partie, en séries libres comme dans l'Expédition. Sans série réussie pendant 14 jours, la partie se fane.
+     ===================================================================== */
+  const JARDIN = [
+    { id: 'racines', nom: 'Les racines', ic: '🌰', sous: 'Les nombres entiers et décimaux', cl: ['#c8956a', '#a8754a', '#8a5a36'], th: ['nombres-6e', 'decimaux-6e'] },
+    { id: 'tige', nom: 'La tige', ic: '🌿', sous: 'Les opérations et les tables', cl: ['#3eae5c', '#7fd48f', '#2a8445'], th: ['operations-6e', 'division-6e', 'tables-6e'] },
+    { id: 'feuilleG', nom: 'La feuille de gauche', ic: '🍃', sous: 'La géométrie', cl: ['#52c26a', '#9be3a8', '#2f8f48'], th: ['geometrie-6e', 'angles-6e', 'cercle-6e'] },
+    { id: 'feuilleD', nom: 'La feuille de droite', ic: '🍃', sous: 'Périmètres, aires et programmation', cl: ['#52c26a', '#9be3a8', '#2f8f48'], th: ['perimetres-aires-6e', 'scratch-6e'] },
+    { id: 'fleur', nom: 'La fleur', ic: '🌸', sous: 'Les fractions', cl: ['#f56fb0', '#ffd24a', '#c83e86'], th: ['fractions-6e', 'fractions-partage-6e', 'fractions2-6e'] },
+    { id: 'fruits', nom: 'Les fruits', ic: '🍎', sous: 'Proportionnalité et problèmes', cl: ['#f0463c', '#3a8f4a', '#b5251d'], th: ['proportionnalite-6e', 'problemes-6e'] }
+  ];
+  const JD_STADES = ['grisée', 'bourgeon', 'pousse', 'épanouie'], JD_JOURS_SEC = 14;
+  const jdPart = (themeId) => JARDIN.find((p) => p.th.includes(themeId));
+  const getJd = () => { const m = getMoi(); return m ? store.get('jd:' + cleMoi(m), {}) : {}; };
+  const jdNb = (p, jd) => p.th.filter((id) => jd[id]).length;
+  const jdStade = (p, jd) => { const n = jdNb(p, jd), t = p.th.length; return n === 0 ? 0 : n === t ? 3 : n >= 2 && n * 2 >= t ? 2 : 1; };
+  const jdSec = (p, jd) => { if (!jdStade(p, jd)) return false; const d = p.th.map((id) => jd[id] && jd[id].d).filter(Boolean).sort().pop(); return !!d && (Date.now() - new Date(d + 'T12:00:00').getTime()) / 864e5 > JD_JOURS_SEC; };
+  const jdJoursSec = (p, jd) => { const d = p.th.map((id) => jd[id] && jd[id].d).filter(Boolean).sort().pop(); return d ? Math.floor((Date.now() - new Date(d + 'T12:00:00').getTime()) / 864e5) : 0; };
+  const jdTheme = (id) => THEMES.find((t) => t.id === id);
+  const jdMeilleur = (id) => { let b = null; for (let l = 1; l <= 3; l++) { const x = getBest(id, l); if (x && (!b || x.s / x.t > b.s / b.t)) b = x; } return b; };
+  // à la première visite : ce que l'élève a déjà réussi compte tout de suite
+  function jdAmorcer() {
+    const m = getMoi(); if (!m) return; const ck = cleMoi(m); if (store.get('jdInit:' + ck, false)) return;
+    const jd = store.get('jd:' + ck, {}), auj = jourISO(), nouv = {};
+    JARDIN.forEach((p) => p.th.forEach((id) => { const b = jdMeilleur(id); if (!jd[id] && b && b.s / b.t >= 0.8) { jd[id] = { d: auj }; nouv[id] = jd[id]; } }));
+    store.set('jd:' + ck, jd); store.set('jdInit:' + ck, true); if (Object.keys(nouv).length) envoyerEtat({ jd: nouv });
+  }
+  // une série réussie sur ce thème (ou sur la mission de l'Expédition liée à ce thème) : la plante pousse ou est arrosée
+  function jdCredit(themeId) {
+    const m = getMoi(); if (!m) return null; let id = themeId;
+    if (/^exp-/.test(id)) { const e = THEMES.find((t) => t.id === id) || (window.EXPEDITION && window.EXPEDITION.themes.find((t) => t.id === id)); id = e && typeof e.lien === 'string' ? e.lien : null; }
+    const p = id && jdPart(id); if (!p) return null;
+    const ck = cleMoi(m), jd = store.get('jd:' + ck, {}), avant = jdStade(p, jd), nouveau = !jd[id], seche = jdSec(p, jd);
+    jd[id] = { d: jourISO() }; store.set('jd:' + ck, jd); envoyerEtat({ jd: { [id]: jd[id] } });
+    return { part: p, avant, apres: jdStade(p, jd), nouveau, seche };
+  }
+  const jdMessage = (r) => !r ? '' : '<div class="card jd-msg"><span aria-hidden="true">' + (r.apres > r.avant ? '🌱' : r.nouveau ? '🌱' : '💧') + '</span><span>' +
+    (r.apres > r.avant ? 'Très bien ! <b>' + esc(r.part.nom.toLowerCase()) + '</b> de ta plante ' + (r.apres === 3 ? 'est <b>épanouie</b>' : r.apres === 2 ? 'est une <b>pousse</b>' : 'est un <b>bourgeon</b>') + ' !'
+      : r.nouveau ? 'Très bien ! Ta plante pousse : <b>' + esc(r.part.nom.toLowerCase()) + '</b> avance.' : r.seche ? 'Très bien, tu as <b>arrosé</b> ' + esc(r.part.nom.toLowerCase()) + ' : elle se redresse !' : 'Très bien, ça <b>arrose</b> ta plante !') +
+    ' <a href="#jardin">Voir mon jardin</a></span></div>';
+  // les parties dessinées : un fantôme grisé en pointillés (la partie à faire pousser) et la partie vivante par-dessus
+  const JD_DEFS = '<defs>' +
+    '<g id="jd-racines" stroke-linecap="round" fill="none" style="stroke:var(--c1)"><path d="M170 300C170 332 163 352 148 384" stroke-width="7"/><path d="M170 300C173 336 187 362 207 396" stroke-width="7"/><path d="M168 314C142 326 117 336 94 364" stroke-width="5"/><path d="M172 320C200 331 226 339 252 362" stroke-width="5"/><path d="M148 384C140 394 132 398 124 400M148 384C150 396 148 404 146 410M207 396C214 404 224 408 232 410M94 364C86 366 78 372 70 378M252 362C262 364 270 370 276 378" stroke-width="3"/><path d="M120 342C112 336 104 336 98 338M226 346C234 340 242 340 250 342" stroke-width="3"/></g>' +
+    '<g id="jd-tige" stroke-linecap="round" fill="none"><path d="M170 302C167 262 177 222 169 172C165 146 171 126 170 108" stroke-width="12" style="stroke:var(--c1)"/><path d="M174 296C172 262 181 224 173 176" stroke-width="3" style="stroke:var(--c2)"/></g>' +
+    '<g id="jd-feuilleG"><path d="M170 238C140 235 111 214 94 182C128 180 159 197 170 238Z" style="fill:var(--c1);stroke:var(--s);stroke-width:1.5"/><path d="M168 234C146 220 124 203 106 188" fill="none" style="stroke:var(--c2);stroke-width:2.5;stroke-linecap:round"/></g>' +
+    '<g id="jd-feuilleD"><path d="M170 204C199 201 228 181 246 150C213 148 182 165 170 204Z" style="fill:var(--c1);stroke:var(--s);stroke-width:1.5"/><path d="M172 200C194 186 216 168 236 154" fill="none" style="stroke:var(--c2);stroke-width:2.5;stroke-linecap:round"/></g>' +
+    '<g id="jd-fleur"><g style="fill:var(--c1);stroke:var(--s);stroke-width:1.5">' + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => '<ellipse cx="170" cy="70" rx="13" ry="22" transform="rotate(' + a + ' 170 100)"/>').join('') + '</g><circle cx="170" cy="100" r="15" style="fill:var(--c2);stroke:var(--s);stroke-width:1.5"/></g>' +
+    '<g id="jd-fruits" stroke-linecap="round"><path d="M170 270C192 270 207 277 215 293" fill="none" style="stroke:var(--c2);stroke-width:3.5"/><path d="M169 256C150 259 138 269 133 285" fill="none" style="stroke:var(--c2);stroke-width:3.5"/><circle cx="215" cy="302" r="13" style="fill:var(--c1);stroke:var(--s);stroke-width:1.5"/><circle cx="133" cy="294" r="12" style="fill:var(--c1);stroke:var(--s);stroke-width:1.5"/><circle cx="211" cy="297" r="3.5" style="fill:#fff;opacity:.55"/><circle cx="129" cy="289" r="3" style="fill:#fff;opacity:.55"/></g></defs>';
+  const JD_ORIG = { racines: '170px 300px', tige: '170px 302px', feuilleG: '170px 238px', feuilleD: '170px 204px', fleur: '170px 100px', fruits: '170px 262px' };
+  const JD_POS = { racines: [60, 296, 220, 125], tige: [152, 100, 36, 205], feuilleG: [84, 172, 92, 74], feuilleD: [160, 140, 92, 68], fleur: [110, 40, 120, 122], fruits: [112, 252, 118, 62] };
+  const JD_GOUTTE = { racines: [240, 330], tige: [186, 230], feuilleG: [88, 176], feuilleD: [240, 152], fleur: [210, 60], fruits: [218, 285] };
+  function jdSVG(jd, cur, mini, stades) {
+    let g = '';
+    JARDIN.forEach((p, i) => { const s = stades ? stades[i] : jdStade(p, jd), sec = jdSec(p, jd) && s, rot = sec ? ' rotate(' + (p.id === 'feuilleG' ? -9 : 7) + 'deg)' : '', sc = [0.2, 0.55, 0.8, 1][s];
+      g += '<g class="jd-part' + (p.id === cur ? ' on' : '') + '" data-p="' + p.id + '"' + (mini ? '' : ' tabindex="0" role="button" aria-label="' + esc(p.nom + ' : ' + p.sous) + '"') + '>' +
+        '<use href="#jd-' + p.id + '" style="--c1:#ece6da;--c2:#e2dccf;--s:#b8b0a0;stroke-dasharray:4 3;' + (p.id === 'racines' || p.id === 'tige' ? 'stroke:#b8b0a0;' : '') + 'opacity:' + (s === 3 ? 0 : 1) + '"/>' +
+        '<use href="#jd-' + p.id + '" class="jd-live' + (sec ? ' wilt' : '') + '" style="--c1:' + p.cl[0] + ';--c2:' + p.cl[1] + ';--s:' + p.cl[2] + ';transform-origin:' + JD_ORIG[p.id] + ';transform-box:view-box;opacity:' + (s ? 1 : 0) + ';transform:scale(' + sc + ')' + rot + '"/>' +
+        (sec && !mini ? '<text class="jd-goutte" x="' + JD_GOUTTE[p.id][0] + '" y="' + JD_GOUTTE[p.id][1] + '" font-size="20">💧</text>' : '') +
+        (mini ? '' : '<rect class="jd-sel" rx="12" x="' + JD_POS[p.id][0] + '" y="' + JD_POS[p.id][1] + '" width="' + JD_POS[p.id][2] + '" height="' + JD_POS[p.id][3] + '"/>') + '</g>'; });
+    return '<svg class="jd-svg" viewBox="' + (mini ? '40 20 260 400' : '0 0 340 440') + '" role="' + (mini ? 'img' : 'group') + '" aria-label="Ma plante">' + JD_DEFS +
+      (mini ? '' : '<circle cx="285" cy="50" r="26" fill="#ffd54a"/><g class="jd-nuage"><ellipse cx="70" cy="60" rx="34" ry="12" fill="#fff" opacity=".9"/><ellipse cx="92" cy="52" rx="22" ry="12" fill="#fff" opacity=".9"/></g>') +
+      '<path d="M0 300Q85 286 170 298T340 296V440H0Z" fill="#8b5e3c"/><path d="M0 300Q85 286 170 298T340 296" fill="none" stroke="#5fbf5a" stroke-width="10" stroke-linecap="round"/>' +
+      '<g fill="#6f4a2e" opacity=".55"><circle cx="40" cy="340" r="3"/><circle cx="300" cy="350" r="3.5"/><circle cx="60" cy="410" r="3"/><circle cx="280" cy="415" r="3"/></g>' + g + '</svg>';
+  }
+  const jdPourcent = (jd) => { const t = JARDIN.reduce((a, p) => a + p.th.length, 0), f = JARDIN.reduce((a, p) => a + jdNb(p, jd), 0); return { t, f, pc: Math.round(100 * f / t) }; };
+  // la partie à travailler en premier : celle qui a soif, sinon la plus avancée, sinon la première grisée
+  function jdConseil(jd) {
+    const sec = JARDIN.find((p) => jdSec(p, jd)), enc = JARDIN.filter((p) => { const s = jdStade(p, jd); return s > 0 && s < 3; }).sort((a, b) => jdNb(b, jd) / b.th.length - jdNb(a, jd) / a.th.length)[0], nv = JARDIN.find((p) => !jdStade(p, jd));
+    const p = sec || enc || nv; if (!p) return null;
+    const id = sec ? p.th.find((x) => jd[x]) || p.th[0] : p.th.find((x) => !jd[x]) || p.th[0];
+    return { p, id, sec: !!sec };
+  }
+  function jdLancer(id) {
+    const t = jdTheme(id); if (!t) return; let lvl = 3;
+    for (let l = 1; l <= 3; l++) { const b = getBest(id, l); if (!b || b.s / b.t < 0.8) { lvl = l; break; } }
+    demarrer(t, lvl);
+  }
+  function htmlJardinCarte(niveau) {
+    const moi = getMoi(); if (!moi || niveau !== '6e') return ''; jdAmorcer();
+    const jd = getJd(), { pc } = jdPourcent(jd), c = jdConseil(jd);
+    return '<a class="card jd-carte" href="#jardin" data-vit="jardin"><span class="jd-mini">' + jdSVG(jd, null, true) + '</span><span class="jd-txt"><span class="vit-eyebrow">Mon jardin</span><strong>Ta plante : ' + pc + ' %</strong>' +
+      '<span class="jd-bar"><i style="width:' + pc + '%"></i></span>' +
+      (c ? '<small>' + (c.sec ? '💧 ' + esc(c.p.nom) + (/^Les /.test(c.p.nom) ? ' ont soif : une série et elles se redressent.' : ' a soif : une série et elle se redresse.') : pc === 100 ? '🌸 Ta plante est épanouie !' : 'Prochaine pousse : ' + esc(c.p.nom.toLowerCase()) + ' (' + esc(c.p.sous.toLowerCase()) + ')') + '</small>' : '<small>🌸 Ta plante est épanouie !</small>') +
+      '<span class="vit-go">Faire pousser <span aria-hidden="true">→</span></span></span></a>';
+  }
+  function vueJardin(cur) {
+    if (S) { arreterMinuteur(); stopKeys(); S = null; }
+    const moi = getMoi(); if (!moi) return demanderMoi(() => vueJardin(cur)); jdAmorcer();
+    const ck = cleMoi(moi), jd = getJd(), vu = store.get('jdVu:' + ck, null), stades = JARDIN.map((p) => jdStade(p, jd));
+    cur = cur || (jdConseil(jd) || { p: JARDIN[0] }).p.id;
+    const dessiner = (anim) => {
+      const p = JARDIN.find((x) => x.id === cur), s = jdStade(p, jd), nf = jdNb(p, jd), { pc, t, f } = jdPourcent(jd), c = jdConseil(jd);
+      app.innerHTML = '<div class="wrap page-jardin"><a class="btn btn-ghost back" href="#">← Accueil</a><h1>🌱 Mon jardin</h1><p class="lead">Chaque partie de ta plante pousse quand tu réussis des séries (8/10 ou plus).</p>' +
+        '<div class="jd-bar grand"><i style="width:' + pc + '%"></i></div><div class="jd-pct"><span>' + pc + ' %</span><span>' + (f === t ? 'Plante épanouie : bravo !' : (t - f) + ' exercice' + (t - f > 1 ? 's' : '') + ' pour une plante épanouie') + '</span></div>' +
+        (c ? '<button class="jd-conseil" id="jd-cons"><span aria-hidden="true">' + (c.sec ? '💧' : '🌿') + '</span><span><b>' + (c.sec ? 'Ta plante a soif : arrose ' + esc(c.p.nom.toLowerCase()) : 'Prochaine pousse : ' + esc(c.p.nom.toLowerCase())) + '</b><small>' + (c.sec ? 'Une série réussie sur « ' : 'Fais une série sur « ') + esc((jdTheme(c.id) || {}).titre || '') + ' » →</small></span></button>' : '') +
+        '<div class="jd-scene">' + jdSVG(jd, cur, false, anim ? vu : null) + '<span class="jd-cap">Touche une partie pour la faire pousser</span></div>' +
+        '<div class="jd-chips">' + JARDIN.map((q) => { const sq = jdStade(q, jd); return '<button class="jd-chip' + (sq === 0 ? ' gris' : '') + (jdSec(q, jd) ? ' sec' : '') + '" data-p="' + q.id + '" aria-pressed="' + (q.id === cur) + '" style="--c:' + q.cl[0] + '"><b>' + q.ic + ' ' + esc(q.nom.replace(/^L[ae]s? /, '')) + '</b><small>' + jdNb(q, jd) + '/' + q.th.length + '</small><span class="pips">' + q.th.map((id) => '<i class="' + (jd[id] ? 'f' : '') + '"></i>').join('') + '</span></button>'; }).join('') + '</div>' +
+        '<section class="card jd-panneau"><h2>' + p.ic + ' ' + esc(p.nom) + '</h2><p class="jd-dom">' + esc(p.sous) + '</p>' +
+        '<div class="jd-etat">' + JD_STADES.map((n, i) => i ? '<span class="' + (s >= i ? 'f' : '') + '">' + (s >= i ? '✔ ' : '') + n + '</span>' : '').join('') + '</div>' +
+        (jdSec(p, jd) ? '<div class="jd-alerte eau">💧 Cette partie n’a pas été arrosée depuis ' + jdJoursSec(p, jd) + ' jours : une série réussie suffit à la remettre d’aplomb.</div>' : '') +
+        (s === 0 ? '<div class="jd-alerte">🔒 Cette partie est encore grisée. Réussis une série ci-dessous pour la faire apparaître.</div>' : '') +
+        '<ul class="jd-series">' + p.th.map((id) => { const th = jdTheme(id), b = jdMeilleur(id); return '<li class="' + (jd[id] ? 'fait' : '') + '"><span class="coche">' + (jd[id] ? '✓' : '') + '</span><span class="nom">' + esc(th ? th.titre : id) + '<small>' + (b ? 'Meilleur score : ' + b.s + '/' + b.t : jd[id] ? 'Réussi' : 'Pas encore réussi') + '</small></span><button class="btn ' + (jd[id] ? 'btn-ghost' : 'btn-primary') + '" data-lance="' + id + '">' + (jd[id] ? 'Refaire' : 'Lancer') + '</button></li>'; }).join('') + '</ul>' +
+        (nf < p.th.length ? '<button class="btn btn-primary jd-gros" data-lance="' + (p.th.find((id) => !jd[id])) + '">Faire pousser ' + esc(p.nom.toLowerCase()) + ' →</button>' : '<p class="stats-note">Cette partie est épanouie. Tu peux t’entraîner encore pour la garder en forme.</p>') + '</section></div>';
+      app.querySelectorAll('.jd-part, .jd-chip').forEach((el) => { el.onclick = () => { cur = el.dataset.p; dessiner(false); }; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cur = el.dataset.p; dessiner(false); } }; });
+      app.querySelectorAll('[data-lance]').forEach((b) => b.onclick = () => jdLancer(b.dataset.lance));
+      const cb = app.querySelector('#jd-cons'); if (cb) cb.onclick = () => jdLancer(c.id);
+    };
+    // la plante part de ce que l'élève avait vu la dernière fois, puis grandit sous ses yeux
+    if (vu && vu.some((s, i) => s !== stades[i])) { dessiner(true); setTimeout(() => { if (document.querySelector('.page-jardin')) dessiner(false); }, 600); } else dessiner(false);
+    store.set('jdVu:' + ck, stades);
+  }
   function vuePortail() {
     const moi = getMoi();
     let niveau = store.get('niveau', null);
@@ -710,7 +824,7 @@
     app.innerHTML =
       '<div class="wrap">' +
       '<header class="top"><div class="brand"><div class="logo" aria-hidden="true"></div><div><h1>' + esc(C.nomSite) + '</h1><p>Exerciseurs de mathématiques</p></div></div>' +
-      '</header>' + (moi ? bandeauBB(niveau) : pourBB('3e') ? bandeauBB('3e') : '') + vitrineJeux(niveau) +
+      '</header>' + (moi ? bandeauBB(niveau) : pourBB('3e') ? bandeauBB('3e') : '') + htmlJardinCarte(niveau) + vitrineJeux(niveau) +
       (moi ? '<section class="profil"><a href="#profil" class="av-lien" aria-label="Mon profil : avatar et album">' + avatar(getProfil(moi).xp, moi.prenom, getPrefs(moi)) + '</a>' +
         '<div class="profil-txt"><span>Bonjour</span><strong>' + esc(moi.prenom) + '</strong><span>' + esc(moi.classe) + '</span></div>' + htmlXP(getProfil(moi)) +
         '<div class="profil-btns"><a class="btn btn-ghost" href="#profil">Mon profil</a><button class="btn btn-ghost" id="chg">Modifier</button><button class="btn btn-ghost" id="changer">Changer d’élève</button></div></section>' : '') +
@@ -1744,6 +1858,7 @@
     const duree = (Date.now() - S.debut) / 1000;
     if (t.id !== 'chrono') { const best = getBest(t.id, lvl); if (!best || score > best.s) setBest(t.id, lvl, { s: score, t: n }); }
     noterDevoirs(t.id, lvl, score, n);
+    if (reussie) xpTxt += jdMessage(jdCredit(t.id));
     const bonusBB = donnerBonusBB();
     if (bonusBB) xpTxt += '<div class="card gain-xp monte bb-bonus-gain"><strong>+' + BB.bonus.xp + ' XP</strong><span>Bonus révisions : tu as validé les 6 étapes du planning du brevet blanc. Bravo !</span></div>';
     if (S.tempsEcoule) for (let k = S.hist.length; k < n; k++) S.hist.push({ enonce: S.liste[k].enonce, att: reponseHTML(S.liste[k]), juste: false, ex: S.liste[k].ex, nonTraitee: true });
@@ -2603,7 +2718,8 @@
     const reg = tour ? { id: 'tour', nom: 'Tour du Gardien', missions: [] } : R.find((r) => r.id === t.exp.region), g = tour ? { nom: 'Tour du Gardien' } : reg;
     const retour = tour ? '#exp' : '#exp-' + reg.id;
     const recap = '<details class="card recap"><summary>Revoir mes réponses</summary><ol>' + S.hist.map((h, i) => '<li><span class="n">' + (i + 1) + '.</span><span>' + h.enonce + '</span><span class="' + (h.juste ? 'ok">✓' : 'ko">✗ ' + h.att) + '</span></li>').join('') + '</ol></details>';
-    const xpLigne = '<p class="exp-xp">+' + gain + ' XP' + (bonus ? ' · <b>+100 XP de bonus</b>' : '') + (semV ? ' · 📅 semaine validée !' : '') + '</p>';
+    const jdMsg = reussie || victoire ? jdMessage(jdCredit(t.id)) : '';
+    const xpLigne = '<p class="exp-xp">+' + gain + ' XP' + (bonus ? ' · <b>+100 XP de bonus</b>' : '') + (semV ? ' · 📅 semaine validée !' : '') + '</p>' + jdMsg;
     const envoiLigne = '<p class="send" id="send">' + (C.urlScript ? 'Envoi à ton professeur…' : 'Mode démonstration : le résultat n’est pas envoyé.') + '</p>';
     let corps;
     if (boss) {

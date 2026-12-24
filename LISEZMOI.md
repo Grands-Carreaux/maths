@@ -790,3 +790,12 @@ Bouton **Aa** (en bas à gauche, sur toutes les pages) : police facile à lire, 
 ## Rituel de début de cours (professeur)
 
 Espace professeur → onglet **Rituel** : choisissez 4e ou 3e et le nombre de questions (4 à 10). Le site tire des questions courtes sur des thèmes de brevet (fractions, pourcentages, équations, Pythagore, Thalès, probabilités, etc.), toutes différentes. Bouton ↻ pour changer une question, réponse affichable question par question ou d'un coup, et **Imprimer** (page des questions puis page du corrigé). Rien n'est enregistré : c'est un outil de classe.
+
+## Le Jardin des notions (6e)
+
+- Sur l'accueil des 6e (élève identifié) : une carte **Mon jardin** avec la plante et un pourcentage. Elle ouvre la page `#jardin`.
+- La plante a 6 parties : **racines** (nombres), **tige** (opérations et tables), **feuille de gauche** (géométrie), **feuille de droite** (périmètres, aires, programmation), **fleur** (fractions), **fruits** (proportionnalité et problèmes). Les parties pas encore commencées sont grisées.
+- Une partie pousse quand l'élève réussit (8/10) une série sur un de ses exercices : bourgeon, pousse, puis épanouie quand tous sont réussis. Cela marche pour les séries libres et pour les missions et boss de l'Expédition.
+- Touche une partie : la liste de ses exercices avec un bouton **Lancer** qui démarre la série au bon niveau. Un bandeau conseille la prochaine pousse.
+- Sans série réussie pendant 14 jours, la partie se fane (💧) ; une série réussie l'arrose. À la fin d'une série réussie, un message dit « Très bien, ça arrose ta plante ! » ou signale la pousse.
+- Le jardin suit l'élève d'un appareil à l'autre (script Google à jour).
