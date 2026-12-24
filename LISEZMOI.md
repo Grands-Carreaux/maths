@@ -786,3 +786,7 @@ les résultats, ou son adresse changerait pour les élèves.
 ## Accessibilité
 
 Bouton **Aa** (en bas à gauche, sur toutes les pages) : police facile à lire, taille du texte (grande / très grande), contraste renforcé, mode calme (sans animations), règle de lecture, lecture à voix haute de la question (bouton 🔊). Les réglages sont gardés sur l'appareil de l'élève.
+
+## Rituel de début de cours (professeur)
+
+Espace professeur → onglet **Rituel** : choisissez 4e ou 3e et le nombre de questions (4 à 10). Le site tire des questions courtes sur des thèmes de brevet (fractions, pourcentages, équations, Pythagore, Thalès, probabilités, etc.), toutes différentes. Bouton ↻ pour changer une question, réponse affichable question par question ou d'un coup, et **Imprimer** (page des questions puis page du corrigé). Rien n'est enregistré : c'est un outil de classe.

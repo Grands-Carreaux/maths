@@ -7105,6 +7105,86 @@
   g.EXPEDITION = EXP;
 
 
+  /* =====================================================================
+     RITUEL DE DÉBUT DE COURS (espace professeur) : questions courtes à dicter, avec corrigé.
+     Thèmes qui tombent au brevet (automatismes) ; chaque générateur renvoie { th, q, a } (HTML).
+     ===================================================================== */
+  const rFr = (n, d) => { const f = Q(n, d); return f.d === 1 ? String(num(f.n)) : (f.n < 0 ? M : '') + F(Math.abs(f.n), f.d); };
+  const rFrT = (n, d) => { const f = Q(n, d); return f.d === 1 ? String(num(f.n)) : (f.n < 0 ? M : '') + F(Math.abs(f.n), f.d); };
+  const rTerme = (c, v) => (c === 0 ? '' : (c === 1 ? v : c === -1 ? M + v : num(c) + v));
+  const rAff = (a, b, v) => { // ax + b
+    const ta = rTerme(a, v); if (!b) return ta || '0'; return ta ? ta + (b > 0 ? ' + ' + b : ' ' + M + ' ' + (-b)) : num(b); };
+  const RIT = {
+    fracMul: () => { let a, b, c, d; do { a = rnd(1, 5); b = rnd(2, 7); c = rnd(1, 5); d = rnd(2, 7); } while (a >= b || c >= d); return { th: 'Fractions', q: 'Calcule et simplifie : ' + F(a, b) + ' × ' + F(c, d), a: rFr(a * c, b * d) }; },
+    fracDiv: () => { let a, b, c, d; do { a = rnd(1, 6); b = rnd(2, 7); c = rnd(1, 6); d = rnd(2, 7); } while ((a === c && b === d) || a >= b || c >= d); return { th: 'Fractions', q: 'Calcule et simplifie : ' + F(a, b) + ' ÷ ' + F(c, d), a: rFr(a * d, b * c) }; },
+    fracAdd: () => { const d = pick([3, 4, 5, 6, 8, 10]), k = pick([2, 3]), a = rnd(1, d - 1), b = rnd(1, k * d - 1); return { th: 'Fractions', q: 'Calcule : ' + F(a, d) + ' + ' + F(b, k * d), a: rFr(a * k + b, k * d) }; },
+    soldes: () => { const p = pick([20, 40, 50, 60, 80, 100, 120, 200]), x = pick([10, 20, 25, 30, 50]); return { th: 'Pourcentages', q: 'Un article coûte ' + p + ' €. Il est soldé de ' + x + ' %. Quel est le nouveau prix ?', a: dfmt(p * (100 - x) / 100) + ' €' }; },
+    pctDe: () => { const p = pick([20, 40, 60, 80, 120, 200, 300]), x = pick([10, 20, 25, 50, 5]); return { th: 'Pourcentages', q: 'Calcule ' + x + ' % de ' + p + '.', a: dfmt(p * x / 100) }; },
+    coef: () => { const aug = Math.random() < 0.5, x = pick([5, 10, 15, 20, 25, 30, 40, 50]); return { th: 'Pourcentages', q: 'Quel est le coefficient multiplicateur associé à ' + (aug ? 'une augmentation' : 'une baisse') + ' de ' + x + ' % ?', a: dfmt(aug ? 1 + x / 100 : 1 - x / 100) }; },
+    pctTaux: () => { const t = pick([20, 40, 50, 80, 100, 200]), k = pick([10, 20, 25, 50]), p = t * k / 100; return { th: 'Pourcentages', q: 'Sur ' + t + ' élèves, ' + p + ' sont absents. Quel pourcentage cela représente-t-il ?', a: k + ' %' }; },
+    prio: () => { const a = rnd(2, 9), b = rnd(2, 9), c = rnd(2, 9); return Math.random() < 0.5 ? { th: 'Priorités', q: 'Calcule : ' + a + ' + ' + b + ' × ' + c, a: String(a + b * c) } : { th: 'Priorités', q: 'Calcule : (' + a + ' + ' + b + ') × ' + c, a: String((a + b) * c) }; },
+    prioRel: () => { const a = rndNZ(-6, 6), b = rndNZ(-6, 6), c = rndNZ(-5, 5); return { th: 'Relatifs', q: 'Calcule : ' + num(a) + ' + (' + num(b) + ') × (' + num(c) + ')', a: num(a + b * c) }; },
+    relatifs: () => { const a = rndNZ(-9, 9), b = rndNZ(-9, 9), t = pick(['+', '−', '×']); const v = t === '+' ? a + b : t === '−' ? a - b : a * b; return { th: 'Relatifs', q: 'Calcule : (' + num(a) + ') ' + t + ' (' + num(b) + ')', a: num(v) }; },
+    devSimple: () => { const k = pick([2, 3, 4, 5, -2, -3]), a = rndNZ(-6, 6), b = rndNZ(-8, 8); return { th: 'Calcul littéral', q: 'Développe : ' + num(k) + '(' + rAff(a, b, 'x') + ')', a: rAff(k * a, k * b, 'x') }; },
+    devDouble: () => { const a = rndNZ(-6, 6), b = rndNZ(-6, 6); return { th: 'Calcul littéral', q: 'Développe et réduis : (x ' + (a > 0 ? '+ ' + a : M + ' ' + (-a)) + ')(x ' + (b > 0 ? '+ ' + b : M + ' ' + (-b)) + ')', a: 'x² ' + ((a + b) === 0 ? '' : (a + b > 0 ? '+ ' : M + ' ') + (Math.abs(a + b) === 1 ? '' : Math.abs(a + b)) + 'x ') + (a * b > 0 ? '+ ' + a * b : M + ' ' + (-a * b)) }; },
+    reduire: () => { const a = rnd(2, 9), b = rnd(2, 9), c = rnd(1, a + b - 1); return { th: 'Calcul littéral', q: 'Réduis : ' + a + 'x + ' + b + 'x ' + M + ' ' + c + 'x', a: rTerme(a + b - c, 'x') }; },
+    equation: () => { const x = rndNZ(-8, 8), a = pick([2, 3, 4, 5, 6]), b = rndNZ(-9, 9); return { th: 'Équations', q: 'Résous : ' + a + 'x ' + (b > 0 ? '+ ' + b : M + ' ' + (-b)) + ' = ' + num(a * x + b), a: 'x = ' + num(x) }; },
+    equation2: () => { const x = rndNZ(-6, 6), a = rnd(3, 7), c = rnd(1, a - 1), b = rndNZ(-8, 8), d = (a - c) * x + b; return { th: 'Équations', q: 'Résous : ' + a + 'x ' + (b > 0 ? '+ ' + b : M + ' ' + (-b)) + ' = ' + c + 'x ' + (d === 0 ? '' : d > 0 ? '+ ' + d : M + ' ' + (-d)), a: 'x = ' + num(x) }; },
+    image: () => { const a = rndNZ(-5, 5), b = rndNZ(-9, 9), x = rnd(-4, 5); return { th: 'Fonctions', q: 'f(x) = ' + rAff(a, b, 'x') + '. Calcule f(' + num(x) + ').', a: num(a * x + b) }; },
+    antecedent: () => { const a = pick([2, 3, 4, 5]), b = rndNZ(-6, 6), x = rnd(-3, 6); return { th: 'Fonctions', q: 'f(x) = ' + rAff(a, b, 'x') + '. Quel est l’antécédent de ' + num(a * x + b) + ' ?', a: num(x) }; },
+    vocFct: () => { const x = rnd(-5, 8), y = rnd(-9, 15); return { th: 'Fonctions', q: 'On sait que f(' + num(x) + ') = ' + num(y) + '. Quelle est l’image de ' + num(x) + ' ? Quel est un antécédent de ' + num(y) + ' ?', a: 'Image de ' + num(x) + ' : ' + num(y) + ' · Antécédent de ' + num(y) + ' : ' + num(x) }; },
+    puiss10: () => { const t = pick([0, 1, 2]), n = pick([2, 3, 4, 5, 6]); if (t === 0) { const m = pick([3.2, 4.5, 6.1, 7.8, 2.5]); return { th: 'Puissances', q: 'Écris en notation décimale : ' + dfmt(m) + ' × 10' + ['', '', '²', '³', '⁴', '⁵', '⁶'][n], a: dfmt(m * Math.pow(10, n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') }; }
+      if (t === 1) { const a = rnd(2, 8), b = rnd(2, 8); return { th: 'Puissances', q: 'Écris sous la forme 10ⁿ : 10' + ['', '', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸'][a] + ' × 10' + ['', '', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸'][b], a: '10' + String(a + b).split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('') }; }
+      const k = rnd(1, 4); return { th: 'Puissances', q: 'Écris en notation décimale : 10' + M + ['', '¹', '²', '³', '⁴'][k], a: '0,' + '0'.repeat(k - 1) + '1' }; },
+    puiss: () => { const a = pick([2, 3, 4, 5, 10]), n = pick([2, 3, 4]); const v = Math.pow(a, n); return { th: 'Puissances', q: 'Calcule ' + a + '<sup>' + n + '</sup>.', a: String(v) }; },
+    racine: () => { const t = rnd(0, 2); if (t === 0) { const k = rnd(2, 13); return { th: 'Racines carrées', q: 'Donne la valeur de √' + k * k + '.', a: String(k) }; }
+      if (t === 1) { const k = rnd(2, 10); return { th: 'Racines carrées', q: 'Calcule (√' + k + ')².', a: String(k) }; }
+      const n = pick([2, 3, 5, 6, 7, 10, 11, 12, 13, 14, 15]), e = Math.floor(Math.sqrt(n)); return { th: 'Racines carrées', q: 'Encadre √' + n + ' entre deux entiers consécutifs.', a: e + ' < √' + n + ' < ' + (e + 1) }; },
+    pyth: () => { const T = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [7, 24, 25], [20, 21, 29], [12, 16, 20]]); if (Math.random() < 0.55) return { th: 'Pythagore', q: 'ABC est rectangle en A, AB = ' + T[0] + ' cm et AC = ' + T[1] + ' cm. Calcule BC.', a: T[2] + ' cm' }; return { th: 'Pythagore', q: 'ABC est rectangle en A, BC = ' + T[2] + ' cm et AB = ' + T[0] + ' cm. Calcule AC.', a: T[1] + ' cm' }; },
+    pythRec: () => { const T = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17]]), ok = Math.random() < 0.5, c = ok ? T[2] : T[2] + pick([-1, 1]); return { th: 'Pythagore', q: 'Un triangle a pour côtés ' + T[0] + ' cm, ' + T[1] + ' cm et ' + c + ' cm. Est-il rectangle ? Justifie.', a: (ok ? 'Oui' : 'Non') + ' : ' + T[0] + '² + ' + T[1] + '² = ' + (T[0] * T[0] + T[1] * T[1]) + ' et ' + c + '² = ' + c * c + (ok ? ' (égalité : réciproque de Pythagore).' : ' (pas d’égalité : il n’est pas rectangle).') }; },
+    thales: () => { const k = pick([2, 3, 4]), a = rnd(2, 6), b = rnd(2, 6); return { th: 'Thalès', q: 'Dans le triangle ABC, M est sur [AB], N sur [AC] et (MN) // (BC). AM = ' + a + ' cm, AB = ' + a * k + ' cm, AN = ' + b + ' cm. Calcule AC.', a: b * k + ' cm' }; },
+    agrand: () => { const k = pick([2, 3, 4, 5]), l = rnd(2, 9); return { th: 'Agrandissement', q: 'Un triangle est agrandi avec un rapport ' + k + '. Un côté mesure ' + l + ' cm. Que devient son aire ? Et son périmètre ?', a: 'Longueur : ' + l * k + ' cm · périmètre × ' + k + ' · aire × ' + k * k }; },
+    trigo: () => { const t = pick([['sinus', 'côté opposé', 'hypoténuse'], ['cosinus', 'côté adjacent', 'hypoténuse'], ['tangente', 'côté opposé', 'côté adjacent']]); return { th: 'Trigonométrie', q: 'Dans un triangle rectangle, la ' + t[0] + ' d’un angle aigu est le rapport de quels deux côtés ?', a: t[1] + ' sur ' + t[2] }; },
+    trigoCalc: () => { const T = pick([[3, 4, 5], [5, 12, 13], [8, 15, 17]]), f = pick([['sinus', 0], ['cosinus', 1], ['tangente', 2]]); return { th: 'Trigonométrie', q: 'ABC est rectangle en A, AB = ' + T[0] + ', AC = ' + T[1] + ', BC = ' + T[2] + '. Donne la valeur exacte de la ' + f[0] + ' de l’angle ABC.', a: f[1] === 0 ? rFr(T[1], T[2]) : f[1] === 1 ? rFr(T[0], T[2]) : rFr(T[1], T[0]) }; },
+    proba: () => { const r = rnd(1, 6), v = rnd(1, 6), b = rnd(1, 6), n = r + v + b, c = pick([['rouge', r], ['verte', v], ['bleue', b]]); return { th: 'Probabilités', q: 'Un sac contient ' + r + ' boules rouges, ' + v + ' vertes et ' + b + ' bleues. On tire une boule au hasard. Probabilité qu’elle soit ' + c[0] + ' ?', a: rFr(c[1], n) }; },
+    moyenne: () => { const m = rnd(8, 16), s = [m - rnd(1, 3), m + rnd(1, 3), m - rnd(0, 2), m + rnd(0, 2)]; s.push(5 * m - s.reduce((x, y) => x + y, 0)); const L = shuffle(s.slice()); return { th: 'Statistiques', q: 'Calcule la moyenne de cette série : ' + L.join(' ; ') + '.', a: String(m) }; },
+    mediane: () => { const L = shuffle([rnd(1, 20), rnd(1, 20), rnd(1, 20), rnd(1, 20), rnd(1, 20)]), t = L.slice().sort((a, b) => a - b); return { th: 'Statistiques', q: 'Donne la médiane de cette série : ' + L.join(' ; ') + '.', a: String(t[2]) + ' (série rangée : ' + t.join(' ; ') + ')' }; },
+    vitesse: () => { const v = pick([40, 45, 60, 80, 90, 100, 120]), t = pick([0.5, 1.5, 2, 2.5, 3]); const d = v * t; if (Math.random() < 0.5) return { th: 'Vitesse', q: 'Un véhicule parcourt ' + dfmt(d) + ' km en ' + (t === 0.5 ? '30 min' : t === 1.5 ? '1 h 30' : t === 2.5 ? '2 h 30' : t + ' h') + '. Quelle est sa vitesse moyenne ?', a: v + ' km/h' }; return { th: 'Vitesse', q: 'Un véhicule roule à ' + v + ' km/h pendant ' + (t === 0.5 ? '30 min' : t === 1.5 ? '1 h 30' : t === 2.5 ? '2 h 30' : t + ' h') + '. Quelle distance parcourt-il ?', a: dfmt(d) + ' km' }; },
+    convers: () => { const t = rnd(0, 3); if (t === 0) { const v = pick([10, 15, 20, 25, 30]); return { th: 'Conversions', q: 'Convertis ' + v + ' m/s en km/h.', a: dfmt(v * 3.6) + ' km/h' }; }
+      if (t === 1) { const v = pick([1.5, 2.5, 3, 4.2, 0.8]); return { th: 'Conversions', q: 'Convertis ' + dfmt(v) + ' L en cm³.', a: dfmt(v * 1000) + ' cm³' }; }
+      if (t === 2) { const v = pick([2.5, 3, 0.4, 1.2]); return { th: 'Conversions', q: 'Convertis ' + dfmt(v) + ' m³ en litres.', a: dfmt(v * 1000) + ' L' }; }
+      const h = rnd(1, 3), m = pick([15, 30, 45]); return { th: 'Conversions', q: 'Convertis ' + h + ' h ' + m + ' min en minutes.', a: (h * 60 + m) + ' min' }; },
+    volume: () => { const t = rnd(0, 2); if (t === 0) { const a = rnd(2, 9); return { th: 'Volumes', q: 'Calcule le volume d’un cube d’arête ' + a + ' cm.', a: a * a * a + ' cm³' }; }
+      if (t === 1) { const a = rnd(2, 9), b = rnd(2, 9), c = rnd(2, 9); return { th: 'Volumes', q: 'Calcule le volume d’un pavé droit de dimensions ' + a + ' cm, ' + b + ' cm et ' + c + ' cm.', a: a * b * c + ' cm³' }; }
+      const a = pick([6, 9, 12, 15]), h = rnd(2, 8); return { th: 'Volumes', q: 'Calcule le volume d’une pyramide de base carrée de côté ' + a + ' cm et de hauteur ' + h + ' cm.', a: dfmt(a * a * h / 3) + ' cm³' }; },
+    aire: () => { const t = rnd(0, 2); if (t === 0) { const b = rnd(3, 12), h = rnd(2, 10); return { th: 'Aires', q: 'Calcule l’aire d’un triangle de base ' + b + ' cm et de hauteur ' + h + ' cm.', a: dfmt(b * h / 2) + ' cm²' }; }
+      if (t === 1) { const r = rnd(2, 10); return { th: 'Aires', q: 'Donne l’aire d’un disque de rayon ' + r + ' cm (valeur exacte).', a: r * r + 'π cm²' }; }
+      const a = rnd(3, 12), b = rnd(3, 12); return { th: 'Aires', q: 'Calcule l’aire d’un rectangle de ' + a + ' cm sur ' + b + ' cm.', a: a * b + ' cm²' }; },
+    angle: () => { const a = rnd(25, 80), b = rnd(25, 80); return { th: 'Angles', q: 'Dans un triangle, deux angles mesurent ' + a + '° et ' + b + '°. Combien mesure le troisième ?', a: (180 - a - b) + '°' }; },
+    propor: () => { const a = rnd(2, 6), p = pick([1.5, 2, 2.5, 3, 4, 6]), k = rnd(2, 5); return { th: 'Proportionnalité', q: a + ' stylos coûtent ' + dfmt(a * p) + ' €. Combien coûtent ' + a * k + ' stylos ?', a: dfmt(a * p * k) + ' €' }; },
+    pgcd: () => { const g = pick([2, 3, 4, 5, 6, 7]), a = g * pick([2, 3, 4, 5]), b = g * pick([3, 5, 7, 4]); const r = gcd(a, b); return { th: 'Arithmétique', q: 'Donne le PGCD de ' + a + ' et ' + b + '.', a: String(r) }; },
+    premier: () => { const L = [27, 29, 31, 33, 39, 41, 49, 51, 53, 57, 59, 63, 67, 91, 97], n = pick(L), p = [2, 3, 5, 7, 11].find((d) => n % d === 0 && d < n); return { th: 'Arithmétique', q: 'Le nombre ' + n + ' est-il premier ?', a: p ? 'Non : divisible par ' + p : 'Oui' }; },
+    decompo: () => { const n = pick([12, 18, 20, 24, 30, 36, 45, 60]); const f = []; let m = n; for (let d = 2; d <= m; d++) while (m % d === 0) { f.push(d); m /= d; } const c = {}; f.forEach((x) => { c[x] = (c[x] || 0) + 1; }); return { th: 'Arithmétique', q: 'Décompose ' + n + ' en produit de facteurs premiers.', a: Object.keys(c).map((k) => k + (c[k] > 1 ? '<sup>' + c[k] + '</sup>' : '')).join(' × ') }; },
+    facteur: () => { const k = pick([2, 3, 4, 5, 6]), a = rnd(2, 7), b = rnd(2, 9); return { th: 'Calcul littéral', q: 'Factorise : ' + k * a + 'x + ' + k * b, a: k + '(' + rAff(a, b, 'x') + ')' }; },
+    testEgal: () => { const x = rnd(-4, 5), a = rnd(2, 5), b = rndNZ(-6, 6), ok = Math.random() < 0.5; return { th: 'Équations', q: 'Le nombre ' + num(x) + ' est-il solution de ' + a + 'x ' + (b > 0 ? '+ ' + b : M + ' ' + (-b)) + ' = ' + num(a * x + b + (ok ? 0 : pick([-1, 1, 2]))) + ' ?', a: ok ? 'Oui' : 'Non' }; },
+    ordre: () => { const L = shuffle([rnd(-9, -1), rnd(-5, 0), rnd(1, 9), rnd(-3, 6)]); const u = [...new Set(L)]; if (u.length < 4) return RIT.ordre(); return { th: 'Relatifs', q: 'Range dans l’ordre croissant : ' + u.map(num).join(' ; '), a: u.slice().sort((a, b) => a - b).map(num).join(' < ') }; },
+    scientif: () => { const m = pick([3.5, 2.4, 6.2, 1.8, 7.5]), n = pick([3, 4, 5, 6]); return { th: 'Puissances', q: 'Écris en notation scientifique : ' + (m * Math.pow(10, n)).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' '), a: dfmt(m) + ' × 10<sup>' + n + '</sup>' }; }
+  };
+  const RIT_NIV = {
+    '3e': ['fracMul', 'fracDiv', 'fracAdd', 'soldes', 'coef', 'pctTaux', 'prio', 'prioRel', 'devSimple', 'devDouble', 'facteur', 'equation', 'equation2', 'image', 'antecedent', 'vocFct', 'puiss10', 'scientif', 'racine', 'pyth', 'pythRec', 'thales', 'agrand', 'trigo', 'trigoCalc', 'proba', 'moyenne', 'mediane', 'vitesse', 'convers', 'volume', 'pgcd', 'premier', 'decompo', 'propor'],
+    '4e': ['relatifs', 'prioRel', 'ordre', 'fracAdd', 'fracMul', 'pctDe', 'soldes', 'prio', 'reduire', 'devSimple', 'equation', 'testEgal', 'puiss', 'puiss10', 'racine', 'pyth', 'pythRec', 'moyenne', 'mediane', 'vitesse', 'convers', 'volume', 'aire', 'angle', 'propor', 'proba']
+  };
+  const RITUEL = {
+    niveaux: Object.keys(RIT_NIV),
+    // un tirage de n questions de thèmes différents (autant que possible)
+    tirage: (niv, n) => { const ids = shuffle(RIT_NIV[niv].slice()), out = [], vus = new Set();
+      for (const id of ids) { if (out.length >= n) break; const q = RIT[id](); if (vus.has(q.th)) continue; vus.add(q.th); out.push(Object.assign(q, { id })); }
+      for (const id of ids) { if (out.length >= n) break; if (!out.some((x) => x.id === id)) out.push(Object.assign(RIT[id](), { id })); }
+      return out; },
+    une: (niv, evite) => { const ids = RIT_NIV[niv].filter((id) => !(evite || []).includes(id)); const id = pick(ids.length ? ids : RIT_NIV[niv]); return Object.assign(RIT[id](), { id }); }
+  };
+  g.RITUEL = RITUEL;
+
   g.THEMES = THEMES;
   g.MATHS = { Q, gcd, fracQ, num, M, cle, lettresHTML };
 })(typeof window !== 'undefined' ? window : globalThis);

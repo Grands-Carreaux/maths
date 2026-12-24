@@ -917,6 +917,32 @@
   const DV = { classes: [], niv: '', themeId: '', lvl: 1, lim: '', msg: '' };
   const classesPermises = () => (profRole.admin ? C.classes : C.classes.filter((c) => profRole.classes.some((x) => x.toLowerCase() === c.toLowerCase())));
   const themesDuNiveau = (niv) => THEMES.filter((t) => t.classes.includes(niv) && !/^exp-/.test(t.id)).sort((a, b) => (domaineDe(a).nom || '').localeCompare(domaineDe(b).nom || '', 'fr') || a.titre.localeCompare(b.titre, 'fr'));
+  /* ---------- Rituel de début de cours : questions à dicter, avec corrigé ---------- */
+  const RIT = { niv: '3e', n: 6, qs: [], tout: false, ouverts: new Set() };
+  function tableauRituel() {
+    if (!window.RITUEL) return '<p class="jeu-note">Le rituel n’est pas disponible.</p>';
+    if (!RIT.qs.length) RIT.qs = window.RITUEL.tirage(RIT.niv, RIT.n);
+    const chip = (k, v, nom) => '<button class="chip" data-rit="' + k + '" data-v="' + v + '" aria-pressed="' + (String(RIT[k]) === String(v)) + '">' + nom + '</button>';
+    return '<section class="card panel rituel"><h2>Rituel de début de cours</h2><p class="jeu-note">Des questions courtes, sur des thèmes qui tombent au brevet. Vous les dictez, les élèves répondent sur leur feuille, puis vous donnez le corrigé.</p>' +
+      '<div class="rit-reglages"><span>Niveau</span>' + chip('niv', '4e', '4e') + chip('niv', '3e', '3e') + '<span>Questions</span>' + [4, 5, 6, 8, 10].map((n) => chip('n', n, n)).join('') + '</div>' +
+      '<div class="rit-actions"><button class="btn btn-primary" id="rit-nouveau">Nouveau rituel</button><button class="btn" id="rit-rep">' + (RIT.tout ? 'Masquer' : 'Afficher') + ' toutes les réponses</button><button class="btn btn-ghost" id="rit-imp">Imprimer</button></div>' +
+      '<ol class="rit-liste">' + RIT.qs.map((q, i) => '<li class="rit-q"><div class="rit-th">' + esc(q.th) + '</div><div class="rit-txt">' + q.q + '</div>' +
+        '<div class="rit-bas"><button class="rit-voir" data-i="' + i + '">' + (RIT.tout || RIT.ouverts.has(i) ? 'Réponse : <b>' + q.a + '</b>' : 'Voir la réponse') + '</button><button class="rit-autre" data-i="' + i + '" title="Changer cette question" aria-label="Changer cette question">↻</button></div></li>').join('') + '</ol></section>';
+  }
+  function brancherRituel(el, redessiner) {
+    el.querySelectorAll('[data-rit]').forEach((b) => b.onclick = () => { const k = b.dataset.rit; RIT[k] = k === 'n' ? +b.dataset.v : b.dataset.v; RIT.qs = []; RIT.ouverts = new Set(); RIT.tout = false; redessiner(); });
+    const nv = el.querySelector('#rit-nouveau'); if (nv) nv.onclick = () => { RIT.qs = []; RIT.ouverts = new Set(); RIT.tout = false; redessiner(); };
+    const tr = el.querySelector('#rit-rep'); if (tr) tr.onclick = () => { RIT.tout = !RIT.tout; redessiner(); };
+    el.querySelectorAll('.rit-voir').forEach((b) => b.onclick = () => { RIT.ouverts.add(+b.dataset.i); redessiner(); });
+    el.querySelectorAll('.rit-autre').forEach((b) => b.onclick = () => { const i = +b.dataset.i; RIT.qs[i] = window.RITUEL.une(RIT.niv, RIT.qs.map((q) => q.id)); RIT.ouverts.delete(i); redessiner(); });
+    const im = el.querySelector('#rit-imp'); if (im) im.onclick = () => {
+      const w = window.open('', '_blank'); if (!w) { alert('Autorisez l’ouverture de fenêtres pour imprimer.'); return; }
+      const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      w.document.write('<!doctype html><meta charset="utf-8"><title>Rituel ' + RIT.niv + '</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:24px}h1{font-size:20px}ol{padding-left:22px}li{margin:0 0 14px}.th{font-size:11px;text-transform:uppercase;color:#666}.rep{color:#0a6b3a;font-weight:700}.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.9em}.frac span:first-child{border-bottom:1px solid currentColor;padding:0 3px}h2{page-break-before:always;font-size:16px}</style>' +
+        '<h1>Rituel de début de cours · ' + RIT.niv + ' · ' + esc(jour) + '</h1><ol>' + RIT.qs.map((q) => '<li><div class="th">' + esc(q.th) + '</div>' + q.q + '</li>').join('') + '</ol>' +
+        '<h2>Corrigé</h2><ol>' + RIT.qs.map((q) => '<li><div class="th">' + esc(q.th) + '</div><span class="rep">' + q.a + '</span></li>').join('') + '</ol>');
+      w.document.close(); setTimeout(() => w.print(), 250); };
+  }
   function tableauDevoirs() {
     const cl = classesPermises(), now = jourISO();
     if (!DV.lim) { const d = new Date(); d.setDate(d.getDate() + 4); DV.lim = jourISO(d); }
@@ -2139,7 +2165,7 @@
         { id: 'duree', titre: 'Durée', v: (l) => l.duree, h: (l) => fmtDuree(l.duree), num: true }
       ]
     };
-    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + '<button class="chip" data-o="devoirs" aria-pressed="' + (o === 'devoirs') + '">À faire</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
+    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + '<button class="chip" data-o="devoirs" aria-pressed="' + (o === 'devoirs') + '">À faire</button><button class="chip" data-o="rituel" aria-pressed="' + (o === 'rituel') + '">Rituel</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
     const kpis = '<div class="kpis"><div class="card kpi"><b>' + eleves.size + '</b><span>élèves actifs</span></div><div class="card kpi"><b>' + L.length + '</b><span>séries terminées</span></div><div class="card kpi"><b>' + moy + ' %</b><span>réussite moyenne</span></div></div>';
     if (o === 'bord' && profRole.admin) {
       el.innerHTML = onglets + tableauDeBord();
@@ -2164,6 +2190,10 @@
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;
+    }
+    if (o === 'rituel') {
+      const dessiner = () => { el.innerHTML = onglets + tableauRituel(); el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); }); brancherRituel(el, dessiner); };
+      dessiner(); return;
     }
     if (o === 'devoirs') {
       el.innerHTML = onglets + tableauDevoirs();
