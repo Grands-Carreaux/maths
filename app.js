@@ -530,19 +530,55 @@
     const iles = '<svg class="vit-deco" viewBox="0 0 220 120" aria-hidden="true"><path d="M20 100 C60 60 90 110 120 70 S180 40 205 18" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".8"/>' +
       '<ellipse cx="22" cy="102" rx="16" ry="8" fill="#ffd166"/><ellipse cx="22" cy="99" rx="11" ry="6" fill="#06d6a0"/><ellipse cx="120" cy="72" rx="18" ry="9" fill="#ffd166"/><ellipse cx="120" cy="68" rx="13" ry="7" fill="#06d6a0"/>' +
       '<ellipse cx="205" cy="20" rx="14" ry="7" fill="#ffd166"/><ellipse cx="205" cy="17" rx="9" ry="5" fill="#06d6a0"/><path d="M200 16 v-14 l10 5 -10 5" fill="#ef476f" stroke="#fff" stroke-width="1.5"/></svg>';
+    // images qui défilent : l'Expédition (carte, boss du niveau, portes) et l'arcade (les 4 jeux)
+    const Rg2 = (niv && regionsExp(niv)) || regionsExp('6e') || [], jourN = Math.floor(Date.now() / 864e5);
+    const bosses = Rg2.filter((r) => r.boss && r.boss.exp && EXPE && EXPE.bossSvg[r.boss.exp.svg]);
+    const bossSl = (k, bulleDef, leg) => { if (!bosses.length) return ''; const r = bosses[(jourN + k * 7) % bosses.length], b = r.boss, rep = String(b.exp.replique || '').replace(/[«»]/g, '').trim();
+      return '<div class="vc-sl vc-boss-sl"><span class="vc-bulle">' + esc(rep && rep.length <= 60 ? rep : bulleDef) + '</span><span class="vc-boss">' + EXPE.bossSvg[b.exp.svg] + '</span><span class="vc-leg">⚔️ ' + esc(leg || b.nomCourt) + '</span></div>'; };
+    const slExp = [
+      '<div class="vc-sl"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="vc-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ac0e8"/><stop offset="1" stop-color="#0b6e8f"/></linearGradient></defs><rect width="300" height="150" fill="url(#vc-mer)"/>' +
+        '<path d="M10 126C60 70 90 134 140 86S230 52 280 22" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".85"/><ellipse cx="30" cy="124" rx="24" ry="11" fill="#ffd166"/><ellipse cx="30" cy="120" rx="17" ry="9" fill="#06d6a0"/><ellipse cx="142" cy="88" rx="26" ry="12" fill="#ffd166"/><ellipse cx="142" cy="83" rx="19" ry="9" fill="#06d6a0"/><ellipse cx="250" cy="60" rx="22" ry="10" fill="#ffd166"/><ellipse cx="250" cy="56" rx="15" ry="8" fill="#06d6a0"/><ellipse cx="270" cy="22" rx="18" ry="9" fill="#ffd166"/><ellipse cx="270" cy="19" rx="12" ry="7" fill="#06d6a0"/><path d="M265 18v-16l12 6-12 6" fill="#ef476f" stroke="#fff" stroke-width="1.5"/><text x="52" y="46" font-size="22" class="vc-pulse">⛵</text></svg><span class="vc-leg">🗺️ ' + (Rg2.length || 18) + ' îles à explorer</span></div>',
+      bossSl(0, 'Un boss à battre !', 'Des boss à battre'), bossSl(1, 'Sauras-tu me vaincre ?'),
+      '<div class="vc-sl"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#2b2d42"/><rect y="118" width="300" height="32" fill="#1d1e30"/><g class="vc-pulse"><rect x="30" y="34" width="62" height="88" rx="30" fill="#ef476f" stroke="#fff" stroke-width="3"/><circle cx="78" cy="80" r="4" fill="#ffd166"/><text x="61" y="72" font-size="24" fill="#fff" text-anchor="middle" font-weight="900">?</text></g>' +
+        '<rect x="120" y="34" width="62" height="88" rx="30" fill="#06d6a0" stroke="#fff" stroke-width="3"/><circle cx="168" cy="80" r="4" fill="#ffd166"/><text x="151" y="72" font-size="24" fill="#fff" text-anchor="middle" font-weight="900">?</text><rect x="210" y="34" width="62" height="88" rx="30" fill="#ffd166" stroke="#fff" stroke-width="3"/><circle cx="258" cy="80" r="4" fill="#ef476f"/><text x="241" y="72" font-size="24" fill="#22223b" text-anchor="middle" font-weight="900">?</text></svg><span class="vc-leg">🚪 À toi de choisir ta porte</span></div>'
+    ].filter(Boolean);
+    const slArc = [
+      '<div class="vc-sl"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#10153a"/><g font-family="Trebuchet MS,sans-serif" font-weight="900" font-size="20" text-anchor="middle"><g class="vc-chute" style="animation-delay:-.2s"><rect x="28" y="0" width="62" height="30" rx="9" fill="#4cc9f0"/><text x="59" y="22" fill="#10153a">7×8</text></g><g class="vc-chute" style="animation-delay:-1.4s"><rect x="112" y="0" width="62" height="30" rx="9" fill="#f72585"/><text x="143" y="22" fill="#fff">12+9</text></g><g class="vc-chute" style="animation-delay:-2.4s"><rect x="196" y="0" width="62" height="30" rx="9" fill="#ffd60a"/><text x="227" y="22" fill="#10153a">' + M + '3+8</text></g></g><rect x="80" y="128" width="140" height="18" rx="9" fill="#fff" opacity=".12"/></svg><span class="vc-leg">🌧️ Pluie de nombres</span></div>',
+      '<div class="vc-sl"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#2a0a3d"/><rect y="100" width="300" height="50" fill="#f72585" opacity=".25"/><g class="vc-defile" stroke="#fff" stroke-opacity=".5" stroke-width="3"><path d="M0 125h40M70 125h40M140 125h40M210 125h40M280 125h40M350 125h40M420 125h40"/></g><g class="vc-defile"><rect x="320" y="74" width="40" height="40" rx="6" fill="#ffd60a"/><text x="340" y="101" text-anchor="middle" font-size="18" font-weight="900" fill="#2a0a3d">×6</text></g><g class="vc-pulse"><rect x="52" y="74" width="40" height="40" rx="8" fill="#4cc9f0" stroke="#fff" stroke-width="3"/><circle cx="64" cy="90" r="4" fill="#fff"/><circle cx="80" cy="90" r="4" fill="#fff"/><path d="M62 102q10 8 20 0" fill="none" stroke="#fff" stroke-width="3"/></g></svg><span class="vc-leg">🏃 La Course des Carreaux</span></div>',
+      '<div class="vc-sl"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#0f2a1e"/><g class="vc-pulse"><circle cx="235" cy="70" r="46" fill="#fff"/><circle cx="235" cy="70" r="36" fill="#f72585"/><circle cx="235" cy="70" r="26" fill="#fff"/><circle cx="235" cy="70" r="16" fill="#4cc9f0"/><circle cx="235" cy="70" r="6" fill="#ffd60a"/></g><g class="vc-vole"><rect x="10" y="64" width="42" height="22" rx="11" fill="#b5e48c"/><text x="31" y="80" text-anchor="middle" font-size="14" font-weight="900" fill="#0f2a1e">42</text></g><path d="M30 128l20-24 20 24" fill="none" stroke="#b5e48c" stroke-width="4" stroke-linecap="round"/></svg><span class="vc-leg">🎯 Tir sur cible</span></div>',
+      '<div class="vc-sl"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#1b1f4b"/><g fill="#ffd60a"><rect x="14" y="108" width="70" height="10" rx="5"/><rect x="118" y="86" width="70" height="10" rx="5"/><rect x="220" y="64" width="70" height="10" rx="5"/></g><g font-size="12" font-weight="900" fill="#1b1f4b" text-anchor="middle"><text x="49" y="117">9×4</text><text x="153" y="95">8+7</text><text x="255" y="73">6²</text></g><g class="vc-saute"><rect x="30" y="80" width="26" height="26" rx="6" fill="#f72585" stroke="#fff" stroke-width="2.5"/><circle cx="38" cy="90" r="2.5" fill="#fff"/><circle cx="48" cy="90" r="2.5" fill="#fff"/></g></svg><span class="vc-leg">🦘 Le Grand Saut</span></div>'
+    ];
+    const fen = (id, sl) => '<div class="vc-fen" data-carrousel="' + id + '"><div class="vc-piste">' + sl.join('') + '</div><div class="vc-pts">' + sl.map((x, k) => '<i data-k="' + k + '"></i>').join('') + '</div></div>';
     return '<section class="vitrine">' +
-      '<a class="vit vit-exp" href="#exp" data-vit="exp">' + iles + '<span class="vit-eyebrow">L’aventure</span><strong>L’Expédition des Grands Carreaux</strong>' +
+      '<a class="vit vit-exp vit-anime" href="#exp" data-vit="exp">' + fen('exp', slExp) + '<div class="vc-bas"><span class="vit-eyebrow">L’aventure</span><strong>L’Expédition des Grands Carreaux</strong>' +
         '<span class="vit-txt">Des îles à explorer, des missions, des portes à choisir et des boss à battre, avec ton compagnon.</span>' + prog +
-        '<span class="vit-go">' + (moi ? 'Je joue' : 'Je découvre') + ' <span aria-hidden="true">→</span></span></a>' +
-      '<a class="vit vit-arc" href="#arcade" data-vit="arcade"><span class="vit-eyebrow">Le défi</span><strong class="vit-neon">SALLE D’ARCADE</strong>' +
+        '<span class="vit-go">' + (moi ? 'Je joue' : 'Je découvre') + ' <span aria-hidden="true">→</span></span></div></a>' +
+      '<a class="vit vit-arc vit-anime" href="#arcade" data-vit="arcade">' + (moi ? '<span class="arc-jetons">🪙 ' + soldeJetons() + ' jeton' + (soldeJetons() > 1 ? 's' : '') + '</span>' : '') + fen('arc', slArc) + '<div class="vc-bas"><span class="vit-eyebrow">Le défi</span><strong class="vit-neon">SALLE D’ARCADE</strong>' +
         '<span class="vit-txt">4 jeux de calcul mental : Pluie de nombres, Course des Carreaux, Tir sur cible, Grand Saut. Bats ton record !</span>' +
-        (moi ? '<span class="arc-jetons">🪙 ' + soldeJetons() + ' jeton' + (soldeJetons() > 1 ? 's' : '') + '</span>' : '') +
-        '<span class="vit-go">Jouer <span aria-hidden="true">→</span></span></a>' +
+        '<span class="vit-go">Jouer <span aria-hidden="true">→</span></span></div></a>' +
       (niv === '6e' ? '<a class="vit vit-tab" href="#tables" data-vit="tables"><span class="vit-brik" aria-hidden="true">' + COUL_T.slice(0, 8).map((c) => '<i style="--c:' + c + '"></i>').join('') + '</span><span class="vit-eyebrow">Pour les 6<sup>e</sup></span><strong>Le Mur des Tables</strong>' +
         '<span class="vit-txt">Construis ton mur, une brique par multiplication : choisis ta table, mélange tout, ou relève le défi des 60 secondes.</span><span class="vit-go">Je construis <span aria-hidden="true">→</span></span></a>' : '') + '</section>';
   }
   // sans identification, un clic sur la vitrine demande d'abord le prénom et la classe
+  const carrousels = [];
+  function lancerCarrousels(racine) {
+    carrousels.splice(0).forEach((t) => clearInterval(t));
+    racine.querySelectorAll('[data-carrousel]').forEach((f, idx) => {
+      const piste = f.querySelector('.vc-piste'), pts = [...f.querySelectorAll('.vc-pts i')], n = pts.length; let i = 0, pause = false;
+      const aller = () => { piste.style.transform = 'translateX(-' + i * 100 + '%)'; pts.forEach((b, k) => b.classList.toggle('on', k === i)); };
+      f.querySelector('.vc-pts').onclick = (e) => { e.preventDefault(); e.stopPropagation(); const b = e.target.closest('[data-k]'); if (b) { i = +b.dataset.k; aller(); } };
+      f.addEventListener('pointerenter', () => { pause = true; }); f.addEventListener('pointerleave', () => { pause = false; });
+      f.addEventListener('touchstart', () => { pause = true; setTimeout(() => { pause = false; }, 6000); }, { passive: true });
+      aller(); if (n < 2) return;
+      let calme = false; try { calme = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* */ }
+      setTimeout(() => { const t = setInterval(() => {
+        if (!document.body.contains(f)) { clearInterval(t); return; }
+        if (pause || document.hidden || calme || document.documentElement.classList.contains('a11y-calme')) return;
+        i = (i + 1) % n; aller(); }, 3200); carrousels.push(t); }, idx * 1600);
+    });
+  }
   function brancherVitrine(racine) {
+    lancerCarrousels(racine);
     racine.querySelectorAll('[data-vit]').forEach((a) => a.onclick = (e) => { if (getMoi()) return; e.preventDefault(); const cible = a.dataset.vit; demanderMoi(() => { location.hash = cible; }); });
   }
   /* =====================================================================

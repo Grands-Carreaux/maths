@@ -804,3 +804,7 @@ Espace professeur → onglet **Rituel** : choisissez 4e ou 3e et le nombre de qu
 
 - Accueil (élève identifié) : bouton **💡 Propose une amélioration**. L'élève choisit un type (idée, problème, trop dur ou trop facile, autre) et écrit jusqu'à 500 caractères. Prénom et classe sont envoyés avec le message ; 3 messages par jour et par élève au maximum.
 - Les messages vont dans un onglet **Idées** du tableur. Espace professeur → onglet **Idées** : regroupement par sujets récurrents (nouveautés, difficulté, explications, jeux, personnalisation, récompenses, problèmes techniques), filtres par type et par statut (nouveau, retenu, fait, écarté), et un bouton **Copier un résumé** (prénoms retirés) pour le transmettre. Seul l'administrateur change les statuts et supprime ; un collègue voit les messages de ses classes.
+
+## Accueil animé
+
+Sur l'accueil, les cartes **Expédition** et **Salle d'arcade** font défiler leurs images toutes les 3 secondes (carte des îles, deux boss du niveau, les portes ; les 4 jeux d'arcade). Le défilement s'arrête quand on touche ou survole la carte, et ne bouge pas avec le mode calme ou si l'appareil demande moins d'animations. Les points permettent de choisir une image ; toucher la carte ouvre l'Expédition ou l'arcade comme avant.
