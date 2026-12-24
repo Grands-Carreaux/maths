@@ -1539,7 +1539,7 @@ html.a11y-calme .pluie { display: none !important; }
 .vc-boss svg { height: 104px; width: auto; display: block; }
 .vc-bulle { position: absolute; left: 14px; top: 16px; max-width: 52%; z-index: 2; background: #fff; color: #073b4c; font: 800 15px/1.25 var(--f-head); padding: 8px 12px; border-radius: 14px 14px 14px 2px; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
 @keyframes vc-flotte { 50% { transform: translateY(-6px); } }
-.vc-chute { animation: vc-chute 3.2s linear infinite; } @keyframes vc-chute { from { transform: translateY(-30px); } to { transform: translateY(150px); } }
+.vc-chute { animation: vc-chute 3.2s linear infinite; } @keyframes vc-chute { from { transform: translateY(34px); } to { transform: translateY(100px); } }
 .vc-defile { animation: vc-defile 2.4s linear infinite; } @keyframes vc-defile { from { transform: translateX(0); } to { transform: translateX(-260px); } }
 .vc-saute { animation: vc-saute 1.6s ease-in-out infinite; } @keyframes vc-saute { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(70px,-34px); } }
 .vc-vole { animation: vc-vole 2.2s ease-in infinite; } @keyframes vc-vole { from { transform: translateX(0); } to { transform: translateX(150px); } }
@@ -1565,3 +1565,41 @@ html.a11y-calme .pluie { display: none !important; }
 .suite { margin-top: 10px; background: #f4f6ff; border: 1px solid #d3dbff; } .suite ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; } .suite li { margin: 2px 0; }
 .rdv .chip { min-width: 52px; } .rdv-h { display: inline-flex; gap: 8px; align-items: center; margin: 10px 8px 0 0; font-weight: 700; } .rdv-h input { font: inherit; padding: 6px 8px; border: 2px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); } .rdv-h2 { font: 800 17px var(--f-head); margin: 18px 0 4px; }
 @media (prefers-reduced-motion: reduce) { .cf-ico, .cf-rev, .sticker.neuf { animation: none !important; } }
+
+/* ---------- Accueil : habillage « jeu vidéo » des cartes Expédition et Arcade ---------- */
+.vit.vg { --cut: 18px; padding: 2px; min-height: 0; border-radius: 0; box-shadow: none; overflow: visible; background: linear-gradient(135deg, #ffc233, #ff6b35 50%, #ffc233); clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); transition: transform .15s; }
+.vit.vg:active { transform: scale(.985); }
+.vit.vit-arc.vg { background: linear-gradient(135deg, #00e5ff, #ff2bd6 60%, #00e5ff); }
+.vg-in { clip-path: inherit; overflow: hidden; display: flex; flex-direction: column; background: #070d24; color: #fff; height: 100%; position: relative; }
+.vit-arc .vg-in { background: #0a0420; }
+.vg .vc-fen { height: 170px; }
+.vg .vc-piste { transition: transform .45s cubic-bezier(.4,0,.2,1); will-change: transform; }
+.vg .vc-sl { background: linear-gradient(#0b1340, #2b1a66); }
+.vit-arc .vc-sl svg { filter: saturate(1.15); }
+.vg-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; background: linear-gradient(#000a, #0000); z-index: 3; pointer-events: none; }
+.vg-tag { padding: 3px 10px; background: #ffc233; color: #1a1200; transform: skewX(-12deg); font: 800 10px var(--f-body); letter-spacing: .14em; text-transform: uppercase; } .vg-tag > span { display: block; transform: skewX(12deg); }
+.vit-arc .vg-tag { background: #00e5ff; color: #02222b; }
+.vg-chip { background: #000a; border: 1px solid #fff5; padding: 2px 10px; border-radius: 99px; font: 800 12px var(--f-body); letter-spacing: .04em; text-transform: uppercase; }
+.vg-scan { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #00000026 2px 3px); }
+.vg .vc-leg { left: 12px; bottom: 12px; border-radius: 0; background: #ffc233; color: #1a1200; font: 900 12px var(--f-head); letter-spacing: .05em; transform: skewX(-8deg); padding: 5px 12px; }
+.vit-arc .vc-leg { background: #00e5ff; color: #02222b; }
+.vg .vc-pts { bottom: 14px; right: 10px; } .vg .vc-pts i { border-radius: 2px; transform: skewX(-20deg); } .vg .vc-pts i.on { background: #ffc233; border-radius: 2px; } .vit-arc .vc-pts i.on { background: #00e5ff; }
+.vg .vc-bulle { background: #fff; color: #1a1200; border-radius: 0; font-weight: 900; transform: skewX(-6deg); top: 40px; max-width: 50%; }
+.vg .vc-boss { animation: vc-flotte 3s ease-in-out infinite; filter: none; bottom: 40px; }
+.vc-hp { position: absolute; right: 12px; bottom: 12px; width: 120px; z-index: 3; font: 800 9px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: #fff; text-align: right; }
+.vc-hp i { display: block; height: 9px; margin-top: 3px; background: #3a0d18; border: 1px solid #fff9; transform: skewX(-20deg); } .vc-hp u { display: block; height: 100%; width: 70%; background: linear-gradient(90deg, #ff2d55, #ff7a45); animation: vc-hp 3s ease-in-out infinite; }
+@keyframes vc-hp { 50% { width: 40%; } }
+.vg .vc-bas { padding: 12px 16px 16px; gap: 8px; }
+.vg-sub { font: 800 11px var(--f-body); letter-spacing: .16em; text-transform: uppercase; color: #9fb3ff; } .vit-arc .vg-sub { color: #7df3ff; }
+.vg-ti { font: 900 26px/1 "Arial Black", var(--f-head); font-style: italic; text-transform: uppercase; max-width: none; }
+.vit-exp .vg-ti { background: linear-gradient(#fff, #ffc233); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #b34700); }
+.vit-arc .vg-ti { text-shadow: 2px 0 #00e5ff, -2px 0 #ff2bd6, 0 0 18px #ff2bd666; }
+.vg-hud { display: flex; gap: 6px; flex-wrap: wrap; }
+.vg-c { font: 800 12px var(--f-body); padding: 4px 11px; background: #ffffff14; border: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .vg-c b { color: #ffc233; } .vit-arc .vg-c b { color: #00e5ff; }
+.vg-btn { align-self: flex-start; margin-top: 2px; font: 900 17px "Arial Black", var(--f-head); font-style: italic; text-transform: uppercase; letter-spacing: .04em; padding: 10px 28px 10px 20px; color: #1a1200; background: #ffc233; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); animation: vg-lueur 1.8s ease-in-out infinite; }
+.vit-arc .vg-btn { background: #ff2bd6; color: #fff; }
+@keyframes vg-lueur { 50% { filter: brightness(1.22); } }
+.vit.vg .arc-jetons { position: static; }
+.inst-acc { text-align: center; margin: 14px 0 4px; } .inst-acc .stats-note { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .vg-btn, .vc-hp u, .vg .vc-boss { animation: none !important; } }
+html.a11y-calme .vg-btn, html.a11y-calme .vc-hp u { animation: none !important; }

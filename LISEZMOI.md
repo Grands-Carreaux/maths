@@ -817,3 +817,7 @@ Sur l'accueil, les cartes **Expédition** et **Salle d'arcade** font défiler le
 - **Installer le site** : le site peut s'installer comme une application (fichiers `manifest.webmanifest`, `sw.js` et icônes `icon-*.png` : à déposer avec les autres). Le bouton « Installer sur cet appareil » affiche la marche à suivre selon le téléphone.
 - **Tableau de bord du professeur** : nouvelle partie « Reviennent-ils ? » (retour le lendemain, dans la semaine, dans le mois, et fidélité d'une semaine à l'autre).
 - Le script Google (`Code.gs`) doit être redéployé : il garde les autocollants et la date du dernier coffre.
+
+## Habillage « jeu vidéo » de l'accueil
+
+Les cartes Expédition et Arcade ont un habillage de jeu (coins taillés, bordure lumineuse, interface avec puces d'infos, barre de vie des boss, titres en italique, boutons fléchés). Le défilement des images est plus rapide (0,45 s). Pour les 4e et les 3e, l'Expédition est placée sous le reste de l'accueil ; elle reste en haut pour les 6e et les 5e. Un bouton « Ajouter le site sur l'écran d'accueil » est ajouté en bas de l'accueil (et dans « Mon profil »).
