@@ -30,18 +30,21 @@
     pourcent: () => { const t = pick([10, 25, 50, 20, 75]), q = pick([20, 40, 60, 80, 120, 200]); return Qn(t + ' % de ' + q, t * q / 100, [q / t, t * q / 10, q - t * q / 100, t].filter((x) => x > 0)); },
     relMul: () => { const a = rnd(-9, 9) || 2, b = rnd(-9, 9) || -3; return Qn(P(a) + ' × ' + P(b), a * b, [-a * b, a + b, a * b + a, -(a + b)]); },
     puissance: () => { const b = pick([2, 3, 10]), e = b === 10 ? rnd(2, 5) : b === 2 ? rnd(2, 6) : rnd(2, 4); return Qn(b + (e === 2 ? '²' : e === 3 ? '³' : '^' + e), Math.pow(b, e), [b * e, Math.pow(b, e - 1), Math.pow(b, e + 1), b + e]); },
-    equation: () => { const a = rnd(2, 9), x = rnd(-6, 9), b = rnd(-9, 9); return { q: a + 'x ' + (b < 0 ? M + ' ' + -b : '+ ' + b) + ' = ' + nb(a * x + b) + '   x = ?', r: nb(x), f: proches(x, [x + 1, -x, x - 1, (a * x + b) / a, a * x]) }; },
+    equation: () => { const a = rnd(2, 9), x = rnd(-6, 9), b = rnd(-9, 9); return { q: a + 'x ' + (b < 0 ? M + ' ' + -b : '+ ' + b) + ' = ' + nb(a * x + b) + '\nx = ?', libre: true, r: nb(x), f: proches(x, [x + 1, -x, x - 1, (a * x + b) / a, a * x]) }; },
+    equationF: () => { const a = rnd(2, 5), x = rnd(-3, 8), b = rnd(-6, 8), c = a * x + b; return { q: a + 'x ' + (b < 0 ? M + ' ' + -b : '+ ' + b) + ' = ' + nb(c) + '\nx = ?', libre: true, r: nb(x), f: proches(x, [x + 1, x - 1, -x, x + 2]) }; },
     fracAdd: () => { const d = pick([3, 4, 5, 6, 7, 8]), a = rnd(1, d - 1), b = rnd(1, d - 1); return { q: a + '/' + d + ' + ' + b + '/' + d, r: fr(a + b, d), f: shuffle([fr(a + b, 2 * d), fr(a * b, d), fr(a + b + 1, d), (a + b) + '/' + (d + d)]).filter((x, i, L) => x !== fr(a + b, d) && L.indexOf(x) === i).slice(0, 3) }; },
     racine: () => { const a = rnd(2, 12); return Qn('√' + a * a, a, [a * a / 2, a + 1, a - 1, 2 * a]); },
-    image: () => { const a = rnd(2, 5), b = rnd(-6, 6), x = rnd(-4, 5); return Qn('f(x) = ' + a + 'x ' + (b < 0 ? M + ' ' + -b : '+ ' + b) + '   f(' + nb(x) + ') = ?', a * x + b, [a * x - b, a + x + b, a * (x + b), -(a * x + b)]); },
-    carre: () => { const a = rnd(-12, 15); return Qn(P(a) + '²', a * a, [2 * a, -a * a, a * a + 1, a + 2]); }
+    image: () => { const a = rnd(2, 5), b = rnd(-6, 6), x = rnd(-4, 5), r = a * x + b; return { q: 'f(x) = ' + a + 'x ' + (b < 0 ? M + ' ' + -b : '+ ' + b) + '\nf(' + nb(x) + ') = ?', libre: true, r: nb(r), f: proches(r, [a * x - b, a + x + b, a * (x + b), -r]) }; },
+    imageF: () => { const a = rnd(2, 4), b = rnd(-4, 5), x = rnd(-3, 4), r = a * x + b; return { q: 'f(x) = ' + a + 'x ' + (b < 0 ? M + ' ' + -b : '+ ' + b) + '\nf(' + nb(x) + ') = ?', libre: true, r: nb(r), f: proches(r, [a * x - b, r + 1, r - 1, -r, a + x + b]) }; },
+    carre: () => { const a = rnd(-10, 12); return Qn(P(a) + '²', a * a, [2 * a, -a * a, a * a + 1, a + 2]); }
   };
   const PAR_NIVEAU = {
     '6e': ['tables', 'tables', 'addition', 'soustraction', 'dix', 'complement', 'moitie', 'fracQte'],
     '5e': ['tables', 'addition', 'soustraction', 'relAdd', 'relAdd', 'priorites', 'pourcent', 'fracQte'],
-    '4e': ['tables', 'relAdd', 'relMul', 'relMul', 'puissance', 'priorites', 'pourcent', 'fracAdd', 'equation'],
-    '3e': ['relMul', 'carre', 'racine', 'puissance', 'equation', 'equation', 'pourcent', 'image', 'fracAdd']
+    '4e': ['tables', 'relAdd', 'relMul', 'relMul', 'puissance', 'priorites', 'pourcent', 'fracAdd', 'equationF'],
+    '3e': ['relAdd', 'relMul', 'relMul', 'carre', 'racine', 'puissance', 'pourcent', 'priorites', 'fracQte', 'fracAdd', 'equationF', 'imageF']
   };
+  const texteQ = (q) => (q.libre ? q.q : q.q + ' = ?');
   function question(niv) {
     for (let k = 0; k < 20; k++) { const q = GEN[pick(PAR_NIVEAU[niv] || PAR_NIVEAU['6e'])](); if (q.f.length === 3 && !q.f.includes(q.r)) return q; }
     return GEN.tables();
@@ -116,7 +119,7 @@
     const zp = E.querySelector('#zp'), pan = E.querySelector('#panier'), W = () => zp.clientWidth, H = () => zp.clientHeight;
     let px = W() / 2, dir = 0;
     const majHud = () => hud(E, '<span>' + '❤️'.repeat(vies) + '<span class="off">' + '🖤'.repeat(3 - vies) + '</span></span><span class="combo">' + (combo > 1 ? 'COMBO ×' + combo : '') + '</span><span class="sc">' + score + '</span>');
-    const nouvelle = () => { bulles.forEach((b) => b.el.remove()); bulles = []; Qc = question(ctx.niveau); E.querySelector('#calc').textContent = Qc.q + ' = ?';
+    const nouvelle = () => { bulles.forEach((b) => b.el.remove()); bulles = []; Qc = question(ctx.niveau); E.querySelector('#calc').textContent = texteQ(Qc);
       const vals = shuffle([Qc.r].concat(Qc.f)), cols = ['#4cc9f0', '#f72585', '#ffd60a', '#9d4edd'], w = W();
       vals.forEach((val, i) => { const el = document.createElement('div'); el.className = 'bulle'; el.style.setProperty('--c', cols[i]); el.textContent = val; zp.appendChild(el);
         bulles.push({ el, val, x: 34 + (w - 68) * (i + 0.5) / 4 + rnd(-12, 12), y: -40 - rnd(0, 140) - i * 30 }); }); };
@@ -156,7 +159,7 @@
     const piste = E.querySelector('#piste'), moi = E.querySelector('#moi'), fant = E.querySelector('#fant'), L = () => piste.clientWidth - 70;
     const majHud = () => hud(E, '<span>⏱ ' + nb(Math.floor((t + penal) * 10) / 10) + ' s</span><span class="combo">' + bons + ' / ' + N + '</span><span class="sc">' + (penal ? '+' + penal + ' s' : '') + '</span>');
     const cols = ['#4cc9f0', '#f72585', '#ffd60a', '#b5e48c'];
-    const nouvelle = () => { Qc = question(ctx.niveau); E.querySelector('#qc').textContent = Qc.q + ' = ?';
+    const nouvelle = () => { Qc = question(ctx.niveau); E.querySelector('#qc').textContent = texteQ(Qc);
       E.querySelector('#ch').innerHTML = shuffle([Qc.r].concat(Qc.f)).map((x, i) => '<button style="--c:' + cols[i] + '" data-v="' + x + '">' + x + '</button>').join(''); };
     E.querySelector('#ch').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || fini || bloque > 0) return;
       if (b.dataset.v === Qc.r) { bons++; son('ok', ctx); if (bons >= N) { fini = true; majHud(); moi.style.left = L() + 'px'; return setTimeout(() => finir(Math.round((t + penal) * 10) / 10), 400); } nouvelle(); }
@@ -172,7 +175,7 @@
     E.insertAdjacentHTML('beforeend', '<div class="calcul" id="calc"></div><div class="zone-tir" id="zt"></div>');
     const zt = E.querySelector('#zt'), W = () => zt.clientWidth, cols = ['#4cc9f0', '#f72585', '#ffd60a', '#b5e48c'];
     const majHud = () => hud(E, '<span>⏱ ' + Math.ceil(temps) + ' s</span><span class="combo">🎯 ' + (tirs ? Math.round(touches / tirs * 100) : 100) + ' %</span><span class="sc">' + score + '</span>');
-    const nouvelle = () => { cibles.forEach((c) => c.el.remove()); cibles = []; Qc = question(ctx.niveau); E.querySelector('#calc').textContent = Qc.q + ' = ?';
+    const nouvelle = () => { cibles.forEach((c) => c.el.remove()); cibles = []; Qc = question(ctx.niveau); E.querySelector('#calc').textContent = texteQ(Qc);
       shuffle([Qc.r].concat(Qc.f)).forEach((val, i) => { const el = document.createElement('button'); el.className = 'cible'; el.style.setProperty('--c', cols[i]); el.innerHTML = '<span>' + val + '</span>'; zt.appendChild(el);
         const c = { el, val, x: rnd(40, Math.max(60, W() - 40)), y: 40 + i * 76, vx: (Math.random() < 0.5 ? -1 : 1) * rnd(50, 90 + score / 3) }; cibles.push(c);
         el.onclick = () => { if (fini) return; tirs++; if (val === Qc.r) { touches++; score += 10; son('ok', ctx); el.classList.add('touche'); setTimeout(nouvelle, 180); } else { score = Math.max(0, score - 5); son('ko', ctx); el.classList.add('rate'); setTimeout(() => el.classList.remove('rate'), 300); } majHud(); }; }); };
@@ -189,7 +192,7 @@
     E.insertAdjacentHTML('beforeend', '<div class="calcul" id="calc"></div><div class="tour" id="tour"><div class="plateformes" id="pl"></div><div class="grimpeur" id="gr">🧗</div><div class="sol-tour"></div></div><div class="jauge"><i id="jauge"></i></div>');
     const pl = E.querySelector('#pl'), gr = E.querySelector('#gr'), jauge = E.querySelector('#jauge'), cols = ['#4cc9f0', '#f72585', '#ffd60a'];
     const majHud = () => hud(E, '<span>⬆️ Étage ' + etage + '</span><span class="combo"></span><span class="sc">⏱ ' + Math.ceil(reste) + ' s</span>');
-    const nouvelle = () => { Qc = question(ctx.niveau); E.querySelector('#calc').textContent = Qc.q + ' = ?';
+    const nouvelle = () => { Qc = question(ctx.niveau); E.querySelector('#calc').textContent = texteQ(Qc);
       const vals = shuffle([Qc.r].concat(Qc.f.slice(0, 2)));
       pl.innerHTML = vals.map((x, i) => '<button class="plateforme" style="--c:' + cols[i] + '" data-v="' + x + '">' + x + '</button>').join(''); reste = limite; };
     pl.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || fini) return;

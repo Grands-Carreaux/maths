@@ -839,3 +839,7 @@ La salle d'arcade a un titre néon à effet de décalage de couleurs, des cartes
 À l'ouverture de l'espace professeur, l'onglet **Activité** s'affiche en premier : le fil des dernières choses faites par les élèves, du plus récent au plus ancien (exercices, Expédition, dernière partie d'arcade, idées), avec le prénom, la classe et la date. On peut filtrer par catégorie ; les filtres Classe et Élève du haut s'appliquent. Dans l'onglet Arcade, une colonne « Dernière partie » est triable ; dans l'onglet Expédition, la colonne « Dernière » se trie par date.
 
 Le script Google (`Code.gs`) doit être redéployé : il retient maintenant le jeu et l'heure de la dernière partie d'arcade de chaque élève.
+
+## Arcade : questions plus simples et plus lisibles
+
+Les questions d'équations et de fonctions s'affichent sur deux lignes (par exemple « f(x) = 3x − 1 » puis « f(−4) = ? »). Pour les 4e et les 3e, les questions suivent plutôt les automatismes : relatifs, carrés, racines, puissances, pourcentages, priorités, fractions, avec seulement de temps en temps une équation ou une image par une fonction, en version facile.

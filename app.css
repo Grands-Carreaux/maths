@@ -1683,3 +1683,4 @@ html.a11y-calme .arc-go { animation: none; }
 .act-ic { flex: none; width: 24px; text-align: center; }
 .act-t { flex: 1; min-width: 0; font-size: 14px; } .act-t small { color: var(--muted); }
 .act-q { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.arc-ecran .calcul, .arc-ecran .qcourse .q { white-space: pre-line; line-height: 1.3; }
