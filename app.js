@@ -827,7 +827,7 @@
       '</header>' + (moi ? bandeauBB(niveau) : pourBB('3e') ? bandeauBB('3e') : '') + htmlJardinCarte(niveau) + vitrineJeux(niveau) +
       (moi ? '<section class="profil"><a href="#profil" class="av-lien" aria-label="Mon profil : avatar et album">' + avatar(getProfil(moi).xp, moi.prenom, getPrefs(moi)) + '</a>' +
         '<div class="profil-txt"><span>Bonjour</span><strong>' + esc(moi.prenom) + '</strong><span>' + esc(moi.classe) + '</span></div>' + htmlXP(getProfil(moi)) +
-        '<div class="profil-btns"><a class="btn btn-ghost" href="#profil">Mon profil</a><button class="btn btn-ghost" id="chg">Modifier</button><button class="btn btn-ghost" id="changer">Changer d’élève</button></div></section>' : '') +
+        '<div class="profil-btns"><a class="btn btn-ghost" href="#profil">Mon profil</a><button class="btn btn-ghost" id="chg">Modifier</button><button class="btn btn-ghost" id="changer">Changer d’élève</button></div></section><button class="btn btn-ghost idee-btn" id="idee-ouvrir">💡 Propose une amélioration</button>' : '') +
       '<div id="identzone"></div>' + '<div id="quotidien"></div>' +
       '<nav class="niveaux" aria-label="Niveau"><span class="niv-label">Ton niveau</span>' +
       NIVEAUX.map((n) => '<button class="niv" data-n="' + n + '" aria-pressed="' + (n === niveau) + '">' + n + '</button>').join('') +
@@ -836,6 +836,7 @@
 
     const iz = app.querySelector('#identzone');
     if (!moi) iz.appendChild(formIdent(vuePortail));
+    const idB = app.querySelector('#idee-ouvrir'); if (idB) idB.onclick = ouvrirIdee;
     const chgEl = app.querySelector('#changer');
     if (chgEl) chgEl.onclick = () => {
       // Confirmation dans la page : l'appareil oublie le prénom et la classe (les données de chaque élève restent rangées à son nom)
@@ -1056,6 +1057,76 @@
         '<h1>Rituel de début de cours · ' + RIT.niv + ' · ' + esc(jour) + '</h1><ol>' + RIT.qs.map((q) => '<li><div class="th">' + esc(q.th) + '</div>' + q.q + '</li>').join('') + '</ol>' +
         '<h2>Corrigé</h2><ol>' + RIT.qs.map((q) => '<li><div class="th">' + esc(q.th) + '</div><span class="rep">' + q.a + '</span></li>').join('') + '</ol>');
       w.document.close(); setTimeout(() => w.print(), 250); };
+  }
+  /* ---------- Boîte à idées : proposer une amélioration ---------- */
+  const IDEE_CATS = [['idee', '💡 Une idée'], ['bug', '🐞 Un problème'], ['difficulte', '⚖️ Trop dur ou trop facile'], ['autre', '💬 Autre']];
+  function ouvrirIdee() {
+    const moi = getMoi(); if (!moi) return demanderMoi(() => ouvrirIdee());
+    if (document.getElementById('idee-pop')) return;
+    const pop = document.createElement('div'); pop.id = 'idee-pop'; pop.className = 'idee-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', 'Proposer une amélioration');
+    let cat = 'idee';
+    pop.innerHTML = '<div class="idee-boite"><button class="iconbtn idee-x" aria-label="Fermer">✕</button><h2>Propose une amélioration</h2>' +
+      '<p class="idee-sous">Une idée, un problème, un exercice trop dur ? Écris-le ici : ton professeur le lira et le site pourra s’améliorer grâce à toi.</p>' +
+      '<div class="idee-cats">' + IDEE_CATS.map(([k, n]) => '<button type="button" class="chip" data-c="' + k + '" aria-pressed="' + (k === cat) + '">' + n + '</button>').join('') + '</div>' +
+      '<textarea id="idee-txt" maxlength="500" rows="5" placeholder="Écris ici…" aria-label="Ton message"></textarea><div class="idee-nb"><span id="idee-n">0</span> / 500</div>' +
+      '<p class="idee-rgpd">N’écris ni adresse, ni numéro de téléphone, ni insulte. Ton prénom et ta classe sont envoyés avec ton message.</p>' +
+      '<p class="idee-msg" id="idee-msg" role="status"></p><div class="btn-row"><button class="btn btn-primary" id="idee-ok">Envoyer</button><button class="btn btn-ghost" id="idee-non">Annuler</button></div></div>';
+    document.body.appendChild(pop);
+    const fermer = () => pop.remove(), t = pop.querySelector('#idee-txt'), msg = pop.querySelector('#idee-msg'), ok = pop.querySelector('#idee-ok');
+    t.focus();
+    pop.querySelector('.idee-x').onclick = fermer; pop.querySelector('#idee-non').onclick = fermer; pop.onclick = (e) => { if (e.target === pop) fermer(); };
+    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
+    pop.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { cat = b.dataset.c; pop.querySelectorAll('[data-c]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.c === cat))); });
+    t.oninput = () => { pop.querySelector('#idee-n').textContent = t.value.length; };
+    ok.onclick = async () => {
+      const txt = t.value.trim(); if (txt.length < 5) { msg.textContent = 'Écris au moins une phrase.'; return; }
+      if (!C.urlScript) { msg.textContent = 'Mode démonstration : le message n’est pas envoyé.'; return; }
+      ok.disabled = true; msg.textContent = 'Envoi…';
+      try {
+        const j = await (await fetch(C.urlScript, { method: 'POST', body: JSON.stringify({ action: 'idee', id: uid(), prenom: moi.prenom, classe: moi.classe, cat, texte: txt }) })).json();
+        if (j.ok) { pop.querySelector('.idee-boite').innerHTML = '<h2>Merci ! 🙏</h2><p class="idee-sous">Ton message est envoyé. Ton professeur le lira.</p><div class="btn-row"><button class="btn btn-primary" id="idee-fin">Fermer</button></div>'; pop.querySelector('#idee-fin').onclick = fermer; }
+        else { msg.textContent = j.erreur === 'limite' ? 'Tu as déjà envoyé 3 messages aujourd’hui. Reviens demain !' : 'Le message n’a pas pu être envoyé. Réessaie.'; ok.disabled = false; }
+      } catch (e) { msg.textContent = 'Impossible d’envoyer pour le moment. Vérifie ta connexion et réessaie : ton texte est gardé.'; ok.disabled = false; }
+    };
+  }
+  /* Espace professeur : lire les idées, les regrouper par sujet, en tirer un résumé */
+  let IDEES = null, IDEE_F = { cat: '', statut: '' };
+  const IDEE_SUJETS = [
+    ['Nouveaux exercices ou chapitres', /ajout|nouveau|nouvelle|plus de|d['’]autres|encore des|il manque|manque/i],
+    ['Difficulté des exercices', /difficile|dur\b|trop facile|compliqu|trop long|facile/i],
+    ['Explications et aide', /explication|cours|comprend|indice|aide|corrig|solution/i],
+    ['Jeux et défis', /jeu|jouer|arcade|d[ée]fi|mini-jeu|classement|duel/i],
+    ['Personnalisation et décor', /avatar|couleur|musique|son\b|design|skin|personnalis|th[èe]me sombre|mode sombre|plante|jardin/i],
+    ['Récompenses', /\bxp\b|\bpoints?\b|r[ée]compense|badge|troph[ée]e|cadeau/i],
+    ['Problème technique', /bug|marche pas|fonctionne pas|plante\b|bloqu|lent|appli|t[ée]l[ée]phone|tablette|erreur|affich/i]
+  ];
+  function ideesResume(L) {
+    const n = {}, ex = {}; IDEE_SUJETS.forEach(([nom]) => { n[nom] = 0; ex[nom] = []; });
+    L.forEach((x) => IDEE_SUJETS.forEach(([nom, re]) => { if (re.test(x.texte)) { n[nom]++; if (ex[nom].length < 2) ex[nom].push(x.texte); } }));
+    return IDEE_SUJETS.map(([nom]) => ({ nom, n: n[nom], ex: ex[nom] })).filter((s) => s.n).sort((a, b) => b.n - a.n);
+  }
+  function tableauIdees() {
+    if (IDEES === null) return '<section class="card panel"><h2>Idées des élèves</h2><p class="jeu-note">Chargement…</p></section>';
+    const L = IDEES.filter((x) => (!IDEE_F.cat || x.cat === IDEE_F.cat) && (!IDEE_F.statut || x.statut === IDEE_F.statut)), S = ideesResume(IDEES);
+    const dt = (d) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const cats = [...new Set(IDEES.map((x) => x.cat))], chip = (k, v, nom) => '<button class="chip" data-idf="' + k + '" data-v="' + esc(v) + '" aria-pressed="' + (IDEE_F[k] === v) + '">' + esc(nom) + '</button>';
+    return '<section class="card panel"><h2>Idées des élèves <span class="progress">' + IDEES.length + ' message' + (IDEES.length > 1 ? 's' : '') + '</span></h2>' +
+      (IDEES.length ? '<div class="idee-sujets">' + (S.length ? S.map((s) => '<div class="idee-sujet"><b>' + esc(s.nom) + '</b> <span class="idee-n">' + s.n + '</span><small>' + s.ex.map((e) => '« ' + esc(e.length > 90 ? e.slice(0, 88) + '…' : e) + ' »').join('<br>') + '</small></div>').join('') : '<p class="jeu-note">Pas encore de sujet récurrent.</p>') + '</div>' +
+        '<div class="rit-actions"><button class="btn" id="idee-copier">Copier un résumé à me transmettre</button></div>' +
+        '<div class="rit-reglages"><span>Type</span>' + chip('cat', '', 'Tous') + cats.map((c) => chip('cat', c, c)).join('') + '<span>Statut</span>' + chip('statut', '', 'Tous') + [['nouveau', 'Nouveaux'], ['retenu', 'Retenus'], ['fait', 'Faits'], ['refuse', 'Écartés']].map(([k, n]) => chip('statut', k, n)).join('') + '</div>' +
+        '<ul class="idee-liste">' + L.map((x) => '<li class="idee-l ' + esc(x.statut) + '"><div class="idee-t">' + esc(x.texte) + '</div><div class="idee-m"><span>' + dt(x.date) + ' · ' + esc(x.prenom) + ' (' + esc(x.classe) + ') · ' + esc(x.cat) + '</span>' +
+          (profRole.admin ? '<span class="idee-act"><select data-ids="' + esc(x.id) + '" aria-label="Statut">' + [['nouveau', 'Nouveau'], ['retenu', 'Retenu'], ['fait', 'Fait'], ['refuse', 'Écarté']].map(([k, n]) => '<option value="' + k + '"' + (x.statut === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select><button class="rit-autre" data-idd="' + esc(x.id) + '" title="Supprimer" aria-label="Supprimer">🗑</button></span>' : '') + '</div></li>').join('') + '</ul>'
+        : '<p class="jeu-note">Aucun message pour le moment. Les élèves peuvent écrire depuis le bouton « Propose une amélioration » de l’accueil.</p>') + '</section>';
+  }
+  function brancherIdees(el, redessiner) {
+    el.querySelectorAll('[data-idf]').forEach((b) => b.onclick = () => { IDEE_F[b.dataset.idf] = b.dataset.v; redessiner(); });
+    const envoyerAdmin = async (corps) => { let cle = ''; try { cle = sessionStorage.getItem('gc:cle') || ''; } catch (e) { /* */ }
+      try { await fetch(C.urlScript, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'ideeAdmin', cle }, corps)) }); } catch (e) { /* */ } };
+    el.querySelectorAll('[data-ids]').forEach((s) => s.onchange = () => { const x = IDEES.find((i) => i.id === s.dataset.ids); if (x) { x.statut = s.value; envoyerAdmin({ op: 'statut', id: x.id, statut: s.value }); redessiner(); } });
+    el.querySelectorAll('[data-idd]').forEach((b) => b.onclick = () => { if (!confirm('Supprimer ce message ?')) return; const id = b.dataset.idd; IDEES = IDEES.filter((i) => i.id !== id); envoyerAdmin({ op: 'del', id }); redessiner(); });
+    const cp = el.querySelector('#idee-copier'); if (cp) cp.onclick = async () => {
+      const S = ideesResume(IDEES), txt = 'Idées des élèves (' + IDEES.length + ' messages, prénoms retirés)\n\nSujets récurrents :\n' + S.map((s) => '- ' + s.nom + ' : ' + s.n).join('\n') + '\n\nMessages :\n' + IDEES.slice(0, 150).map((x) => '- [' + x.classe + ' · ' + x.cat + '] ' + x.texte).join('\n');
+      try { await navigator.clipboard.writeText(txt); cp.textContent = 'Copié ! Collez-le dans la conversation.'; } catch (e) { window.prompt('Copiez ce texte (Ctrl+C) :', txt); } };
   }
   function tableauDevoirs() {
     const cl = classesPermises(), now = jourISO();
@@ -2280,7 +2351,7 @@
         { id: 'duree', titre: 'Durée', v: (l) => l.duree, h: (l) => fmtDuree(l.duree), num: true }
       ]
     };
-    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + '<button class="chip" data-o="devoirs" aria-pressed="' + (o === 'devoirs') + '">À faire</button><button class="chip" data-o="rituel" aria-pressed="' + (o === 'rituel') + '">Rituel</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
+    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + '<button class="chip" data-o="devoirs" aria-pressed="' + (o === 'devoirs') + '">À faire</button><button class="chip" data-o="rituel" aria-pressed="' + (o === 'rituel') + '">Rituel</button><button class="chip" data-o="idees" aria-pressed="' + (o === 'idees') + '">Idées</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
     const kpis = '<div class="kpis"><div class="card kpi"><b>' + eleves.size + '</b><span>élèves actifs</span></div><div class="card kpi"><b>' + L.length + '</b><span>séries terminées</span></div><div class="card kpi"><b>' + moy + ' %</b><span>réussite moyenne</span></div></div>';
     if (o === 'bord' && profRole.admin) {
       el.innerHTML = onglets + tableauDeBord();
@@ -2304,6 +2375,13 @@
       el.innerHTML = onglets + tableauExpedition();
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
+      return;
+    }
+    if (o === 'idees') {
+      const dessiner = () => { el.innerHTML = onglets + tableauIdees(); el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); }); brancherIdees(el, dessiner); };
+      dessiner();
+      if (IDEES === null) { let cle = ''; try { cle = sessionStorage.getItem('gc:cle') || ''; } catch (e) { /* */ }
+        fetch(C.urlScript + '?action=idees&cle=' + encodeURIComponent(cle)).then((r) => r.json()).then((j) => { IDEES = j.ok ? j.idees : []; if (F.onglet === 'idees') dessiner(); }).catch(() => { IDEES = []; if (F.onglet === 'idees') dessiner(); }); }
       return;
     }
     if (o === 'rituel') {

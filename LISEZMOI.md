@@ -799,3 +799,8 @@ Espace professeur → onglet **Rituel** : choisissez 4e ou 3e et le nombre de qu
 - Touche une partie : la liste de ses exercices avec un bouton **Lancer** qui démarre la série au bon niveau. Un bandeau conseille la prochaine pousse.
 - Sans série réussie pendant 14 jours, la partie se fane (💧) ; une série réussie l'arrose. À la fin d'une série réussie, un message dit « Très bien, ça arrose ta plante ! » ou signale la pousse.
 - Le jardin suit l'élève d'un appareil à l'autre (script Google à jour).
+
+## Boîte à idées
+
+- Accueil (élève identifié) : bouton **💡 Propose une amélioration**. L'élève choisit un type (idée, problème, trop dur ou trop facile, autre) et écrit jusqu'à 500 caractères. Prénom et classe sont envoyés avec le message ; 3 messages par jour et par élève au maximum.
+- Les messages vont dans un onglet **Idées** du tableur. Espace professeur → onglet **Idées** : regroupement par sujets récurrents (nouveautés, difficulté, explications, jeux, personnalisation, récompenses, problèmes techniques), filtres par type et par statut (nouveau, retenu, fait, écarté), et un bouton **Copier un résumé** (prénoms retirés) pour le transmettre. Seul l'administrateur change les statuts et supprime ; un collègue voit les messages de ses classes.
