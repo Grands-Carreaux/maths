@@ -808,3 +808,12 @@ Espace professeur → onglet **Rituel** : choisissez 4e ou 3e et le nombre de qu
 ## Accueil animé
 
 Sur l'accueil, les cartes **Expédition** et **Salle d'arcade** font défiler leurs images toutes les 3 secondes (carte des îles, deux boss du niveau, les portes ; les 4 jeux d'arcade). Le défilement s'arrête quand on touche ou survole la carte, et ne bouge pas avec le mode calme ou si l'appareil demande moins d'animations. Les points permettent de choisir une image ; toucher la carte ouvre l'Expédition ou l'arcade comme avant.
+
+## Revenir sur le site
+
+- **Coffre du jour** : après sa première série de la journée, l'élève ouvre un coffre qui contient un autocollant (24 à collectionner, dessinés en SVG : communs, rares, épiques). Le coffre devient argent après 3 jours de suite, or après 7 : plus de chances de rares et d'épiques. La collection est dans « Mon profil » et suit l'élève d'un appareil à l'autre.
+- **« La suite »** : à la fin de chaque série, une ou deux lignes annoncent la prochaine bonne raison de revenir (coffre de demain, séries de la semaine, rendez-vous maths).
+- **Mon rendez-vous maths** (dans « Mon profil ») : l'élève choisit la fréquence (tous les jours, tous les 2 ou 3 jours, toutes les semaines, toutes les 2 semaines), le jour pour les rappels hebdomadaires et l'heure ; le site crée un fichier d'agenda (.ics). Le fichier est fabriqué sur l'appareil, rien n'est envoyé.
+- **Installer le site** : le site peut s'installer comme une application (fichiers `manifest.webmanifest`, `sw.js` et icônes `icon-*.png` : à déposer avec les autres). Le bouton « Installer sur cet appareil » affiche la marche à suivre selon le téléphone.
+- **Tableau de bord du professeur** : nouvelle partie « Reviennent-ils ? » (retour le lendemain, dans la semaine, dans le mois, et fidélité d'une semaine à l'autre).
+- Le script Google (`Code.gs`) doit être redéployé : il garde les autocollants et la date du dernier coffre.

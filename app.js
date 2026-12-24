@@ -145,6 +145,8 @@
     const ck = cleMoi(m);
     if (srv.tb) { const loc = store.get('tb:' + ck, {}), sale = store.get('tbSale:' + ck, {}); Object.keys(srv.tb).forEach((k) => { if (!sale[k]) loc[k] = srv.tb[k]; }); store.set('tb:' + ck, loc); }
     if (srv.jd) { const loc = store.get('jd:' + ck, {}); Object.keys(srv.jd).forEach((k) => { const d = srv.jd[k] && srv.jd[k].d; if (d && (!loc[k] || loc[k].d < d)) loc[k] = { d }; }); store.set('jd:' + ck, loc); }
+    if (Array.isArray(srv.st)) { const loc = store.get('st:' + ck, []); srv.st.forEach((x) => { if (!loc.includes(x)) loc.push(x); }); store.set('st:' + ck, loc); }
+    if (srv.cf && srv.cf > store.get('cf:' + ck, '')) store.set('cf:' + ck, srv.cf);
     if (srv.dv) { const loc = store.get('dv:' + ck, {}); Object.keys(srv.dv).forEach((id) => { const v = srv.dv[id]; if (!loc[id] || v[0] / v[1] > loc[id][0] / loc[id][1]) loc[id] = v; }); store.set('dv:' + ck, loc); }
     if (srv.jt) { store.set('jtSrv:' + ck, srv.jt); if (srv.jt.der !== jourISO()) setTimeout(jetonConnexion, 0); }
     if (srv.qj && srv.qj.der) { const loc = store.get('serieJ:' + ck, null); if (!loc || !loc.der || srv.qj.der >= loc.der) store.set('serieJ:' + ck, Object.assign({ n: 0, der: '', jours: [], record: 0 }, srv.qj, { record: Math.max(srv.qj.record || 0, (loc && loc.record) || 0) })); }
@@ -852,6 +854,132 @@
     if (vu && vu.some((s, i) => s !== stades[i])) { dessiner(true); setTimeout(() => { if (document.querySelector('.page-jardin')) dessiner(false); }, 600); } else dessiner(false);
     store.set('jdVu:' + ck, stades);
   }
+  /* =====================================================================
+     REVENIR SUR LE SITE : coffre du jour (autocollants), prochaine étape annoncée en fin de série,
+     rendez-vous maths (rappel d'agenda .ics) et installation du site sur l'écran d'accueil.
+     ===================================================================== */
+  const AUTOCOLLANTS = [
+    { id: 's1', ic: '🔢', nom: 'Le Compteur', r: 0 }, { id: 's2', ic: '➕', nom: 'Plus Plus', r: 0 }, { id: 's3', ic: '➖', nom: 'Moins Moins', r: 0 }, { id: 's4', ic: '✖️', nom: 'Le Multiplicateur', r: 0 },
+    { id: 's5', ic: '➗', nom: 'Le Partageur', r: 0 }, { id: 's6', ic: '📐', nom: 'L’Équerre', r: 0 }, { id: 's7', ic: '📏', nom: 'La Règle', r: 0 }, { id: 's8', ic: '🧮', nom: 'Le Boulier', r: 0 },
+    { id: 's9', ic: '🔺', nom: 'Le Triangle', r: 0 }, { id: 's10', ic: '⭕', nom: 'Le Cercle', r: 0 }, { id: 's11', ic: '🟦', nom: 'Le Carreau', r: 0 }, { id: 's12', ic: '🧩', nom: 'Le Puzzle', r: 0 },
+    { id: 's13', ic: '🦊', nom: 'Renard Rusé', r: 1 }, { id: 's14', ic: '🚀', nom: 'Fusée Fractions', r: 1 }, { id: 's15', ic: '🌋', nom: 'Volcan Vitesse', r: 1 }, { id: 's16', ic: '🧠', nom: 'Super Cerveau', r: 1 },
+    { id: 's17', ic: '⚡', nom: 'Éclair de Calcul', r: 1 }, { id: 's18', ic: '🎯', nom: 'Pile au But', r: 1 }, { id: 's19', ic: '🦉', nom: 'Chouette Hypoténuse', r: 1 }, { id: 's20', ic: '🐙', nom: 'Pieuvre Tentacule', r: 1 },
+    { id: 's21', ic: '🐉', nom: 'Dragon Pythagore', r: 2 }, { id: 's22', ic: '👑', nom: 'Couronne du Calcul', r: 2 }, { id: 's23', ic: '🌟', nom: 'Étoile Filante', r: 2 }, { id: 's24', ic: '💎', nom: 'Diamant Premier', r: 2 }
+  ];
+  const STICKER_SVG = {
+    s1: '<rect x="8" y="9" width="32" height="30" rx="6" fill="#4cc9f0"/><rect x="12" y="13" width="24" height="11" rx="3" fill="#e8fbff"/><text x="24" y="22" font-size="9" font-weight="900" text-anchor="middle" fill="#22223b" stroke="none">123</text><g fill="#fff"><circle cx="16" cy="31" r="2.6"/><circle cx="24" cy="31" r="2.6"/><circle cx="32" cy="31" r="2.6"/></g>',
+    s2: '<circle cx="24" cy="24" r="18" fill="#06d6a0"/><path d="M24 13v22M13 24h22" stroke="#fff" stroke-width="6"/>',
+    s3: '<circle cx="24" cy="24" r="18" fill="#ef476f"/><path d="M13 24h22" stroke="#fff" stroke-width="6"/>',
+    s4: '<circle cx="24" cy="24" r="18" fill="#ffd166"/><path d="M16 16l16 16M32 16L16 32" stroke="#22223b" stroke-width="5"/>',
+    s5: '<circle cx="24" cy="24" r="18" fill="#8338ec"/><path d="M14 24h20" stroke="#fff" stroke-width="4"/><g fill="#fff" stroke="none"><circle cx="24" cy="15" r="3.4"/><circle cx="24" cy="33" r="3.4"/></g>',
+    s6: '<path d="M9 39V9l30 30z" fill="#ffd166"/><path d="M15 32V22l10 10z" fill="#fff8e1"/><path d="M9 31h6v8" fill="none" stroke-width="1.5"/>',
+    s7: '<g transform="rotate(-30 24 24)"><rect x="3" y="16" width="42" height="16" rx="3" fill="#f4a261"/><path d="M10 16v7M16 16v5M22 16v7M28 16v5M34 16v7M40 16v5" stroke-width="1.8"/></g>',
+    s8: '<rect x="7" y="9" width="34" height="30" rx="4" fill="#fff3e0" stroke="#8d5524" stroke-width="3"/><path d="M8 18h32M8 24h32M8 30h32" stroke-width="1.5"/><g stroke-width="1.2"><circle cx="15" cy="18" r="3" fill="#ef476f"/><circle cx="21" cy="18" r="3" fill="#ef476f"/><circle cx="30" cy="24" r="3" fill="#4cc9f0"/><circle cx="24" cy="24" r="3" fill="#4cc9f0"/><circle cx="14" cy="30" r="3" fill="#ffd166"/><circle cx="34" cy="30" r="3" fill="#ffd166"/></g>',
+    s9: '<path d="M24 7L42 39H6z" fill="#f72585"/><g fill="#fff" stroke="none"><circle cx="19" cy="28" r="3"/><circle cx="29" cy="28" r="3"/></g><g fill="#22223b" stroke="none"><circle cx="19.5" cy="28.5" r="1.4"/><circle cx="29.5" cy="28.5" r="1.4"/></g><path d="M20 34q4 3 8 0" fill="none" stroke="#fff"/>',
+    s10: '<circle cx="24" cy="24" r="17" fill="#4cc9f0"/><circle cx="24" cy="24" r="8" fill="#fffaf3"/><path d="M24 24l12-9" stroke-width="2"/><circle cx="24" cy="24" r="2" fill="#22223b"/>',
+    s11: '<rect x="7" y="7" width="34" height="34" rx="3" fill="#f3f6ff"/><path d="M18 7v34M30 7v34M7 18h34M7 30h34" stroke="#5c7cfa" stroke-width="1.5"/><path d="M13 7v34" stroke="#ef476f" stroke-width="1.8"/><rect x="18" y="18" width="12" height="12" fill="#5c7cfa" stroke="none" opacity=".85"/>',
+    s12: '<rect x="6" y="13" width="22" height="22" rx="3" fill="#06d6a0"/><circle cx="28" cy="24" r="5" fill="#06d6a0" stroke="none"/><path d="M28 19a5 5 0 010 10" fill="none"/><rect x="29" y="13" width="13" height="22" rx="3" fill="#ffd166"/><circle cx="29" cy="24" r="5" fill="#fffaf3" stroke="none"/><path d="M29 19a5 5 0 000 10" fill="none"/><circle cx="17" cy="24" r="2" fill="#fff" stroke="none"/>',
+    s13: '<path d="M6 8l10 8h16l10-8v20L24 42 6 28z" fill="#f4722b"/><path d="M13 28l11 14 11-14-11 4z" fill="#fff"/><g fill="#22223b" stroke="none"><circle cx="17" cy="23" r="2.2"/><circle cx="31" cy="23" r="2.2"/><circle cx="24" cy="39" r="2.4"/></g>',
+    s14: '<path d="M24 4c8 7 9 21 6 31H18C15 25 16 11 24 4z" fill="#e9ecef"/><circle cx="24" cy="19" r="4.5" fill="#4cc9f0"/><path d="M18 29l-8 9 8-2zM30 29l8 9-8-2z" fill="#ef476f"/><path d="M20 36q4 11 8 0z" fill="#ffd166"/>',
+    s15: '<path d="M5 41l12-24h14l12 24z" fill="#8d5524"/><path d="M17 17l3 6 4-4 4 4 3-6z" fill="#ef476f"/><g fill="#ffd166" stroke="none"><circle cx="19" cy="9" r="2"/><circle cx="29" cy="7" r="2.4"/><circle cx="24" cy="12" r="1.6"/></g><path d="M22 30q2 3 4 0" fill="none" stroke="#ffd166"/>',
+    s16: '<circle cx="18" cy="26" r="11" fill="#ff8fab"/><circle cx="30" cy="26" r="11" fill="#ff8fab"/><path d="M24 15v22M14 22q4 2 6-2M34 22q-4 2-6-2M14 31q4-2 6 2M34 31q-4-2-6 2" fill="none" stroke-width="1.6"/><path d="M24 3l2 4 4 .5-3 3 .8 4L24 12l-3.8 2.500.8-4-3-3 4-.5z" fill="#ffd60a" stroke-width="1.5"/>',
+    s17: '<path d="M28 4L11 27h11l-4 17 19-26H26z" fill="#ffd60a"/>',
+    s18: '<circle cx="21" cy="27" r="16" fill="#ef476f"/><circle cx="21" cy="27" r="11" fill="#fff"/><circle cx="21" cy="27" r="6" fill="#ef476f"/><circle cx="21" cy="27" r="2" fill="#fff" stroke="none"/><path d="M21 27L41 7" stroke-width="2.5"/><path d="M41 7l-1 7M41 7l-7 1M37 11l-1 6M37 11l-6 1" stroke="#4cc9f0" stroke-width="2"/>',
+    s19: '<path d="M10 6l8 6h12l8-6v26c0 7-7 12-14 12S10 39 10 32z" fill="#a1887f"/><ellipse cx="24" cy="34" rx="8" ry="7" fill="#efebe9" stroke="none"/><g fill="#fff"><circle cx="18" cy="20" r="6"/><circle cx="30" cy="20" r="6"/></g><g fill="#22223b" stroke="none"><circle cx="18.500" cy="20.500" r="2.600"/><circle cx="29.500" cy="20.500" r="2.600"/></g><path d="M21.500 25h5L24 30z" fill="#ffd166" stroke-width="1.5"/>',
+    s20: '<path d="M10 28c-3 8-5 10-5 13 3 0 5-3 7-6M17 31c-1 6-2 9-2 11 3 0 4-3 5-7M31 31c1 6 2 9 2 11-3 0-4-3-5-7M38 28c3 8 5 10 5 13-3 0-5-3-7-6" fill="#b388ff"/><path d="M10 26a14 14 0 0128 0c0 7-5 9-14 9s-14-2-14-9z" fill="#8338ec"/><g fill="#fff"><circle cx="18" cy="24" r="4"/><circle cx="30" cy="24" r="4"/></g><g fill="#22223b" stroke="none"><circle cx="18.500" cy="24.500" r="1.800"/><circle cx="29.500" cy="24.500" r="1.800"/></g>',
+    s21: '<path d="M14 14l3-8 5 7M26 12l4-7 3 9" fill="#ffd166" stroke-width="1.8"/><circle cx="21" cy="27" r="14" fill="#06d6a0"/><ellipse cx="35" cy="30" rx="9" ry="7" fill="#06d6a0"/><circle cx="19" cy="23" r="3.400" fill="#fff"/><circle cx="19.600" cy="23.400" r="1.600" fill="#22223b" stroke="none"/><g fill="#22223b" stroke="none"><circle cx="37" cy="27" r="1.200"/><circle cx="40" cy="30" r="1.200"/></g><path d="M30 35q4 2 8 0" fill="none" stroke-width="1.5"/><path d="M42 20q3-4 2-8 4 3 2 8" fill="#ef476f" stroke-width="1.5"/>',
+    s22: '<path d="M7 36L5 13l11 9 8-13 8 13 11-9-2 23z" fill="#ffd60a"/><rect x="7" y="36" width="34" height="6" rx="2" fill="#e0a800"/><g stroke-width="1.5"><circle cx="24" cy="27" r="3.200" fill="#ef476f"/><circle cx="14" cy="30" r="2.200" fill="#4cc9f0"/><circle cx="34" cy="30" r="2.200" fill="#06d6a0"/></g>',
+    s23: '<path d="M24 3l6 13 14 1.500-10.500 9.500 3 14L24 33.500 11.500 41l3-14L4 17.500 18 16z" fill="#ffd60a"/><g fill="#22223b" stroke="none"><circle cx="19.500" cy="22" r="1.800"/><circle cx="28.500" cy="22" r="1.800"/></g><path d="M20 27q4 3 8 0" fill="none" stroke-width="1.6"/>',
+    s24: '<path d="M13 7h22l10 13-21 23L3 20z" fill="#4cc9f0"/><path d="M3 20h42M17 7l-4 13 11 23M31 7l4 13-11 23M13 20L24 7l11 13" fill="none" stroke-width="1.4"/><path d="M12 13l2-2" stroke="#fff" stroke-width="2"/>'
+  };
+  const svgSt = (id) => '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#22223b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' + (STICKER_SVG[id] || '') + '</g></svg>';
+  const RARETE = ['Commun', 'Rare', 'Épique'], COFFRES = ['bronze', 'argent', 'or'], PROBA_COFFRE = [[75, 22, 3], [55, 35, 10], [35, 45, 20]];
+  const getSt = () => { const m = getMoi(); return m ? store.get('st:' + cleMoi(m), []) : []; };
+  const coffreDispo = () => { const m = getMoi(); return !!m && store.get('cf:' + cleMoi(m), '') !== jourISO(); };
+  const tierCoffre = (jours) => (jours >= 7 ? 2 : jours >= 3 ? 1 : 0);
+  function ouvrirCoffre() {
+    const m = getMoi(); if (!m || !coffreDispo()) return null; const ck = cleMoi(m), st = getSt(), tier = tierCoffre(getProfil(m).jours || 1);
+    let roll = Math.random() * 100, r = 0; const pr = PROBA_COFFRE[tier]; if (roll < pr[0]) r = 0; else if (roll < pr[0] + pr[1]) r = 1; else r = 2;
+    const reste = (rr) => AUTOCOLLANTS.filter((a) => a.r === rr && !st.includes(a.id));
+    let cand = reste(r); for (const alt of [0, 1, 2, 1, 0]) { if (cand.length) break; cand = reste(alt); }
+    store.set('cf:' + ck, jourISO()); if (!cand.length) { envoyerEtat({ cf: jourISO() }); return { tier, rien: true }; }
+    const a = cand[Math.floor(Math.random() * cand.length)]; st.push(a.id); store.set('st:' + ck, st); envoyerEtat({ st: [a.id], cf: jourISO() });
+    return { tier, a, total: st.length };
+  }
+  const collectionComplete = () => getSt().length >= AUTOCOLLANTS.length;
+  function htmlCoffre() {
+    if (!getMoi() || !coffreDispo() || collectionComplete()) return '';
+    const t = tierCoffre(getProfil(getMoi()).jours || 1);
+    return '<div class="card coffre ' + COFFRES[t] + '" id="cf-zone"><button class="cf-btn" id="cf-ouvrir" aria-label="Ouvrir mon coffre du jour"><span class="cf-ico" aria-hidden="true">🎁</span><span class="cf-txt"><b>Ton coffre du jour est prêt !</b><small>Coffre ' + COFFRES[t] + (t < 2 ? ' · plus rare à ' + (t === 0 ? '3' : '7') + ' jours de suite' : ' · le plus rare') + '</small></span><span class="cf-go">Ouvrir</span></button></div>';
+  }
+  const htmlAutocollant = (a, nouveau) => '<span class="sticker r' + a.r + (nouveau ? ' neuf' : '') + '" title="' + esc(a.nom) + '"><span class="s-ic">' + svgSt(a.id) + '</span><span class="s-nom">' + esc(a.nom) + '</span><span class="s-r">' + RARETE[a.r] + '</span></span>';
+  // dernière ligne de la série : la prochaine bonne raison de revenir
+  function htmlSuite(ok) {
+    const m = getMoi(); if (!m) return ''; const ck = cleMoi(m), p = getProfil(m), jours = p.jours || 1, L = [];
+    const nb = store.get('nbSeries:' + ck, 0) + 1; store.set('nbSeries:' + ck, nb);
+    if (!coffreDispo() && !collectionComplete()) L.push('🎁 Coffre du jour ouvert. Reviens demain pour le suivant' + (jours < 3 ? ' : à 3 jours de suite, il devient <b>argent</b> (plus de chances de rares).' : jours < 7 ? ' : à 7 jours de suite, il devient <b>or</b> (plus de chances d’épiques), encore ' + (7 - jours) + ' jour' + (7 - jours > 1 ? 's' : '') + '.' : ' : ta flamme de ' + jours + ' jours te garde le coffre <b>or</b> !'));
+    const sem = p.sem && p.sem.k === lundiDe() ? p.sem.n : 0;
+    if (sem < SERIES_SEMAINE) L.push('📅 ' + sem + '/' + SERIES_SEMAINE + ' séries cette semaine : encore ' + (SERIES_SEMAINE - sem) + ' pour valider ta semaine.');
+    if (!store.get('rdv:' + ck, null) && nb >= 2) L.push('⏰ <a href="#profil">Programme ton rendez-vous maths</a> : un rappel dans ton agenda, à l’heure qui te convient.');
+    return L.length ? '<div class="card suite"><b>La suite</b><ul>' + L.slice(0, 2).map((x) => '<li>' + x + '</li>').join('') + '</ul></div>' : '';
+  }
+  const htmlFinSerie = (ok) => (getMoi() ? (ok ? htmlCoffre() : '') + htmlSuite(ok) : '');
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#cf-ouvrir'); if (!b) return; const z = document.getElementById('cf-zone'); if (!z) return;
+    z.classList.add('secoue'); b.disabled = true;
+    setTimeout(() => { const r = ouvrirCoffre(); if (!r) { z.remove(); return; }
+      z.classList.remove('secoue'); z.classList.add('ouvert');
+      z.innerHTML = r.rien ? '<p class="cf-fin">🎉 Tu as déjà tous les autocollants !</p>' : '<div class="cf-rev"><span class="cf-eyebrow">Tu as gagné un autocollant ' + RARETE[r.a.r].toLowerCase() + ' !</span>' + htmlAutocollant(r.a, true) + '<small>' + r.total + ' sur ' + AUTOCOLLANTS.length + ' dans ta collection · <a href="#profil">Voir ma collection</a></small></div>';
+      if (!r.rien && r.a.r >= 1) pluie(); }, 700);
+  });
+  function htmlCollection() {
+    const st = getSt(); return '<section class="card reglage"><h2>Mes autocollants <span class="progress">' + st.length + ' / ' + AUTOCOLLANTS.length + '</span></h2><p class="aide-r">Un coffre par jour, après ta première série. Plus tu reviens de jours de suite, plus il est rare.</p><div class="stickers">' +
+      AUTOCOLLANTS.map((a) => st.includes(a.id) ? htmlAutocollant(a) : '<span class="sticker vide" aria-label="À gagner"><span class="s-ic">?</span><span class="s-r">' + RARETE[a.r] + '</span></span>').join('') + '</div></section>';
+  }
+  /* ---------- Mon rendez-vous maths : un rappel hebdomadaire dans l'agenda ---------- */
+  const JOURS_RDV = [['MO', 'Lundi'], ['TU', 'Mardi'], ['WE', 'Mercredi'], ['TH', 'Jeudi'], ['FR', 'Vendredi'], ['SA', 'Samedi'], ['SU', 'Dimanche']];
+  const FREQ_RDV = [['D1', 'Tous les jours', 'FREQ=DAILY'], ['D2', 'Tous les 2 jours', 'FREQ=DAILY;INTERVAL=2'], ['D3', 'Tous les 3 jours', 'FREQ=DAILY;INTERVAL=3'], ['W1', 'Toutes les semaines', 'FREQ=WEEKLY'], ['W2', 'Toutes les 2 semaines', 'FREQ=WEEKLY;INTERVAL=2']];
+  const lireRdv = (ck) => Object.assign({ f: 'W1', j: 'TU', h: '18:00' }, store.get('rdv:' + ck, null) || {});
+  function fichierICS(f, jour, heure) {
+    const fr = FREQ_RDV.find((x) => x[0] === f) || FREQ_RDV[3], hebdo = fr[0][0] === 'W', d = new Date(); d.setHours(+heure.slice(0, 2), +heure.slice(3, 5), 0, 0);
+    if (hebdo) { const cible = (JOURS_RDV.findIndex((x) => x[0] === jour) + 1) % 7; for (let k = 0; k < 8 && (d.getDay() !== cible || d <= new Date()); k++) d.setDate(d.getDate() + 1); }
+    else if (d <= new Date()) d.setDate(d.getDate() + 1);
+    const n2 = (x) => String(x).padStart(2, '0'), f2 = (x) => x.getFullYear() + n2(x.getMonth() + 1) + n2(x.getDate()) + 'T' + n2(x.getHours()) + n2(x.getMinutes()) + '00', fin = new Date(d.getTime() + 15 * 60000);
+    const url = location.href.split('#')[0].replace(/[?].*$/, '');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Grands Carreaux//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:rdv-' + Date.now() + '@grands-carreaux', 'DTSTAMP:' + f2(new Date()), 'DTSTART:' + f2(d), 'DTEND:' + f2(fin),
+      'RRULE:' + fr[2] + (hebdo ? ';BYDAY=' + jour : ''), 'SUMMARY:Mon rendez-vous maths (10 minutes)', 'DESCRIPTION:10 minutes de maths sur Grands Carreaux : ' + url, 'URL:' + url, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:C’est l’heure de ton rendez-vous maths !', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  }
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+  const dejaInstalle = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+  const plateforme = () => (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /android/i.test(navigator.userAgent) ? 'android' : 'autre');
+  function htmlRendezVous() {
+    const m = getMoi(), ck = cleMoi(m), r = lireRdv(ck), fr = FREQ_RDV.find((x) => x[0] === r.f) || FREQ_RDV[3];
+    return '<section class="card reglage rdv"><h2>⏰ Mon rendez-vous maths</h2><p class="aide-r">10 minutes par semaine, à l’heure que tu choisis. Le site t’ajoute un rappel dans ton agenda.</p>' +
+      '<label class="rdv-h">Je me le rappelle <select id="rdv-f">' + FREQ_RDV.map(([k, n]) => '<option value="' + k + '"' + (r.f === k ? ' selected' : '') + '>' + n.toLowerCase() + '</option>').join('') + '</select></label>' +
+      '<div class="choix-ligne" id="rdv-jours"' + (r.f[0] === 'W' ? '' : ' hidden') + '>' + JOURS_RDV.map(([k, n]) => '<button class="chip" data-rj="' + k + '" aria-pressed="' + (r.j === k) + '">' + n.slice(0, 3) + '.</button>').join('') + '</div>' +
+      '<label class="rdv-h">À <input type="time" id="rdv-h" value="' + r.h + '"></label> <button class="btn btn-primary" id="rdv-ics">Ajouter à mon agenda</button>' +
+      (store.get('rdv:' + ck, null) ? '<p class="stats-note">✔ Rappel créé : ' + fr[1].toLowerCase() + (fr[0][0] === 'W' ? ' (' + JOURS_RDV.find((x) => x[0] === r.j)[1].toLowerCase() + ')' : '') + ', à ' + r.h.replace(':', ' h ') + '. Ouvre le fichier téléchargé pour l’ajouter à ton agenda.</p>' : '') +
+      '<h2 class="rdv-h2">📲 Le site sur ton écran d’accueil</h2>' +
+      (dejaInstalle() ? '<p class="stats-note">✔ Le site est déjà installé sur cet appareil.</p>' :
+        '<p class="aide-r">Une icône comme une application : tu le retrouves en un clic.</p><button class="btn" id="inst-btn">Installer sur cet appareil</button><p class="stats-note" id="inst-aide" role="status"></p>') + '</section>';
+  }
+  function brancherRendezVous(racine) {
+    const m = getMoi(), ck = cleMoi(m); let r = lireRdv(ck);
+    const sf = racine.querySelector('#rdv-f'); if (sf) sf.onchange = () => { r.f = sf.value; racine.querySelector('#rdv-jours').hidden = r.f[0] !== 'W'; };
+    racine.querySelectorAll('[data-rj]').forEach((b) => b.onclick = () => { r.j = b.dataset.rj; racine.querySelectorAll('[data-rj]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.rj === r.j))); });
+    const ics = racine.querySelector('#rdv-ics'); if (ics) ics.onclick = () => {
+      r.h = racine.querySelector('#rdv-h').value || '18:00'; store.set('rdv:' + ck, r);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fichierICS(r.f, r.j, r.h)], { type: 'text/calendar;charset=utf-8' })); a.download = 'rendez-vous-maths.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      vueProfil(); };
+    const ib = racine.querySelector('#inst-btn'); if (ib) ib.onclick = async () => {
+      const aide = racine.querySelector('#inst-aide');
+      if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* */ } installEvt = null; return; }
+      const pf = plateforme();
+      aide.textContent = pf === 'ios' ? 'Sur iPhone ou iPad (Safari) : touche le bouton Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».' : pf === 'android' ? 'Sur Android (Chrome) : touche les trois points en haut à droite, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».' : 'Sur ordinateur (Chrome ou Edge) : clique sur l’icône d’installation à droite de la barre d’adresse, ou dans le menu « Installer Grands Carreaux ».';
+    };
+  }
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* l'installation n'est pas disponible, le site fonctionne quand même */ }); });
   function vuePortail() {
     const moi = getMoi();
     let niveau = store.get('niveau', null);
@@ -1278,14 +1406,14 @@
       '<section class="card reglage"><h2>Motif</h2><div class="choix-ligne">' + MOTIFS.map((mo, i) => mo.niv <= r + 1
         ? '<button class="motif-b' + (i === ch.m ? ' sel' : '') + '" data-m="' + i + '" aria-pressed="' + (i === ch.m) + '">' + avatar(p.xp, moi.prenom, { c: ch.c, m: i }, 'mini') + '<span>' + mo.nom + '</span></button>'
         : '<span class="motif-b verrou"><span class="cadenas">🔒</span><span>' + mo.nom + '<br><small>niveau ' + mo.niv + '</small></span></span>').join('') + '</div></section>' +
-      htmlTrophees() + htmlCompProfil() +
+      htmlCollection() + htmlRendezVous() + htmlTrophees() + htmlCompProfil() +
       '<section class="album"><h2>Album des mathématiciens</h2><p class="aide-r">Chaque niveau débloque une carte.</p><div class="cartes">' + RANGS.map((R, i) => i <= r
         ? '<article class="carte-m" style="--c:' + COUL_RANG[i] + '"><span class="carte-n">Niveau ' + (i + 1) + '</span><h3>' + esc(R.nom) + '</h3><p>' + esc(R.txt) + '</p></article>'
         : '<article class="carte-m verrou"><span class="carte-n">Niveau ' + (i + 1) + '</span><h3>?</h3><p>À débloquer à ' + R.xp + ' XP.</p></article>').join('') + '</div></section></div>';
     const choisir = (maj, etat) => { const n = Object.assign(getPrefs(moi), maj); store.set('prefs:' + cleMoi(moi), n); envoyerEtat(etat(n)); vueProfil(); };
     app.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => choisir({ c: +b.dataset.c }, (n) => ({ av: { c: +b.dataset.c, m: choixAvatar(p.xp, n).m } })));
     app.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => choisir({ m: +b.dataset.m }, (n) => ({ av: { c: choixAvatar(p.xp, n).c, m: +b.dataset.m } })));
-    brancherCompProfil(vueProfil);
+    brancherCompProfil(vueProfil); brancherRendezVous(app);
   }
 
   /* =====================================================================
@@ -1966,6 +2094,7 @@
     if (t.id !== 'chrono') { const best = getBest(t.id, lvl); if (!best || score > best.s) setBest(t.id, lvl, { s: score, t: n }); }
     noterDevoirs(t.id, lvl, score, n);
     if (reussie) xpTxt += jdMessage(jdCredit(t.id));
+    xpTxt += htmlFinSerie(score >= Math.ceil(0.6 * n));
     const bonusBB = donnerBonusBB();
     if (bonusBB) xpTxt += '<div class="card gain-xp monte bb-bonus-gain"><strong>+' + BB.bonus.xp + ' XP</strong><span>Bonus révisions : tu as validé les 6 étapes du planning du brevet blanc. Bravo !</span></div>';
     if (S.tempsEcoule) for (let k = S.hist.length; k < n; k++) S.hist.push({ enonce: S.liste[k].enonce, att: reponseHTML(S.liste[k]), juste: false, ex: S.liste[k].ex, nonTraitee: true });
@@ -2271,6 +2400,17 @@
     const JN = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], parJ = [1, 2, 3, 4, 5, 6, 0].map((j, i) => ({ v: SX.filter((l) => heureLoc(l.t).getDay() === j).length, l: JN[i] }));
     const horsEl = new Set(SX.filter((l) => !enClasse(l.t)).map((l) => l.cleEleve)), classeEl = new Set(SX.filter((l) => enClasse(l.t)).map((l) => l.cleEleve)), maisonSeuls = [...horsEl].filter((c) => !classeEl.has(c)).length;
     const pcH = SX.length ? Math.round(nHors / SX.length * 100) : 0;
+    // le retour des élèves : reviennent-ils le lendemain, dans la semaine, dans le mois ?
+    const jourN = (t) => { const d = new Date(t); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, auj = jourN(Date.now());
+    const joursEl = new Map(); D.forEach((l) => { const s1 = joursEl.get(l.cleEleve) || new Set(); s1.add(jourN(l.t)); joursEl.set(l.cleEleve, s1); });
+    const retour = (nbJ, de) => { let el = 0, ok = 0; joursEl.forEach((js) => { const d0 = Math.min(...js); if (d0 + nbJ > auj) return; el++; if ([...js].some((j) => j >= d0 + de && j <= d0 + nbJ)) ok++; }); return { el, ok, pc: el ? Math.round(100 * ok / el) : null }; };
+    const rJ1 = retour(1, 1), rS = retour(7, 1), rM = retour(30, 1);
+    const fid = parSem.map((x, i) => ({ v: i && parSem[i - 1].eleves.size ? Math.round(100 * [...parSem[i - 1].eleves].filter((e) => x.eleves.has(e)).length / parSem[i - 1].eleves.size) : 0, l: lab(x.w) })).slice(1);
+    const fmtR = (r) => r.pc === null ? '–' : r.pc + ' %';
+    const htmlRetour = '<h2 class="bord-h">Reviennent-ils ?</h2><div class="kpis bord-kpis">' + [[fmtR(rJ1), 'reviennent le lendemain de leur première série' + (rJ1.el ? ' (' + rJ1.ok + ' sur ' + rJ1.el + ')' : '')], [fmtR(rS), 'reviennent dans la semaine (' + rS.ok + ' sur ' + rS.el + ')'], [fmtR(rM), 'reviennent dans le mois (' + rM.ok + ' sur ' + rM.el + ')']]
+      .map(([v, t]) => '<div class="card kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      '<div class="bord-graphes card">' + barres(fid, 'var(--soleil)', 'Parmi les élèves actifs une semaine, part qui revient la suivante (%)') +
+      '<p class="jeu-note">Un élève compte dès qu’il a terminé au moins une série. « Reviennent » : au moins une autre série un jour différent dans le délai. Seuls les élèves dont le délai est écoulé sont comptés.</p></div>';
     return '<section class="bord">' +
       '<p class="bord-sous">Toutes les données du site, sans tenir compte des filtres · au ' + new Date().toLocaleDateString('fr-FR') + '</p>' +
       '<div class="kpis bord-kpis">' + [[tous.size, 'élèves ont utilisé le site'], [actifs, 'élèves actifs cette semaine'], [S0.length, 'séries terminées'], [moy + ' %', 'de réussite moyenne'], [classes.length, 'classes concernées']]
@@ -2278,7 +2418,7 @@
       '<div class="bord-graphes card">' + barres(parSem.map((x) => ({ v: x.eleves.size, l: lab(x.w) })), 'var(--blue)', 'Élèves actifs par semaine') +
         barres(parSem.map((x) => ({ v: x.n, l: lab(x.w) })), 'var(--ok)', 'Séries terminées par semaine') +
         '<p class="jeu-note">Les dix dernières semaines ; chaque date est le lundi de la semaine, la dernière barre est la semaine en cours.</p></div>' +
-      '<h2 class="bord-h">Quand les élèves travaillent-ils ?</h2><div class="kpis bord-kpis">' + [[(100 - pcH) + ' %', 'des séries en classe (lun-ven, 8-12 h et 14-17 h)'], [pcH + ' %', 'des séries hors classe (soir, mercredi après-midi, week-end…)'], [horsEl.size, 'élève(s) ont fait au moins une série hors classe'], [maisonSeuls, 'élève(s) ne travaillent jamais qu’en dehors de la classe']].map(([v, t]) => '<div class="card kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      htmlRetour + '<h2 class="bord-h">Quand les élèves travaillent-ils ?</h2><div class="kpis bord-kpis">' + [[(100 - pcH) + ' %', 'des séries en classe (lun-ven, 8-12 h et 14-17 h)'], [pcH + ' %', 'des séries hors classe (soir, mercredi après-midi, week-end…)'], [horsEl.size, 'élève(s) ont fait au moins une série hors classe'], [maisonSeuls, 'élève(s) ne travaillent jamais qu’en dehors de la classe']].map(([v, t]) => '<div class="card kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
       '<div class="bord-graphes card">' + barres(parH, 'var(--blue)', 'Séries terminées selon l’heure (toutes dates)') + barres(parJ, 'var(--ok)', 'Séries terminées selon le jour (lundi à dimanche)') +
         '<p class="jeu-note">L’heure est celle de la fin de la série, sur l’appareil de l’élève. Une série faite le mercredi après-midi, le soir ou le week-end compte comme « hors classe ».</p></div>' +
       '<h2 class="bord-h">Par classe</h2><div class="card tablewrap"><table class="bord-table"><thead><tr><th>Classe</th><th>Élèves ayant utilisé le site</th><th>Actifs cette semaine</th><th>Séries terminées</th><th>Réussite moyenne</th><th>Dernière activité</th></tr></thead><tbody>' +
@@ -2832,7 +2972,7 @@
     const reg = tour ? { id: 'tour', nom: 'Tour du Gardien', missions: [] } : R.find((r) => r.id === t.exp.region), g = tour ? { nom: 'Tour du Gardien' } : reg;
     const retour = tour ? '#exp' : '#exp-' + reg.id;
     const recap = '<details class="card recap"><summary>Revoir mes réponses</summary><ol>' + S.hist.map((h, i) => '<li><span class="n">' + (i + 1) + '.</span><span>' + h.enonce + '</span><span class="' + (h.juste ? 'ok">✓' : 'ko">✗ ' + h.att) + '</span></li>').join('') + '</ol></details>';
-    const jdMsg = reussie || victoire ? jdMessage(jdCredit(t.id)) : '';
+    const jdMsg = (reussie || victoire ? jdMessage(jdCredit(t.id)) : '') + htmlFinSerie(reussie || victoire || score >= Math.ceil(0.6 * n));
     const xpLigne = '<p class="exp-xp">+' + gain + ' XP' + (bonus ? ' · <b>+100 XP de bonus</b>' : '') + (semV ? ' · 📅 semaine validée !' : '') + '</p>' + jdMsg;
     const envoiLigne = '<p class="send" id="send">' + (C.urlScript ? 'Envoi à ton professeur…' : 'Mode démonstration : le résultat n’est pas envoyé.') + '</p>';
     let corps;
