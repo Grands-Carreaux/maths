@@ -234,7 +234,7 @@ function profilPublic_(l) {
     xp: Number(l[2]), jours: actif ? Number(l[5]) || 0 : 0,
     sem: { n: sem.k === k ? sem.n : 0, suite: sem.derV === k || sem.derV === lundiAvant_(k) ? sem.suite || 0 : 0 },
     best: p.best || {}, av: p.av || null, comp: p.comp || null,
-    jt: { n: soldeJetons_(p), der: (p.jt && p.jt.der) || '' }, qj: p.qj || null, er: p.er || [], ar: p.ar || {}, dv: p.dv || {}, tb: p.tb || {}, jd: p.jd || {}
+    jt: { n: soldeJetons_(p), der: (p.jt && p.jt.der) || '' }, qj: p.qj || null, er: p.er || [], ar: p.ar || {}, dv: p.dv || {}, tb: p.tb || {}, jd: p.jd || {}, st: p.st || [], cf: p.cf || ''
   };
 }
 function lireProfil_(prenom, classe) {
@@ -275,6 +275,10 @@ function etat_(r) {
       Object.keys(r.tb).slice(0, 80).forEach(function (k) {
         const m = /^(\d{1,2})x(\d{1,2})$/.exec(k); if (!m || +m[1] > 12 || +m[2] > 12 || +m[1] > +m[2] || +m[1] < 1) return;
         const f = r.tb[k] || {}; p.tb[k] = { j: (Array.isArray(f.j) ? f.j : []).slice(-2).map(function (x) { return texte_(x, 10); }), e: entier_(f.e, 0, 9) }; }); }
+    if (Array.isArray(r.st)) { // autocollants gagnés (coffre du jour) : on garde l'union
+      p.st = Array.isArray(p.st) ? p.st : [];
+      r.st.slice(0, 40).forEach(function (x) { x = String(x); if (/^s\d{1,2}$/.test(x) && p.st.indexOf(x) < 0 && p.st.length < 60) p.st.push(x); }); }
+    if (typeof r.cf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.cf) && (!p.cf || p.cf < r.cf)) p.cf = r.cf; // dernier coffre ouvert
     if (r.jd && typeof r.jd === 'object') { // Jardin des notions (6e) : { 'fractions-6e': { d: 'AAAA-MM-JJ' } }, on garde la date la plus récente
       p.jd = p.jd || {};
       Object.keys(r.jd).slice(0, 30).forEach(function (k) {
