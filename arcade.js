@@ -87,7 +87,7 @@
       (ctx.jetons() > 0 ? '<button class="arc-go" id="arc-go" style="--c:' + g.c + '">Press start · 🪙 1</button>' : '<p class="arc-pas">Tu n’as plus de jeton. Fais une mission de l’Expédition ou une série d’exercices pour en gagner un !</p><a class="arc-go" href="#exp" style="--c:' + g.c + '">Aller à l’Expédition</a><a class="arc-lien" href="#">ou aux exercices</a>') +
       '<p class="arc-solde">Il te reste 🪙 ' + ctx.jetons() + ' jeton' + (ctx.jetons() > 1 ? 's' : '') + '</p></div></div></div>';
     const go = app.querySelector('#arc-go');
-    if (go) go.onclick = () => { if (!ctx.payer()) return lancer(app, id, ctx); const E = app.querySelector('#arc-ecran'); E.innerHTML = ''; stop = MOTEURS[id](E, ctx, (score) => fin(app, g, ctx, score)); };
+    if (go) go.onclick = () => { if (!ctx.payer(id)) return lancer(app, id, ctx); const E = app.querySelector('#arc-ecran'); E.innerHTML = ''; stop = MOTEURS[id](E, ctx, (score) => fin(app, g, ctx, score)); };
   }
   const REGLES = {
     pluie: 'Un calcul s’affiche en haut. Déplace le panier (doigt, souris ou flèches ← →) pour attraper la bulle qui porte le bon résultat. Attention aux mauvaises bulles : tu as 3 vies.',
@@ -104,7 +104,7 @@
       (avant != null && !nouveau ? '<p>' + g.rec(avant) + '</p>' : '') +
       (ctx.jetons() > 0 ? '<button class="arc-go" id="arc-encore" style="--c:' + g.c + '">Continuer ? · 🪙 1</button>' : '<p class="arc-pas">Plus de jeton : fais une mission de l’Expédition ou une série d’exercices pour en gagner un !</p><a class="arc-go" href="#exp" style="--c:' + g.c + '">Aller à l’Expédition</a>') +
       '<a class="arc-lien" href="#arcade">Retour à la salle</a></div>');
-    const enc = E.querySelector('#arc-encore'); if (enc) enc.onclick = () => { if (!ctx.payer()) return; E.innerHTML = ''; stop = MOTEURS[g.id](E, ctx, (s) => fin(app, g, ctx, s)); };
+    const enc = E.querySelector('#arc-encore'); if (enc) enc.onclick = () => { if (!ctx.payer(g.id)) return; E.innerHTML = ''; stop = MOTEURS[g.id](E, ctx, (s) => fin(app, g, ctx, s)); };
   }
   const hud = (E, html) => { let h = E.querySelector('.hud'); if (!h) { h = document.createElement('div'); h.className = 'hud'; E.appendChild(h); } h.innerHTML = html; };
   const boucle = (f) => { let on = true, t0 = performance.now(); const tick = (t) => { if (!on) return; const dt = Math.min(0.05, (t - t0) / 1000); t0 = t; f(dt); if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick); return () => { on = false; }; };

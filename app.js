@@ -419,10 +419,10 @@
     if (!attente && (!srv || srv.der !== auj) && cxEnvoye !== cleJ() + auj) { cxEnvoye = cleJ() + auj; envoyerEtat({ cx: true, cxJour: auj }); }
   }
   let cxEnvoye = '';
-  function depenserJeton() {
+  function depenserJeton(jeu) {
     if (soldeJetons() < 1) return false;
     const j = getJetonsLocal(); j.n = Math.max(0, (j.n || 0) - 1); store.set('jetons:' + cleJ(), j);
-    if (C.urlScript) envoyerEtat({ dep: 1 });
+    if (C.urlScript) envoyerEtat({ dep: 1, jeu: jeu || '' });
     return true;
   }
   // fin d'une série : jeton (mode démonstration) et envoi des 2 dernières erreurs au tableur si la liste a changé
@@ -1348,20 +1348,45 @@
     el.querySelectorAll('[data-dvsup]').forEach((b) => b.onclick = async () => { try { const j = await envoyerDv({ op: 'del', id: b.dataset.dvsup }); DV.msg = j.ok ? 'Retiré.' : 'Impossible de retirer.'; } catch (e) { DV.msg = 'Impossible de joindre le tableur.'; } re(); });
   }
   // Espace prof : qui joue à la salle d'arcade (parties jouées et jeux essayés, sans les scores)
+  /* ---------- Espace prof : le fil des dernières activités (toutes catégories) ---------- */
+  let ACT_F = { k: '', n: 40 };
+  function tableauActivite() {
+    const ok = (cl, pr) => (!F.classe || cl === F.classe) && (!F.q || pr.toLowerCase().includes(F.q));
+    const nomJeuA = (id) => { const g = window.ARCADE && window.ARCADE.JEUX.find((x) => x.id === id); return g ? g.nom : id; };
+    const ev = [];
+    donneesProf.forEach((l) => { if (!ok(l.classe, l.prenom)) return;
+      const exp = /^exp-/.test(l.themeId), th = exp && EXPE ? EXPE.themes.find((x) => x.id === l.themeId) : null;
+      const nom = th ? (th.exp.type === 'boss' ? 'boss ' : 'mission ') + '« ' + th.nomCourt + ' »' : '« ' + nomTheme(l.themeId) + ' »';
+      ev.push({ t: l.t, cle: l.cleEleve, prenom: l.prenom, classe: l.classe, k: exp ? 'exp' : 'serie', ic: exp ? '🗺️' : '✏️', txt: (th && th.exp.type === 'boss' ? 'a affronté le ' : exp ? 'a joué la ' : 'a fait ') + nom + (l.total ? ' · <b>' + l.score + '/' + l.total + '</b>' : '') }); });
+    Object.keys(profilsProf).forEach((cle) => { const pf = profilsProf[cle]; if (pf[6] && pf[4] && ok(pf[5], pf[4])) ev.push({ t: new Date(pf[6].t).getTime(), cle, prenom: pf[4], classe: pf[5], k: 'arc', ic: '🕹️', txt: 'a joué à ' + esc(nomJeuA(pf[6].j)) + ' <small>(dernière partie)</small>' }); });
+    (IDEES || []).forEach((x) => { if (ok(x.classe, x.prenom)) ev.push({ t: new Date(x.date).getTime(), cle: (x.classe + '|' + x.prenom).toLowerCase(), prenom: x.prenom, classe: x.classe, k: 'idee', ic: '💡', txt: 'a envoyé ' + ({ idee: 'une idée', bug: 'un bug', difficulte: 'un avis sur la difficulté', autre: 'un message' }[x.cat] || 'un message') + ' : « ' + esc(x.texte.length > 70 ? x.texte.slice(0, 70) + '…' : x.texte) + ' »' }); });
+    const KIND = [['', 'Tout'], ['serie', 'Exercices'], ['exp', 'Expédition'], ['arc', 'Arcade'], ['idee', 'Idées']];
+    const tout = ev.filter((e) => !isNaN(e.t)).sort((a, b) => b.t - a.t), L = tout.filter((e) => !ACT_F.k || e.k === ACT_F.k);
+    const quand = (t) => { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'à l’instant'; if (m < 60) return 'il y a ' + m + ' min'; if (m < 1440) return 'il y a ' + Math.floor(m / 60) + ' h'; return new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+    const jour = (t) => { const d = new Date(t), a = new Date(); const j0 = (x) => Math.floor(new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() / 864e5), dj = j0(a) - j0(d);
+      return dj === 0 ? 'Aujourd’hui' : dj === 1 ? 'Hier' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); };
+    let dernierJour = '', html = '';
+    L.slice(0, ACT_F.n).forEach((e) => { const j = jour(e.t); if (j !== dernierJour) { html += '<h3 class="act-jour">' + esc(j.charAt(0).toUpperCase() + j.slice(1)) + '</h3>'; dernierJour = j; }
+      html += '<li class="act-l"><span class="act-ic" aria-hidden="true">' + e.ic + '</span><span class="act-t"><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button> <small>' + esc(e.classe) + '</small> ' + e.txt + '</span><span class="act-q">' + quand(e.t) + '</span></li>'; });
+    return '<section class="card panel"><h2>Dernières activités <span class="progress">' + tout.length + '</span></h2>' +
+      '<p class="jeu-note">Ce que les élèves ont fait en dernier, toutes catégories confondues, du plus récent au plus ancien. Les filtres Classe et Élève s’appliquent. Pour l’arcade, seule la dernière partie de chaque élève est connue.' + (IDEES === null ? ' Les idées se chargent…' : '') + '</p>' +
+      '<div class="rit-reglages">' + KIND.map(([k, n]) => '<button class="chip" data-actk="' + k + '" aria-pressed="' + (ACT_F.k === k) + '">' + n + '</button>').join('') + '</div>' +
+      (L.length ? '<ul class="act-liste">' + html + '</ul>' + (L.length > ACT_F.n ? '<div class="rit-actions"><button class="btn" id="act-plus">Voir plus (' + (L.length - ACT_F.n) + ' autres)</button></div>' : '') : '<p class="jeu-note">Rien à afficher pour ces filtres.</p>') + '</section>';
+  }
   function tableauArcade() {
     const J = window.ARCADE.JEUX, nomJeu = (id) => { if (id === 'tables') return 'Défi des tables'; const g = J.find((x) => id === x.id || id.indexOf(x.id) === 0); return g ? g.nom : id; };
-    const tous = Object.keys(profilsProf).map((cle) => { const pf = profilsProf[cle]; return pf[4] ? { cle, prenom: pf[4], classe: pf[5], parties: pf[2] || 0, jeux: pf[3] || [] } : null; }).filter(Boolean);
+    const tous = Object.keys(profilsProf).map((cle) => { const pf = profilsProf[cle]; return pf[4] ? { cle, prenom: pf[4], classe: pf[5], parties: pf[2] || 0, jeux: pf[3] || [], der: pf[6] ? new Date(pf[6].t).getTime() : 0, derJ: pf[6] ? pf[6].j : '' } : null; }).filter(Boolean);
     const R = tous.filter((e) => (!F.classe || e.classe === F.classe) && (!F.q || e.prenom.toLowerCase().includes(F.q)));
     if (Object.keys(profilsProf).length && !tous.length) return '<div class="card empty">Pour voir l’arcade, mets à jour le script Google (Code.gs) et redéploie-le (nouvelle version) : les parties jouées n’y sont pas encore envoyées.</div>';
-    const ta = TRI.arcade, vA = { prenom: (e) => e.prenom, classe: (e) => e.classe, parties: (e) => e.parties, jeux: (e) => e.jeux.length };
+    const ta = TRI.arcade, vA = { prenom: (e) => e.prenom, classe: (e) => e.classe, parties: (e) => e.parties, jeux: (e) => e.jeux.length, der: (e) => e.der };
     const nomC = (a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr');
     R.sort((a, b) => { const x = vA[ta.col](a), y = vA[ta.col](b), r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true }); return r * ta.sens || nomC(a, b); });
     const thA = (id, titre) => '<th><button class="tri' + (ta.col === id ? ' actif' : '') + '" data-triar="' + id + '">' + titre + (ta.col === id ? (ta.sens > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
     const joueurs = R.filter((e) => e.parties || e.jeux.length), total = R.reduce((a, e) => a + e.parties, 0);
     return '<p class="jeu-note">Qui joue à la salle d’arcade : parties jouées (1 jeton = 1 partie) et jeux essayés. Les scores ne sont pas affichés. Les filtres Classe et Élève s’appliquent.</p>' +
       '<div class="kpis"><div class="card kpi"><b>' + joueurs.length + '</b><span>élèves qui ont joué</span></div><div class="card kpi"><b>' + total + '</b><span>parties jouées</span></div><div class="card kpi"><b>' + R.length + '</b><span>élèves inscrits</span></div></div>' +
-      (R.length ? '<div class="card tablewrap"><table><thead><tr>' + thA('prenom', 'Élève') + thA('classe', 'Classe') + thA('parties', 'Parties jouées') + thA('jeux', 'Jeux essayés') + '</tr></thead><tbody>' +
-        R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td><td class="num">' + (e.parties || '—') + '</td><td>' + (e.jeux.length ? e.jeux.map((j) => esc(nomJeu(j))).join(' · ') : '—') + '</td></tr>').join('') + '</tbody></table></div>'
+      (R.length ? '<div class="card tablewrap"><table><thead><tr>' + thA('prenom', 'Élève') + thA('classe', 'Classe') + thA('parties', 'Parties jouées') + thA('jeux', 'Jeux essayés') + thA('der', 'Dernière partie') + '</tr></thead><tbody>' +
+        R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td><td class="num">' + (e.parties || '—') + '</td><td>' + (e.jeux.length ? e.jeux.map((j) => esc(nomJeu(j))).join(' · ') : '—') + '</td><td>' + (e.der ? esc(nomJeu(e.derJ)) + ' <small>(' + new Date(e.der).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')</small>' : '—') + '</td></tr>').join('') + '</tbody></table></div>'
         : '<div class="card empty">Aucun élève pour ces filtres.</div>');
   }
   // Espace prof : suivi des révisions des élèves de 3e
@@ -2241,7 +2266,7 @@
       if (!j.ok) { try { sessionStorage.removeItem('gc:cle'); } catch (e) { /* */ } return formCle(pz, j.erreur === 'cle' ? 'Code incorrect.' : 'Erreur : ' + (j.erreur || 'inconnue')); }
       try { sessionStorage.setItem('gc:cle', cle); } catch (e) { /* */ }
       profRole = { admin: j.admin !== false, nom: j.nom || '', classes: j.classes || [] }; accesProf = j.acces || []; connexionsProf = j.connexions || []; profilsProf = j.profils || {}; devoirsProf = j.devoirs || [];
-      if (profRole.admin && !ongletChoisi) F.onglet = 'bord';
+      if (!ongletChoisi) F.onglet = 'activite';
       if (!profRole.admin && (F.onglet === 'bord')) F.onglet = 'eleves';
       donneesProf = j.lignes.map((l) => Object.assign(l, { t: new Date(l.date).getTime(), cleEleve: (l.classe + '|' + l.prenom).toLowerCase() }));
       bonusProf = new Set(donneesProf.filter((l) => BB && l.themeId === BB.bonus.id).map((l) => l.cleEleve));
@@ -2475,7 +2500,7 @@
   }
 
   // Tri (clic sur un titre de colonne) et sélection (cases à cocher) propres à chaque onglet
-  const TRI = { brevet: { col: 'classe', sens: 1 }, arcade: { col: 'parties', sens: -1 }, eleves: { col: 'classe', sens: 1 }, series: { col: 'date', sens: -1 }, jeu: { col: 'date', sens: -1 } };
+  const TRI = { brevet: { col: 'classe', sens: 1 }, arcade: { col: 'parties', sens: -1 }, eleves: { col: 'classe', sens: 1 }, series: { col: 'date', sens: -1 }, jeu: { col: 'date', sens: -1 }, exp: { col: 'der', sens: 1 } };
   const SEL = { eleves: new Set(), series: new Set(), jeu: new Set() };
   let dernierCoche = null;
   const MAX_LIGNES = 500;
@@ -2533,8 +2558,19 @@
         { id: 'duree', titre: 'Durée', v: (l) => l.duree, h: (l) => fmtDuree(l.duree), num: true }
       ]
     };
-    const onglets = '<div class="tabs">' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + '<button class="chip" data-o="devoirs" aria-pressed="' + (o === 'devoirs') + '">À faire</button><button class="chip" data-o="rituel" aria-pressed="' + (o === 'rituel') + '">Rituel</button><button class="chip" data-o="idees" aria-pressed="' + (o === 'idees') + '">Idées</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
+    const onglets = '<div class="tabs"><button class="chip" data-o="activite" aria-pressed="' + (o === 'activite') + '">Activité</button>' + (profRole.admin ? '<button class="chip" data-o="bord" aria-pressed="' + (o === 'bord') + '">Tableau de bord</button>' : '') + '<button class="chip" data-o="eleves" aria-pressed="' + (o === 'eleves') + '">Par élève</button><button class="chip" data-o="series" aria-pressed="' + (o === 'series') + '">Toutes les séries</button><button class="chip" data-o="relance" aria-pressed="' + (o === 'relance') + '">À relancer</button><button class="chip" data-o="classes" aria-pressed="' + (o === 'classes') + '">Classes</button>' + '<button class="chip" data-o="devoirs" aria-pressed="' + (o === 'devoirs') + '">À faire</button><button class="chip" data-o="rituel" aria-pressed="' + (o === 'rituel') + '">Rituel</button><button class="chip" data-o="idees" aria-pressed="' + (o === 'idees') + '">Idées</button>' + (BB ? '<button class="chip" data-o="brevet" aria-pressed="' + (o === 'brevet') + '">Brevet blanc</button>' : '') + (window.EXPEDITION ? '<button class="chip" data-o="expedition" aria-pressed="' + (o === 'expedition') + '">Expédition</button>' : '') + (window.ARCADE ? '<button class="chip" data-o="arcade" aria-pressed="' + (o === 'arcade') + '">Arcade</button>' : '') + '</div>';
     const kpis = '<div class="kpis"><div class="card kpi"><b>' + eleves.size + '</b><span>élèves actifs</span></div><div class="card kpi"><b>' + L.length + '</b><span>séries terminées</span></div><div class="card kpi"><b>' + moy + ' %</b><span>réussite moyenne</span></div></div>';
+    if (o === 'activite') {
+      const dessiner = () => { el.innerHTML = onglets + tableauActivite();
+        el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
+        el.querySelectorAll('[data-actk]').forEach((b) => b.onclick = () => { ACT_F.k = b.dataset.actk; ACT_F.n = 40; dessiner(); });
+        const pl = el.querySelector('#act-plus'); if (pl) pl.onclick = () => { ACT_F.n += 60; dessiner(); };
+        el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche)); };
+      dessiner();
+      if (IDEES === null && C.urlScript) { let cle = ''; try { cle = sessionStorage.getItem('gc:cle') || ''; } catch (e) { /* */ }
+        fetch(C.urlScript + '?action=idees&cle=' + encodeURIComponent(cle)).then((r) => r.json()).then((j) => { IDEES = j.ok ? j.idees : []; if (F.onglet === 'activite') dessiner(); }).catch(() => { IDEES = []; if (F.onglet === 'activite') dessiner(); }); }
+      return;
+    }
     if (o === 'bord' && profRole.admin) {
       el.innerHTML = onglets + tableauDeBord();
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
@@ -2555,6 +2591,7 @@
     }
     if (o === 'expedition' && window.EXPEDITION) {
       el.innerHTML = onglets + tableauExpedition();
+      el.querySelectorAll('[data-triexp]').forEach((b) => b.onclick = () => { const t = TRI.exp; if (t.col === 'der') t.sens = -t.sens; else { t.col = 'der'; t.sens = 1; } tableaux(el); });
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;
@@ -2579,7 +2616,7 @@
     }
     if (o === 'arcade' && window.ARCADE) {
       el.innerHTML = onglets + tableauArcade();
-      el.querySelectorAll('[data-triar]').forEach((b) => b.onclick = () => { const c = b.dataset.triar, t = TRI.arcade; if (t.col === c) t.sens = -t.sens; else { t.col = c; t.sens = c === 'parties' || c === 'jeux' ? -1 : 1; } tableaux(el); });
+      el.querySelectorAll('[data-triar]').forEach((b) => b.onclick = () => { const c = b.dataset.triar, t = TRI.arcade; if (t.col === c) t.sens = -t.sens; else { t.col = c; t.sens = c === 'parties' || c === 'jeux' || c === 'der' ? -1 : 1; } tableaux(el); });
       el.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { F.onglet = b.dataset.o; ongletChoisi = true; dernierCoche = null; tableaux(el); });
       el.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => ficheEleve(b.dataset.fiche));
       return;
@@ -3140,7 +3177,7 @@
       e.et[t.id] = Math.max(e.et[t.id] || 0, et);
       if (!ok) e.echecs[t.id] = (e.echecs[t.id] || 0) + 1;
     });
-    const R = [...E.values()].sort((a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr'));
+    const R = [...E.values()].sort(TRI.exp.col === 'der' ? (a, b) => (b.der - a.der) * TRI.exp.sens : (a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true }) || a.prenom.localeCompare(b.prenom, 'fr'));
     const total = (e) => Object.values(e.et).reduce((a, b) => a + b, 0);
     const parRegion = (e, rid) => { const reg = (EXPE.niveaux[e.niv] || []).find((r) => r.id === rid); if (!reg) return { et: 0, cles: 0 };
       const ets = reg.missions.map((m) => e.et[m.id] || 0); return { et: ets.reduce((a, b) => a + b, 0), cles: ets.filter((x) => x > 0).length, n: reg.missions.length }; };
@@ -3152,7 +3189,7 @@
     return '<p class="jeu-note">Expédition des Grands Carreaux, depuis le début (le filtre Période ne s’applique pas). Progression : pour chaque région (4e, 3e) ou île (6e), les étoiles, les missions réussies et ✓ si le boss est battu. « À aider » : missions ratées au moins 2 fois et pas encore réussies.</p>' +
       '<div class="kpis"><div class="card kpi"><b>' + R.length + '</b><span>' + (R.length > 1 ? 'élèves ont commencé' : 'élève a commencé') + '</span></div><div class="card kpi"><b>' + nbBoss + '</b><span>boss battu' + (nbBoss > 1 ? 's' : '') + '</span></div><div class="card kpi"><b>' + finis + '</b><span>' + (finis > 1 ? 'ont vaincu' : 'a vaincu') + ' le Gardien</span></div><div class="card kpi"><b>' + aider + '</b><span>élève' + (aider > 1 ? 's' : '') + ' à aider</span></div></div>' +
       (R.length ? '<div class="card tablewrap"><table class="bb-prof exp-prof"><thead><tr><th>Élève</th><th>Classe</th><th>★</th><th>À aider</th><th>Progression (étoiles · missions réussies · ✓ boss battu)</th>' +
-        '<th>Tour</th><th>Jouées</th><th>Dernière</th></tr></thead><tbody>' +
+        '<th>Tour</th><th>Jouées</th><th><button class="tri actif" data-triexp="1">Dernière' + (TRI.exp.col === 'der' ? (TRI.exp.sens > 0 ? ' ▼' : ' ▲') : '') + '</button></th></tr></thead><tbody>' +
         R.map((e) => '<tr><td><button class="lien-eleve" data-fiche="' + esc(e.cle) + '">' + esc(e.prenom) + '</button></td><td>' + esc(e.classe) + '</td><td class="num"><b>' + total(e) + '</b></td><td class="exp-aider">' + (bloque(e) || '') + '</td>' +
           '<td class="exp-prog-cel">' + progression(e) + '</td>' +
           '<td class="num">' + (e.boss.tour ? '<span class="pill ok">✓</span>' : '·') + '</td><td class="num">' + e.n + '</td><td>' + (e.derT ? esc(e.derT.nomCourt) + ' <small>(' + dt(e.der) + ')</small>' : '') + '</td></tr>').join('') + '</tbody></table></div>'

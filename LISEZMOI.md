@@ -833,3 +833,9 @@ Les pages de la carte et des îles passent en mode « nuit » : mer sombre, chem
 ## Habillage « borne d'arcade »
 
 La salle d'arcade a un titre néon à effet de décalage de couleurs, des cartes de jeux avec flèche, des lignes d'écran sur les parties, un bouton « Press start », et un écran de fin « Game over » avec le score (ou « New record ! »).
+
+## Espace professeur : onglet « Activité »
+
+À l'ouverture de l'espace professeur, l'onglet **Activité** s'affiche en premier : le fil des dernières choses faites par les élèves, du plus récent au plus ancien (exercices, Expédition, dernière partie d'arcade, idées), avec le prénom, la classe et la date. On peut filtrer par catégorie ; les filtres Classe et Élève du haut s'appliquent. Dans l'onglet Arcade, une colonne « Dernière partie » est triable ; dans l'onglet Expédition, la colonne « Dernière » se trie par date.
+
+Le script Google (`Code.gs`) doit être redéployé : il retient maintenant le jeu et l'heure de la dernière partie d'arcade de chaque élève.
