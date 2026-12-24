@@ -71,6 +71,8 @@ function doPost(e) {
   if (r && r.action === 'etat') return etat_(r);
   if (r && r.action === 'acces') return ecrireAcces_(r);
   if (r && r.action === 'devoir') return devoir_(r);
+  if (r && r.action === 'idee') return idee_(r);
+  if (r && r.action === 'ideeAdmin') return ideeAdmin_(r);
   if (!r || !r.id || !r.prenom || !r.classe) return json_({ ok: false, erreur: 'incomplet' });
   if (r.type === 'jeu') return json_({ ok: true, ignore: true }); // ancien jeu « Au tableau ! » (supprimé) : rien n'est enregistré
 
@@ -433,6 +435,53 @@ function resumeProfils_(classesOk) {
 }
 
 /** Lecture : accueil des élèves (conseils, statistiques des classes, profil, expédition), ou tous les résultats (page professeur, avec le code). */
+
+// ---------- Boîte à idées : les élèves proposent des améliorations ----------
+const ENTETES_IDEES = ['Date', 'Id', 'Prénom', 'Classe', 'Catégorie', 'Message', 'Statut'];
+const CATS_IDEES = { idee: 'Une idée', bug: 'Un problème', difficulte: 'Trop dur ou trop facile', autre: 'Autre' };
+function idee_(r) {
+  const prenom = texte_(r.prenom, 30), classe = texte_(r.classe, 30), id = texte_(r.id, 30), msg = texte_(r.texte, 500);
+  const cat = CATS_IDEES[r.cat] ? r.cat : 'autre';
+  if (!prenom || !classe || !id || msg.length < 5) return json_({ ok: false, erreur: 'incomplet' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = onglet_('Idées', ENTETES_IDEES);
+    if (dejaRecu_(sh, id)) return json_({ ok: true });
+    const der = sh.getLastRow(), debut = Math.max(2, der - 300), auj = jour_(), qui = norm_(prenom) + '|' + norm_(classe);
+    const recents = der >= 2 ? sh.getRange(debut, 1, der - debut + 1, 4).getValues() : [];
+    const nb = recents.filter(function (l) { return l[0] instanceof Date && jour_(l[0]) === auj && norm_(l[2]) + '|' + norm_(l[3]) === qui; }).length;
+    if (nb >= 3) return json_({ ok: false, erreur: 'limite' }); // 3 messages par jour et par élève
+    sh.appendRow([new Date(), id, prenom, classe, CATS_IDEES[cat], msg, 'nouveau']);
+    return json_({ ok: true });
+  } finally { lock.releaseLock(); }
+}
+function lireIdees_(moi) {
+  const sh = onglet_('Idées', ENTETES_IDEES), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const ok = {}; if (!moi.admin) moi.classes.forEach(function (c) { ok[norm_(c)] = true; });
+  return sh.getRange(2, 1, n, ENTETES_IDEES.length).getValues().map(function (l) {
+    return { date: l[0] instanceof Date ? l[0].toISOString() : String(l[0]), id: String(l[1]), prenom: String(l[2]), classe: String(l[3]), cat: String(l[4]), texte: String(l[5]), statut: String(l[6] || 'nouveau') };
+  }).filter(function (x) { return moi.admin || ok[norm_(x.classe)]; }).slice(-400).reverse();
+}
+function ideeAdmin_(r) {
+  if (!codeChoisi_() || r.cle !== CODE_PROF) { Utilities.sleep(800); return json_({ ok: false, erreur: 'cle' }); }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = onglet_('Idées', ENTETES_IDEES), der = sh.getLastRow(), id = texte_(r.id, 30);
+    if (der < 2 || !id) return json_({ ok: false, erreur: 'incomplet' });
+    const ids = sh.getRange(2, 2, der - 1, 1).getValues();
+    for (let i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0]) !== id) continue;
+      if (r.op === 'del') sh.deleteRow(i + 2);
+      else if (r.op === 'statut' && ['nouveau', 'retenu', 'fait', 'refuse'].indexOf(r.statut) >= 0) sh.getRange(i + 2, 7).setValue(r.statut);
+      break;
+    }
+    return json_({ ok: true });
+  } finally { lock.releaseLock(); }
+}
+
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'accueil') return json_({ ok: true, conseils: lireConseils_(), classes: statsClasses_(), profil: p.prenom && p.classe ? lireProfil_(p.prenom, p.classe) : null,
@@ -440,6 +489,7 @@ function doGet(e) {
   if (!codeChoisi_()) return json_({ ok: false, erreur: 'Choisissez un code professeur (au moins 4 caractères) dans le script, ligne CODE_PROF, puis redéployez une nouvelle version.' });
   const moi = qui_(p.cle);
   if (!moi) { Utilities.sleep(800); return json_({ ok: false, erreur: 'cle' }); }
+  if (p.action === 'idees') return json_({ ok: true, admin: !!moi.admin, idees: lireIdees_(moi) });
   const sh = onglet_();
   const n = sh.getLastRow() - 1;
   const v = n >= 1 ? sh.getRange(2, 1, n, ENTETES.length).getValues() : [];
