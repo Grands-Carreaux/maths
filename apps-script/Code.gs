@@ -232,7 +232,7 @@ function profilPublic_(l) {
     xp: Number(l[2]), jours: actif ? Number(l[5]) || 0 : 0,
     sem: { n: sem.k === k ? sem.n : 0, suite: sem.derV === k || sem.derV === lundiAvant_(k) ? sem.suite || 0 : 0 },
     best: p.best || {}, av: p.av || null, comp: p.comp || null,
-    jt: { n: soldeJetons_(p), der: (p.jt && p.jt.der) || '' }, qj: p.qj || null, er: p.er || [], ar: p.ar || {}, dv: p.dv || {}, tb: p.tb || {}
+    jt: { n: soldeJetons_(p), der: (p.jt && p.jt.der) || '' }, qj: p.qj || null, er: p.er || [], ar: p.ar || {}, dv: p.dv || {}, tb: p.tb || {}, jd: p.jd || {}
   };
 }
 function lireProfil_(prenom, classe) {
@@ -273,6 +273,12 @@ function etat_(r) {
       Object.keys(r.tb).slice(0, 80).forEach(function (k) {
         const m = /^(\d{1,2})x(\d{1,2})$/.exec(k); if (!m || +m[1] > 12 || +m[2] > 12 || +m[1] > +m[2] || +m[1] < 1) return;
         const f = r.tb[k] || {}; p.tb[k] = { j: (Array.isArray(f.j) ? f.j : []).slice(-2).map(function (x) { return texte_(x, 10); }), e: entier_(f.e, 0, 9) }; }); }
+    if (r.jd && typeof r.jd === 'object') { // Jardin des notions (6e) : { 'fractions-6e': { d: 'AAAA-MM-JJ' } }, on garde la date la plus récente
+      p.jd = p.jd || {};
+      Object.keys(r.jd).slice(0, 30).forEach(function (k) {
+        if (!/^[a-z0-9-]{1,40}$/.test(k)) return;
+        const d = r.jd[k] && r.jd[k].d; if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+        if (!p.jd[k] || p.jd[k].d < d) { if (Object.keys(p.jd).length < 60 || p.jd[k]) p.jd[k] = { d: d }; } }); }
     if (r.dv && typeof r.dv === 'object') { const id = texte_(r.dv.id, 20), s0 = entier_(r.dv.s, 0, 100), t0 = entier_(r.dv.t, 1, 100); // série faite pour un « À faire » : on garde la meilleure
       if (id) { p.dv = p.dv || {}; const a = p.dv[id]; if (!a || s0 / t0 > a[0] / a[1]) p.dv[id] = [s0, t0];
         const ids = Object.keys(p.dv); if (ids.length > 40) ids.slice(0, ids.length - 40).forEach(function (k) { delete p.dv[k]; }); } }
