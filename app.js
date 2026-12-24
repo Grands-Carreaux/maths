@@ -526,7 +526,8 @@
   // Vitrine de l'accueil : l'Expédition et la Salle d'arcade, en grand, visibles même avant de s'identifier
   // les 4e et les 3e font rarement l'Expédition : elle passe sous le reste ; elle reste en haut pour les 6e et les 5e
   const expEnBas = (niveau) => niveau === '4e' || niveau === '3e';
-  function vitrineJeux(niveau) {
+  function vitrineJeux(niveau, part) {
+    part = part || 'tout';
     const moi = getMoi(), niv = niveau || (moi && niveauDeClasse(moi.classe)) || null;
     let prog = '';
     if (moi && niv && regionsExp(niv)) { const tot = totauxExp(niv), Rg = regionsExp(niv), nbM = Rg.reduce((a, r) => a + r.missions.length, 0);
@@ -554,14 +555,14 @@
     ];
     const hud = moi && niv && regionsExp(niv) ? (() => { const t = totauxExp(niv), nbM = regionsExp(niv).reduce((a, r) => a + r.missions.length, 0); return t.cles + '/' + nbM + ' ★'; })() : '';
     const fen = (id, sl, barre) => '<div class="vc-fen" data-carrousel="' + id + '"><div class="vc-piste">' + sl.join('') + '</div><div class="vg-bar">' + barre + '</div><div class="vg-scan"></div><div class="vc-pts">' + sl.map((x, k) => '<i data-k="' + k + '"></i>').join('') + '</div></div>';
-    return '<section class="vitrine">' +
+    return '<section class="vitrine' + (part === 'tout' ? '' : ' solo') + '" data-part="' + part + '">' + (part === 'arc' ? '' :
       '<a class="vit vit-exp vit-anime vg" href="#exp" data-vit="exp"><div class="vg-in">' + fen('exp', slExp, '<span class="vg-tag"><span>Aventure</span></span><span class="vg-chip">🗺 ' + (Rg2.length || 18) + ' îles</span>') + '<div class="vc-bas"><span class="vg-sub">' + (niv ? 'Saison 1 · ' + niv : 'Saison 1') + '</span><strong class="vg-ti">L’Expédition</strong>' +
         '<span class="vg-hud"><span class="vg-c"><b>' + (Rg2.length || 18) + '</b> îles</span><span class="vg-c"><b>' + bosses.length + '</b> boss</span>' + (hud ? '<span class="vg-c"><b>' + hud + '</b></span>' : '') + '</span>' +
-        '<span class="vg-btn">' + (moi ? 'Jouer' : 'Découvrir') + '</span></div></div></a>' +
+        '<span class="vg-btn">' + (moi ? 'Jouer' : 'Découvrir') + '</span></div></div></a>') + (part === 'exp' ? '' :
       '<a class="vit vit-arc vit-anime vg" href="#arcade" data-vit="arcade"><div class="vg-in">' + fen('arc', slArc, '<span class="vg-tag"><span>Arcade</span></span><span class="vg-chip' + (moi ? ' arc-jetons' : '') + '">' + (moi ? '🪙 ' + soldeJetons() + ' jeton' + (soldeJetons() > 1 ? 's' : '') : '4 jeux') + '</span>') + '<div class="vc-bas"><span class="vg-sub">4 jeux · bats ton record</span><strong class="vg-ti">Salle d’arcade</strong>' +
         '<span class="vg-hud"><span class="vg-c">🌧 <b>Pluie</b></span><span class="vg-c">🏃 <b>Course</b></span><span class="vg-c">🎯 <b>Tir</b></span><span class="vg-c">🦘 <b>Saut</b></span></span>' +
-        '<span class="vg-btn">Press start</span></div></div></a>' +
-      (niv === '6e' ? '<a class="vit vit-tab" href="#tables" data-vit="tables"><span class="vit-brik" aria-hidden="true">' + COUL_T.slice(0, 8).map((c) => '<i style="--c:' + c + '"></i>').join('') + '</span><span class="vit-eyebrow">Pour les 6<sup>e</sup></span><strong>Le Mur des Tables</strong>' +
+        '<span class="vg-btn">Press start</span></div></div></a>') +
+      (part === 'tout' && niv === '6e' ? '<a class="vit vit-tab" href="#tables" data-vit="tables"><span class="vit-brik" aria-hidden="true">' + COUL_T.slice(0, 8).map((c) => '<i style="--c:' + c + '"></i>').join('') + '</span><span class="vit-eyebrow">Pour les 6<sup>e</sup></span><strong>Le Mur des Tables</strong>' +
         '<span class="vit-txt">Construis ton mur, une brique par multiplication : choisis ta table, mélange tout, ou relève le défi des 60 secondes.</span><span class="vit-go">Je construis <span aria-hidden="true">→</span></span></a>' : '') + '</section>';
   }
   // sans identification, un clic sur la vitrine demande d'abord le prénom et la classe
@@ -992,15 +993,15 @@
     app.innerHTML =
       '<div class="wrap">' +
       '<header class="top"><div class="brand"><div class="logo" aria-hidden="true"></div><div><h1>' + esc(C.nomSite) + '</h1><p>Exerciseurs de mathématiques</p></div></div>' +
-      '</header>' + (moi ? bandeauBB(niveau) : pourBB('3e') ? bandeauBB('3e') : '') + htmlJardinCarte(niveau) + (expEnBas(niveau) ? '' : vitrineJeux(niveau)) +
+      '</header>' + htmlInstallAccueil() + (moi ? bandeauBB(niveau) : pourBB('3e') ? bandeauBB('3e') : '') + htmlJardinCarte(niveau) + (expEnBas(niveau) ? vitrineJeux(niveau, 'arc') : vitrineJeux(niveau)) +
       (moi ? '<section class="profil"><a href="#profil" class="av-lien" aria-label="Mon profil : avatar et album">' + avatar(getProfil(moi).xp, moi.prenom, getPrefs(moi)) + '</a>' +
         '<div class="profil-txt"><span>Bonjour</span><strong>' + esc(moi.prenom) + '</strong><span>' + esc(moi.classe) + '</span></div>' + htmlXP(getProfil(moi)) +
         '<div class="profil-btns"><a class="btn btn-ghost" href="#profil">Mon profil</a><button class="btn btn-ghost" id="chg">Modifier</button><button class="btn btn-ghost" id="changer">Changer d’élève</button></div></section><button class="btn btn-ghost idee-btn" id="idee-ouvrir">💡 Propose une amélioration</button>' : '') +
       '<div id="identzone"></div>' + '<div id="quotidien"></div>' +
       '<nav class="niveaux" aria-label="Niveau"><span class="niv-label">Ton niveau</span>' +
       NIVEAUX.map((n) => '<button class="niv" data-n="' + n + '" aria-pressed="' + (n === niveau) + '">' + n + '</button>').join('') +
-      '</nav><div id="dvzone">' + (niveau ? htmlDevoirs() : '') + '</div><div id="statszone">' + (niveau ? htmlStatsClasses(niveau) : '') + '</div><div id="conszone">' + (niveau ? htmlConseils(niveau) : '') + '</div>' + (expEnBas(niveau) ? vitrineJeux(niveau) : '') + '<div id="jeuzone"></div><div id="grid"></div>' + CARTE_CLIO +
-      htmlInstallAccueil() + '<footer class="foot"><a class="btn btn-ghost" href="#prof">Espace professeur</a></footer></div>';
+      '</nav><div id="dvzone">' + (niveau ? htmlDevoirs() : '') + '</div><div id="statszone">' + (niveau ? htmlStatsClasses(niveau) : '') + '</div><div id="conszone">' + (niveau ? htmlConseils(niveau) : '') + '</div>' + (expEnBas(niveau) ? vitrineJeux(niveau, 'exp') : '') + '<div id="jeuzone"></div><div id="grid"></div>' + CARTE_CLIO +
+      '<footer class="foot"><a class="btn btn-ghost" href="#prof">Espace professeur</a></footer></div>';
 
     const iz = app.querySelector('#identzone');
     if (!moi) iz.appendChild(formIdent(vuePortail));
@@ -1022,7 +1023,7 @@
     brancherVitrine(app);
     if (moi) app.querySelector('#jeuzone').innerHTML = (niveau ? carteChrono() + carteBrevet(niveau) + carteCiel(niveau) : '');
     brancherXP(app);
-    chargerAccueil(() => { majProfilAffiche(); const qz = app.querySelector('#quotidien'); if (qz && niveau && getMoi()) afficherQuotidien(qz, niveau); const dz = app.querySelector('#dvzone'); if (dz && niveau) dz.innerHTML = htmlDevoirs(); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); const vt = app.querySelector('.vitrine'); if (vt) { vt.outerHTML = vitrineJeux(niveau); brancherVitrine(app); } });
+    chargerAccueil(() => { majProfilAffiche(); const qz = app.querySelector('#quotidien'); if (qz && niveau && getMoi()) afficherQuotidien(qz, niveau); const dz = app.querySelector('#dvzone'); if (dz && niveau) dz.innerHTML = htmlDevoirs(); const sz = app.querySelector('#statszone'); if (sz && niveau) sz.innerHTML = htmlStatsClasses(niveau); const cz = app.querySelector('#conszone'); if (cz && niveau) cz.innerHTML = htmlConseils(niveau); app.querySelectorAll('.vitrine').forEach((vt) => { vt.outerHTML = vitrineJeux(niveau, vt.dataset.part); }); brancherVitrine(app); });
     const grid = app.querySelector('#grid');
     if (!niveau) { grid.innerHTML = '<div class="card empty">Choisis ton niveau pour voir les exerciseurs.</div>'; return; }
     const liste = THEMES.filter((t) => t.classes.includes(niveau));

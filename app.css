@@ -1600,6 +1600,7 @@ html.a11y-calme .pluie { display: none !important; }
 .vit-arc .vg-btn { background: #ff2bd6; color: #fff; }
 @keyframes vg-lueur { 50% { filter: brightness(1.22); } }
 .vit.vg .arc-jetons { position: static; }
-.inst-acc { text-align: center; margin: 14px 0 4px; } .inst-acc .stats-note { margin-top: 8px; }
+.inst-acc { text-align: center; margin: 0 0 10px; } .inst-acc .btn { width: 100%; justify-content: center; }
+.vitrine.solo { grid-template-columns: 1fr; } .inst-acc .stats-note { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .vg-btn, .vc-hp u, .vg .vc-boss { animation: none !important; } }
 html.a11y-calme .vg-btn, html.a11y-calme .vc-hp u { animation: none !important; }
